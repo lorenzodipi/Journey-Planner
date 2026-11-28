@@ -185,8 +185,8 @@ function ElencoGiorni({ scelto }: { scelto?: string }) {
       ) : null}
 
       {trip.days.length > 0 && !soloLettura(trip) ? <AvvisoNotti trip={trip} /> : null}
-      {trip.days.length === 0 ? <Vuoto art="calendario" title={t('Nessun giorno')} text={t('Imposta le date del viaggio da Altro → Modifica viaggio: i giorni si creano da soli.')} /> : null}
-      {trip.days.length > 0 && shown.length === 0 ? <Vuoto art="calendario" title={t('Nessun giorno trovato')} text={t('Prova con un\'altra città o tappa.')} /> : null}
+      {trip.days.length === 0 ? <Vuoto art="vuotoGiorni" title={t('Nessun giorno')} text={t('Imposta le date del viaggio da Altro → Modifica viaggio: i giorni si creano da soli.')} /> : null}
+      {trip.days.length > 0 && shown.length === 0 ? <Vuoto art="vuotoGiorni" title={t('Nessun giorno trovato')} text={t('Prova con un\'altra città o tappa.')} /> : null}
 
       {/* pieghevole aperto: le città una dopo l'altra, che vanno a capo come un testo (sul telefono il contenitore non esiste) */}
       <div className="fa-flusso">

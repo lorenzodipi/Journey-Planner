@@ -1,5 +1,4 @@
 // Illustrazioni del Design System v3 (le stesse dei mock).
-import calendario from '../assets/art/calendario.svg'
 import castello from '../assets/art/castello.svg'
 import cibo from '../assets/art/cibo.svg'
 import citta from '../assets/art/citta.svg'
@@ -12,10 +11,11 @@ import panorama from '../assets/art/panorama.svg'
 import partenza from '../assets/art/partenza.svg'
 import profilo from '../assets/art/profilo.svg'
 import tempio from '../assets/art/tempio.svg'
+import vuotoGiorni from '../assets/art/vuoto-giorni.svg'
 import vuotoLuoghi from '../assets/art/vuoto-luoghi.svg'
 import vuotoViaggi from '../assets/art/vuoto-viaggi.svg'
 
-export const ART = { calendario, castello, cibo, citta, lockup, lockupReverse, mare, natura, notte, panorama, partenza, profilo, tempio, vuotoLuoghi, vuotoViaggi }
+export const ART = { castello, cibo, citta, lockup, lockupReverse, mare, natura, notte, panorama, partenza, profilo, tempio, vuotoGiorni, vuotoLuoghi, vuotoViaggi }
 
 /** Scena per categoria di luogo (come nei mock: tempio, castello, cibo, quartiere, natura...). */
 export function sceneFor(category: string | undefined): string {

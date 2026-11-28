@@ -109,7 +109,7 @@ export function DettaglioGiorno({ id, incastrato }: { id: string; incastrato?: b
   if (!day) {
     return (
       <Schermata bar={<BarraIndietro title={tt('Giorni')} back="/giorni" senzaIndietro={incastrato} />} tabs={!incastrato} incastrata={incastrato} rete={!incastrato}>
-        <Vuoto art="calendario" title={tt('Giorno non trovato')} text={tt('Questo giorno non esiste più: torna all\'elenco e scegline un altro.')} action={tt('Vai ai giorni')} actionIcon="back" onAction={() => navigate('/giorni')} />
+        <Vuoto art="vuotoGiorni" title={tt('Giorno non trovato')} text={tt('Questo giorno non esiste più: torna all\'elenco e scegline un altro.')} action={tt('Vai ai giorni')} actionIcon="back" onAction={() => navigate('/giorni')} />
       </Schermata>
     )
   }

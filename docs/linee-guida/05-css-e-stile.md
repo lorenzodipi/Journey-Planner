@@ -148,3 +148,6 @@ Nei due riquadri affiancati di Spese («Al giorno» · «Ancora da spendere», �
 In Oggi compaiono solo le prenotazioni **di oggi** che devono ancora cominciare (una per biglietto, in ordine di orario); quelle di domani non si mostrano, e senza prenotazioni la sezione non c'è.
 
 La matrice a destra (orario e codice) non è più fissa a 96 px: si allarga quanto serve fino a 136 px (`minmax(96px, max-content)`), oltre il codice finisce con i puntini (il codice intero resta nel `title`). Con un codice corto è identica a prima.
+
+## Illustrazioni degli stati vuoti
+- `Vuoto` (`src/faraway/Stati.tsx`) usa una **scena**, non un'icona ingrandita: SVG 320×240 in `src/assets/art/vuoto-*.svg` (fondo pastello, stelline e puntini, forme piatte con i colori dell'app, ombra leggera sotto). Oggi: `vuotoLuoghi`, `vuotoViaggi`, `vuotoGiorni` (calendario e lente: Nessun giorno, Nessun giorno trovato, Giorno non trovato). Una scena nuova si disegna nello stesso stile e si registra in `src/ui/art.ts`.
