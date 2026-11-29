@@ -42,7 +42,7 @@ import { useVistaAccanto } from '../faraway/mappaAccanto'
 import { GiorniAccanto } from './Giorni'
 import { Vuoto } from '../faraway/Stati'
 import { TappeLista } from '../faraway/Tappe'
-import { speseDellaTappa } from '../lib/speseTappa'
+import { restanoInSpese, speseDellaTappa } from '../lib/speseTappa'
 import { SpostaSheet } from './giorno/SpostaSheet'
 import { SpesaSheet } from './spese/SpesaSheet'
 import { iconaSpesa } from '../lib/ricevuta'
@@ -170,13 +170,14 @@ export function DettaglioGiorno({ id, incastrato }: { id: string; incastrato?: b
     const spese = speseDellaTappa(trip, item.id).length
     const ok = await ask({
       title: tt('Eliminare la tappa?'),
-      message: conDipendenze(tt('{title} sparisce dal Giorno {n}{v2}. Non si può annullare.', { title: item.title, n, v2: spese === 1 ? tt(' e dalla spesa collegata') : spese > 1 ? tt(' e dalle {n} spese collegate', { n: spese }) : '' }), dipendenze(trip, 'tappa', item.id)),
+      message: conDipendenze(tt('{title} sparisce dal Giorno {n}. Non si può annullare.', { title: item.title, n }) + restanoInSpese(spese), dipendenze(trip, 'tappa', item.id)),
       confirm: tt('Elimina la tappa'),
       cancel: tt('Tieni la tappa'),
     })
     if (!ok) return
     let m = await t.setItemDeleted(item.id, true)
-    if (!m && spese > 0) m = await t.saveItemCost(trip.id, item.id, null)
+    // le spese collegate restano in Spese: perdono solo il collegamento alla tappa
+    if (!m && spese > 0) m = await t.scollegaSpeseTappa(trip.id, item.id)
     if (m) showToast(m)
     else setOpenId(null)
   }

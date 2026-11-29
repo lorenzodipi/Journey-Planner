@@ -76,7 +76,8 @@ export function dipendenze(trip: Trip, tipo: TipoElemento, id: string): string[]
     const codici = (trip.ticketCodes ?? []).filter((c) => c.refId === id).length
     if (codici) out.push(n(codici, t('codice del biglietto'), t('codici dei biglietti')))
   }
-  if (spese) out.push(n(spese, t('spesa collegata'), t('spese collegate')))
+  // per la tappa la conferma dice già che le spese collegate restano in Spese (restanoInSpese)
+  if (spese && tipo !== 'tappa') out.push(n(spese, t('spesa collegata'), t('spese collegate')))
   return out
 }
 

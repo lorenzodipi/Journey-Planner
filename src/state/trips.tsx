@@ -154,6 +154,8 @@ interface TripsValue {
   /** Costo della tappa = spesa collegata in Spese (#32): crea, aggiorna o (con `null`) elimina la spesa. */
   saveItemCost: (tripId: string, itemId: string, cost: ItemCost | null) => Result
   setItemDeleted: (id: string, deleted: boolean) => Result
+  /** Toglie il collegamento alla tappa dalle sue spese (tappa eliminata): le spese restano in Spese. */
+  scollegaSpeseTappa: (tripId: string, itemId: string) => Result
   createStay: (tripId: string, input: StayInput) => Result
   updateStay: (id: string, input: StayInput, old?: Stay) => Result
   setStayFlag: (id: string, flag: 'booked' | 'paid', value: boolean) => Result
@@ -774,7 +776,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
       const item = day?.items.find((i) => i.id === itemId)
       if (!day || !item) return Promise.resolve(tt('Tappa non trovata.'))
       const tutte = speseDellaTappa(trip, itemId)
-      // senza costo (o tappa eliminata) se ne vanno tutte le spese collegate; con un costo la tappa ne ha al massimo una
+      // senza costo se ne vanno tutte le spese collegate (con la tappa eliminata invece restano: scollegaSpeseTappa); con un costo la tappa ne ha al massimo una
       if (!cost) return tutte.reduce<Result>(async (prima, e) => (await prima) ?? queued(tt('Spesa'), [{ k: 'update', table: 'expenses', id: e.id, patch: deletedPatch(true) }], { t: 'expense.deleted', id: e.id, deleted: true }), Promise.resolve(null))
       if (tutte.length > 1) return Promise.resolve(tt('Questa tappa ha più spese collegate: modificale in Spese.'))
       const linked = tutte[0]
@@ -802,6 +804,14 @@ export function TripProvider({ children }: { children: ReactNode }) {
     setItemArrive: (id, mode, minutes) => run(() => api.setItemArrive(id, mode, minutes), ['items']),
     setItemParticipants: (id, participants) => run(() => api.setItemParticipants(id, participants), ['items']),
     setItemDone: (id, done) => queued(tt('Tappa fatta'), [{ k: 'update', table: 'day_items', id, patch: { done } }], { t: 'item.done', id, done }),
+    scollegaSpeseTappa: (tripId, itemId) => {
+      const trip = trips.find((x) => x.id === tripId)
+      if (!trip) return Promise.resolve(tt('Viaggio non trovato.'))
+      return speseDellaTappa(trip, itemId).reduce<Result>(
+        async (prima, e) => (await prima) ?? queued(tt('Spesa'), [{ k: 'update', table: 'expenses', id: e.id, patch: { source_kind: null, source_id: null } }], { t: 'expense.save', tripId, expense: { ...e, source: undefined } }),
+        Promise.resolve(null),
+      )
+    },
     setItemDeleted: async (id, deleted) => {
       const trip = trips.find((t) => t.days.some((d) => d.items.some((i) => i.id === id)))
       const item = trip?.days.flatMap((d) => d.items).find((i) => i.id === id)

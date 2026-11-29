@@ -54,6 +54,11 @@ export function scelteTappa(trip: Pick<Trip, 'days'>): SceltaTappa[] {
   return out
 }
 
+/** Frase in coda alla conferma «Eliminare la tappa?»: le spese collegate restano (perdono solo il collegamento). */
+export function restanoInSpese(n: number): string {
+  return n === 1 ? ' ' + tt('La spesa collegata resta in Spese.') : n > 1 ? ' ' + tt('Le {n} spese collegate restano in Spese.', { n }) : ''
+}
+
 /** Il giorno della tappa (per portare lì la data di una spesa nuova). */
 export function giornoDellaTappa(trip: Pick<Trip, 'days'>, itemId: string): Day | undefined {
   return trip.days.find((d) => d.items.some((i) => i.id === itemId))

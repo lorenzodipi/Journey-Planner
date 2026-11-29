@@ -37,3 +37,12 @@ describe('spese di una tappa', () => {
     expect(s[0].group).toBeUndefined()
   })
 })
+
+describe('restanoInSpese', () => {
+  it('dice che le spese collegate restano, solo se ce ne sono', async () => {
+    const { restanoInSpese } = await import('./speseTappa')
+    expect(restanoInSpese(0)).toBe('')
+    expect(restanoInSpese(1)).toBe(' La spesa collegata resta in Spese.')
+    expect(restanoInSpese(3)).toBe(' Le 3 spese collegate restano in Spese.')
+  })
+})

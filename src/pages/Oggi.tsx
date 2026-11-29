@@ -30,6 +30,7 @@ import { cityCenters, useCityForecasts } from '../state/cityForecast'
 import { useDaySegments } from '../state/daySegments'
 import { useMe } from '../state/me'
 import { useAuth } from '../lib/auth'
+import { restanoInSpese, speseDellaTappa } from '../lib/speseTappa'
 import { useTrip, useTrips } from '../state/trip'
 import type { DayItem, ItemStatus, Trip } from '../types'
 import { Ic } from '../ui/Sprite'
@@ -265,9 +266,11 @@ function OggiDurante({ trip, now, today }: { trip: Trip; now: Date; today: strin
     if (m) showToast(m)
   }
   const onDelete = async (item: DayItem) => {
-    const ok = await ask({ title: tt('Eliminare la tappa?'), message: tt('{title} sparisce dal programma di oggi. Non si può annullare.', { title: item.title }), confirm: tt('Elimina la tappa'), cancel: tt('Tieni la tappa') })
+    const ok = await ask({ title: tt('Eliminare la tappa?'), message: tt('{title} sparisce dal programma di oggi. Non si può annullare.', { title: item.title }) + restanoInSpese(speseDellaTappa(trip, item.id).length), confirm: tt('Elimina la tappa'), cancel: tt('Tieni la tappa') })
     if (!ok) return
-    const m = await t.setItemDeleted(item.id, true)
+    let m = await t.setItemDeleted(item.id, true)
+    // le spese collegate restano in Spese: perdono solo il collegamento alla tappa
+    if (!m && speseDellaTappa(trip, item.id).length > 0) m = await t.scollegaSpeseTappa(trip.id, item.id)
     if (m) showToast(m)
   }
 
