@@ -13,6 +13,8 @@ import { PillolaOffline, StatoRete } from './Rete'
 import { useNovitaRimborsi, useRichiesteDaDecidere } from '../pages/spese/Rimborsi'
 import { useTrips } from '../state/trip'
 import { paginaPermessa, soloLettura } from '../lib/ruolo'
+import { apriAssistente, useAssistenteAperto } from '../lib/assistenteStato'
+import { Mascotte } from './Mascotte'
 import { t as tt, tc, tv } from '../i18n'
 
 const TABS = [
@@ -42,6 +44,7 @@ export function BarraSchede() {
   const richieste = useRichiesteDaDecidere(attivo).length + useNovitaRimborsi(attivo).nuovi.length
   const schede = soloLettura(attivo) ? TABS.filter((t) => paginaPermessa(t.href, attivo)) : TABS
   return (
+    <>
     <nav className={cx('fa-tabs', schede.length === 3 && 'tre')} aria-label={tt('Sezioni')}>
       {schede.map((t) => {
         const on = t.label === active
@@ -57,7 +60,60 @@ export function BarraSchede() {
           </Link>
         )
       })}
+      {attivo ? (
+        <button type="button" className="fa-tab ai" onClick={apriAssistente}>
+          <span className="pill">
+            <Mascotte braccia={false} />
+          </span>
+          <span className="tl" data-adatta="">
+            {tt('Assistente')}
+          </span>
+        </button>
+      ) : null}
     </nav>
+    {attivo ? <MascotteBarra /> : null}
+    </>
+  )
+}
+
+/**
+ * Ingresso dell'assistente sul telefono: la mascotte appoggiata sulla linea della barra in basso, a sinistra (i «+» delle
+ * pagine stanno a destra). Sta dietro la barra con le manine sul bordo; scorrendo verso il basso si abbassa un po', risalendo
+ * torna su. Dagli 840 px (barra laterale) non c'è: c'è la voce «Assistente» in fondo alla barra.
+ */
+function MascotteBarra() {
+  const aperto = useAssistenteAperto()
+  const [giu, setGiu] = useState(false)
+  const [salta, setSalta] = useState(false)
+  useEffect(() => {
+    let y = -1
+    const suScorri = (e: Event) => {
+      const el = e.target instanceof Element ? e.target : document.scrollingElement
+      if (!el || el.closest?.('dialog')) return
+      const ora = el.scrollTop
+      if (y >= 0 && ora - y > 4 && ora > 16) setGiu(true)
+      else if (y >= 0 && ora - y < -4) setGiu(false)
+      y = ora
+    }
+    document.addEventListener('scroll', suScorri, { capture: true, passive: true })
+    return () => document.removeEventListener('scroll', suScorri, { capture: true })
+  }, [])
+  const apri = () => {
+    setSalta(true)
+    window.setTimeout(() => (setSalta(false), apriAssistente()), 160)
+  }
+  return (
+    <>
+      <button type="button" className={cx('fa-ai', giu && 'giu', salta && 'salta', aperto && 'via')} aria-label={tt('Apri l\'assistente')} onClick={apri}>
+        <span className="mb">
+          <Mascotte braccia={false} />
+        </span>
+      </button>
+      <span className={cx('fa-ai-mani', (giu || aperto) && 'via')} aria-hidden="true">
+        <i />
+        <i />
+      </span>
+    </>
   )
 }
 

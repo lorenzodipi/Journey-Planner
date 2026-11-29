@@ -33,6 +33,7 @@ import { PullToRefresh } from './ui/PullToRefresh'
 import { ToastHost } from './ui/ToastHost'
 import { BarraAttesa } from './faraway/Attesa'
 import { AvvisoHost } from './faraway/AvvisoHost'
+import { AssistenteFoglio } from './pages/assistente/AssistenteFoglio'
 import { EmptyState } from './ui/PageHeader'
 import { Sprite } from './ui/Sprite'
 import { loadActiveId, loadSnapshot } from './lib/cache'
@@ -208,6 +209,7 @@ export function App() {
       <ToastHost />
       <BarraAttesa />
       <AvvisoHost />
+      <AssistenteFoglio />
     </Router>
   )
 }

@@ -2427,7 +2427,7 @@ html{scroll-padding-top:var(--head-h,0px)}
 html,body{margin:0;background:var(--canvas)}
 .fa-phone .fa-tabs{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;height:auto;padding-bottom:env(safe-area-inset-bottom,0px);min-height:64px;z-index:40}
 .fa-phone .fa-tabs .fa-tab{min-height:56px;text-decoration:none;cursor:pointer;background:none;border:0;padding:0}
-.fa-phone.has-tabs .fa-main{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px) + 24px)}
+.fa-phone.has-tabs .fa-main{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px) + 48px)}
 .fa-phone .fa-fab{position:fixed;right:max(16px,calc(50vw - 240px + 16px));bottom:calc(64px + env(safe-area-inset-bottom,0px) + 16px);z-index:41}
 .fa-phone:not(.has-tabs) .fa-fab{bottom:calc(env(safe-area-inset-bottom,0px) + 24px)}
 .fa-phone.has-fab .fa-main{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px) + 96px)}
@@ -2612,7 +2612,7 @@ html,body{margin:0;background:var(--canvas)}
   .k-SelettoreGiorni .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .k-Luoghi .list{grid-template-columns:none}
   .fa-phone .fa-tabs{top:auto;bottom:0;left:env(viewport-segment-left 1 0);right:auto;width:env(viewport-segment-width 1 0);grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:auto;align-content:start;gap:0;padding:8px 8px env(safe-area-inset-bottom,0px);border-right:0;border-top:1px solid var(--hairline)}
-  .fa-phone.has-tabs .fa-main{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px) + 24px)}
+  .fa-phone.has-tabs .fa-main{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px) + 48px)}
   .fa-phone.has-fab .fa-main{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px) + 96px)}
   .fa-phone .fa-fab{right:16px;bottom:calc(64px + env(safe-area-inset-bottom,0px) + 16px)}
   .fa-toasts,.fa-selbar,.fa-sheet,dialog.fa-dlg>.fa-sheet{left:env(viewport-segment-left 1 0);right:auto;width:env(viewport-segment-width 1 0);max-width:none;margin:0}
@@ -2705,7 +2705,7 @@ html,body{margin:0;background:var(--canvas)}
 .horizontal-viewport-segments-2 .k-Luoghi .list{grid-template-columns:none}
 .horizontal-viewport-segments-2 .fa-duo,.horizontal-viewport-segments-2 .fa-duo-c{display:contents}
 .horizontal-viewport-segments-2 .fa-phone .fa-tabs{top:auto;bottom:0;left:var(--viewport-segment-left-1-0);right:auto;width:var(--viewport-segment-width-1-0);grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:auto;align-content:start;gap:0;padding:8px 8px env(safe-area-inset-bottom,0px);border-right:0;border-top:1px solid var(--hairline)}
-.horizontal-viewport-segments-2 .fa-phone.has-tabs .fa-main{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px) + 24px)}
+.horizontal-viewport-segments-2 .fa-phone.has-tabs .fa-main{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px) + 48px)}
 .horizontal-viewport-segments-2 .fa-phone.has-fab .fa-main{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px) + 96px)}
 .horizontal-viewport-segments-2 .fa-phone .fa-fab{right:16px;bottom:calc(64px + env(safe-area-inset-bottom,0px) + 16px)}
 .horizontal-viewport-segments-2 .fa-toasts,.horizontal-viewport-segments-2 .fa-selbar,.horizontal-viewport-segments-2 .fa-sheet,.horizontal-viewport-segments-2 dialog.fa-dlg>.fa-sheet{left:var(--viewport-segment-left-1-0);right:auto;width:var(--viewport-segment-width-1-0);max-width:none;margin:0}
@@ -2741,3 +2741,67 @@ html,body{margin:0;background:var(--canvas)}
 .fa-novita-t[aria-expanded="true"] svg{transform:rotate(180deg)}
 .fa-novita-t:focus-visible{outline:2px solid var(--azzurro-ink);outline-offset:4px;border-radius:8px}
 @media (prefers-reduced-motion:reduce){.fa-novita-t svg{transition:none}}
+
+/* ---- Assistente (MascotteBarra in shell.tsx, AssistenteFoglio; docs/linee-guida/01-prodotto.md «Assistente») ----
+   Telefono e vista stretta: la mascotte sta dietro la barra in basso, a sinistra, con le manine sulla linea (tre strati:
+   mascotte sotto la barra, barra, manine sopra). Dagli 840 px c'è la voce «Assistente» nella barra laterale. A libro
+   mezzo aperto la barra torna in basso nel primo segmento e con lei la mascotte. */
+.fa-tabs .fa-tab.ai{display:none}
+.fa-ai,.fa-ai-mani{left:calc(max(0px,(100vw - 480px) / 2) + 14px)}
+.fa-ai{position:fixed;z-index:39;bottom:calc(64px + env(safe-area-inset-bottom,0px) - 16px);width:60px;height:64px;padding:0;margin:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:opacity .14s ease}
+.fa-ai .mb{position:absolute;left:0;bottom:0;width:60px;height:60px;display:block;transition:transform .22s cubic-bezier(.23,1,.32,1)}
+.fa-ai.giu .mb{transform:translateY(5px)}
+.fa-ai.salta .mb{animation:fa-ai-salta .3s cubic-bezier(.23,1,.32,1)}
+.fa-ai:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:12px}
+.fa-ai-mani{position:fixed;z-index:41;pointer-events:none;bottom:calc(64px + env(safe-area-inset-bottom,0px) - 4.5px);width:60px;height:9px;transition:opacity .14s ease}
+.fa-ai-mani i{position:absolute;bottom:0;width:14px;height:9px;box-sizing:border-box;border-radius:50%;background:#E4F6E8;border:1.8px solid #3A2E28}
+.fa-ai-mani i:first-child{left:5px}
+.fa-ai-mani i:last-child{right:5px}
+.fa-ai.via,.fa-ai-mani.via{opacity:0;pointer-events:none}
+html[data-no-tabs] .fa-ai,html[data-no-tabs] .fa-ai-mani{display:none}
+@keyframes fa-ai-salta{0%{transform:none}45%{transform:translateY(-10px) scale(1.05)}100%{transform:none}}
+@media (prefers-reduced-motion:no-preference){.fa-masc .occhi{transform-box:fill-box;transform-origin:center;animation:fa-ai-batti 5s infinite}}
+@keyframes fa-ai-batti{0%,93%,100%{transform:none}95%{transform:scaleY(.12)}}
+@media (min-width:600px){.fa-ai,.fa-ai-mani{left:calc(14px + env(safe-area-inset-left,0px))}}
+@media (min-width:840px){
+  .fa-ai,.fa-ai-mani{display:none}
+  .fa-phone .fa-tabs .fa-tab.ai{display:grid;margin:8px 0 0;padding:12px 0 0;border:0;border-top:1px solid var(--hairline);background:none;font:inherit;color:inherit;cursor:pointer}
+  .fa-tabs .fa-tab.ai .pill{background:none;width:56px;height:40px}
+  .fa-tabs .fa-tab.ai .pill svg{width:40px;height:40px}
+}
+@media (horizontal-viewport-segments:2){
+  .fa-ai,.fa-ai-mani{display:block;left:calc(env(viewport-segment-left 1 0) + 14px)}
+  .fa-phone .fa-tabs .fa-tab.ai{display:none}
+}
+.horizontal-viewport-segments-2 .fa-ai,.horizontal-viewport-segments-2 .fa-ai-mani{display:block;left:calc(var(--viewport-segment-left-1-0) + 14px)}
+.horizontal-viewport-segments-2 .fa-phone .fa-tabs .fa-tab.ai{display:none}
+
+/* foglio della chat */
+.fa-chat .hd .fa-chat-m{width:40px;height:40px;display:block}
+.fa-chat .fb{display:flex;flex-direction:column;gap:16px}
+.fa-chat-vuota .ciao{margin:4px 0 16px;font:700 22px/28px var(--font-sans);letter-spacing:-.01em;color:var(--ink)}
+.fa-chat-vuota .sugg{display:grid;gap:8px}
+.fa-chat-sugg{display:flex;align-items:center;gap:12px;min-height:48px;padding:12px 16px;border-radius:16px;border:1px solid var(--hairline);background:var(--surface-card);color:var(--ink);font:500 15px/20px var(--font-sans);text-align:left;cursor:pointer;box-sizing:border-box;width:100%}
+.fa-chat-sugg svg{flex:none;color:var(--azzurro-ink)}
+.fa-chat-vuota .nota{margin:16px 0 0;font:400 13px/18px var(--font-sans);color:var(--ink-muted)}
+.fa-chat-log{display:flex;flex-direction:column;gap:16px}
+.fa-chat-log:empty{display:none}
+.fa-chat-log .mu{align-self:flex-end;max-width:85%;background:var(--azzurro-solid);color:var(--on-azzurro-solid);border-radius:20px 20px 6px 20px;padding:10px 14px}
+.fa-chat-log .mu p{margin:0;font:400 16px/22px var(--font-sans);white-space:pre-wrap;overflow-wrap:anywhere}
+.fa-chat-log .ma{display:grid;grid-template-columns:32px minmax(0,1fr);gap:8px;align-items:start;max-width:92%}
+.fa-chat-log .ma .mi{width:32px;height:32px;display:block}
+.fa-chat-log .ma .tx{min-width:0;background:var(--surface-card);border:1px solid var(--hairline);border-radius:6px 20px 20px 20px;padding:10px 14px;color:var(--ink);font:400 16px/22px var(--font-sans);overflow-wrap:anywhere}
+.fa-chat-log .ma .tx p{margin:0}
+.fa-chat-log .ma .tx>*+*{margin-top:8px}
+.fa-chat-log .ma .tx ul{margin-bottom:0;padding-left:20px;list-style:disc}
+.fa-chat-log .ma .tx li+li{margin-top:4px}
+.fa-chat-log .ma .tx .pr{display:block;font:500 12px/16px var(--font-sans);color:var(--ink-muted)}
+.fa-chat-log .pensa{display:inline-flex;gap:4px;align-items:center;height:22px}
+.fa-chat-log .pensa i{width:7px;height:7px;border-radius:50%;background:var(--ink-muted);opacity:.4}
+@media (prefers-reduced-motion:no-preference){.fa-chat-log .pensa i{animation:fa-ai-punti 1.2s infinite ease-in-out}.fa-chat-log .pensa i:nth-of-type(2){animation-delay:.15s}.fa-chat-log .pensa i:nth-of-type(3){animation-delay:.3s}}
+@keyframes fa-ai-punti{0%,80%,100%{opacity:.4;transform:none}40%{opacity:1;transform:translateY(-3px)}}
+.fa-sheet form.fa-chatin{display:flex;align-items:flex-end;gap:8px}
+.fa-chatin textarea{flex:1;min-width:0;min-height:48px;max-height:132px;field-sizing:content;resize:none;box-sizing:border-box;margin:0;padding:12px 16px;border-radius:24px;border:1.5px solid var(--border-strong);background:var(--surface-card);color:var(--ink);font:400 16px/22px var(--font-sans)}
+.fa-chatin textarea::placeholder{color:var(--ink-muted)}
+.fa-chatin .snd{flex:none;width:48px;height:48px;border-radius:50%;border:0;padding:0;background:var(--azzurro-solid);color:var(--on-azzurro-solid);display:grid;place-items:center;cursor:pointer}
+.fa-chatin .snd:disabled{background:var(--surface-high);color:var(--ink-muted);cursor:default}
