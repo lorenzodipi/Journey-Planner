@@ -93,7 +93,7 @@ Le soglie sono le classi di larghezza di Android/Material, in px CSS (= dp nella
 
 ## Componenti da riusare
 
-`Pulsante` (`primary`, `secondary`, `secondary-soft`, `tertiary`, `tertiary-destructive`, `size="sm"`, `isLoading`), `PulsanteIcona`, `Chip`, `Campo`, `CampoValuta`, `CampoFuso`, `Interruttore`, `Segmenti`, `Foglio`, i pezzi dei moduli in `Moduli.tsx` (`Gruppo`, `AltriDettagli`, `Percorso`, `Riquadri`, `PerChi`, `IlCostoE`, `Contatore`, `SegmentiFacoltativi`, `Micro`), `useConferma`, `Modale`, `useConfermaCentrata`, `showAvviso`, `MenuAzioni` (tre puntini verticali con popover a freccia), `Riga`, `Pillola`, `Avatar`, `BarraAttesa`, `useInCorso`.
+`Pulsante` (`primary`, `secondary`, `secondary-soft`, `tertiary`, `tertiary-destructive`, `size="sm"`, `isLoading`), `PulsanteIcona`, `Chip`, `Campo`, `CampoValuta`, `CampoCosto`, `CampoFuso`, `Interruttore`, `Segmenti`, `Foglio`, i pezzi dei moduli in `Moduli.tsx` (`Gruppo`, `AltriDettagli`, `Percorso`, `Riquadri`, `PerChi`, `IlCostoE`, `Contatore`, `SegmentiFacoltativi`, `Micro`), `useConferma`, `Modale`, `useConfermaCentrata`, `showAvviso`, `MenuAzioni` (tre puntini verticali con popover a freccia), `Riga`, `Pillola`, `Avatar`, `BarraAttesa`, `useInCorso`.
 
 Prima di scrivere un elemento nuovo: cercarlo in `src/faraway/`, poi in `react-aria-components`.
 

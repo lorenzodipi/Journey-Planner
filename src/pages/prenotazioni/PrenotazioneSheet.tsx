@@ -5,7 +5,7 @@ import { useRef, useState } from 'react'
 import { BOOKING_LABEL, BOOKING_NEW_TYPES } from '../../lib/bookingMeta'
 import { checkFile } from '../../lib/bookingFiles'
 import { dateInZone } from '../../lib/flights'
-import { amountToText, parseAmount, tripCurrencies } from '../../lib/money'
+import { amountToText, parseAmount } from '../../lib/money'
 import { oraPrenotazione, STATO_LABEL, tappeDi, tappeInAltroGiorno, tappePerScelta } from '../../lib/prenotazioni'
 import { safeUrl, type BookingInput } from '../../lib/planningData'
 import { useMe } from '../../state/me'
@@ -16,7 +16,7 @@ import { schema } from '../../lib/schema'
 import type { Booking, BookingStatus, BookingType, TimeKind, Trip } from '../../types'
 import { formatShort } from '../../lib/dates'
 import { Campo, Chip, Interruttore, Pulsante } from '../../faraway/base'
-import { CampoValuta } from '../../faraway/CampoValuta'
+import { CampoCosto } from '../../faraway/CampoImporto'
 import { AltriDettagli, Contatore, Gruppo, IlCostoE, PerChi, Riquadri } from '../../faraway/Moduli'
 import { totaleVoce, usePagamentoVoce } from '../spese/pagamentoVoce'
 import { Foglio, useConferma } from '../../faraway/Foglio'
@@ -212,10 +212,7 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
         </Gruppo>
         <Gruppo titolo={tt('Costo')}>
           <PerChi trip={trip} meId={me?.id} value={people} onChange={setWho} />
-          <div className="fa-2c">
-            <Campo label={tt('Costo')} importo value={cost} onChange={setCost} placeholder={tt('es. 45,00')} error={errors.cost} />
-            <CampoValuta value={currency} onChange={setCurrency} valute={tripCurrencies(trip, b?.currency)} />
-          </div>
+          <CampoCosto trip={trip} label={tt('Costo')} cost={cost} currency={currency} onChange={(c, v) => (setCost(c), setCurrency(v))} error={errors.cost} />
           <IlCostoE value={scope} onChange={setScope} amount={amountNow} persone={people.length} currency={currency} />
           {cost.trim() ? (
             pag.vista(errors.paidBy)

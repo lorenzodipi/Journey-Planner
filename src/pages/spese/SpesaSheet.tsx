@@ -2,24 +2,21 @@
 // valuta e si legge l'altra), «Pagata da» obbligatorio, «Diviso tra» a riquadri e «Come dividere», categoria a riquadri.
 // Di base: pagata da me, divisa tra tutti, nella valuta del paese.
 import { leggiImporto } from '../../lib/calcolo'
-import { dentroTastierino, risultato, Tastierino, useTastierino } from '../../faraway/Tastierino'
 import { describeError } from '../../lib/db'
 import { SceltaIcona } from '../../faraway/SceltaIcona'
 import { glifoCategoria, iconaDalNome } from '../../lib/categoryIcon'
 import { useEffect, useState } from 'react'
 import { dateInZone } from '../../lib/flights'
 import { removeBookingFile } from '../../lib/bookingFiles'
-import { decimalsOf } from '../../lib/fx'
 import { fetchFxQuote } from '../../lib/moneyApi'
 import { checkPayers, checkSplit } from '../../lib/ripartizione'
-import { currencyName, formatMoney, rateFor, round2, tripCurrencies } from '../../lib/money'
+import { formatMoney, rateFor, round2, tripCurrencies } from '../../lib/money'
 import type { ExpenseInput } from '../../lib/moneyData'
 import { CATEGORIE_BASE, catKey } from '../../lib/ricevuta'
 import { valutaDelGiorno } from '../../lib/paesi'
 import { tripToday } from '../../lib/today'
 import { useMe } from '../../state/me'
 import { showToast } from '../../state/toast'
-import { cx } from '../../faraway/cx'
 import { useTrips } from '../../state/trip'
 import type { Expense, ExpenseFile, SplitMode, Trip } from '../../types'
 import { Campo, Chip, Pulsante } from '../../faraway/base'
@@ -28,22 +25,12 @@ import { CampoScelta } from '../../faraway/CampoScelta'
 import { giornoDellaTappa, scelteTappa } from '../../lib/speseTappa'
 import { Riquadri } from '../../faraway/Moduli'
 import { Sv } from '../../faraway/icons'
+import { Importo, scriviImporto } from '../../faraway/CampoImporto'
 import { inQuanti } from './testi'
 import { CambioRiga, defaultVals, DivisioneEditor, PagantiEditor, payersFromRows, RicevuteEditor, sharesFrom, type PayRow } from './SpesaAvanzata'
-import { LOCALE, nomeCategoria, t as tt } from '../../i18n'
+import { nomeCategoria, t as tt } from '../../i18n'
 
-const sym = (cur: string) => {
-  try {
-    return new Intl.NumberFormat(LOCALE, { style: 'currency', currency: cur, currencyDisplay: 'narrowSymbol' }).formatToParts(0).find((p) => p.type === 'currency')?.value ?? cur
-  } catch {
-    return cur
-  }
-}
-const nome = (cur: string) => {
-  const n = currencyName(cur)
-  return n ? n.charAt(0).toUpperCase() + n.slice(1) : cur
-}
-const scrivi = (v: number, cur: string) => v.toLocaleString(LOCALE, { maximumFractionDigits: decimalsOf(cur), minimumFractionDigits: 0 })
+const scrivi = scriviImporto
 // un calcolo («120+35,50») vale il suo risultato
 const leggi = (t: string) => leggiImporto(t)
 const NUOVA = '__nuova__'
@@ -51,76 +38,6 @@ const NUOVA = '__nuova__'
 function glifoSpesa(label: string): string {
   const base = CATEGORIE_BASE.find((c) => catKey(c.label) === catKey(label))
   return base ? base.icon.replace(/^i-/, 'g-') : glifoCategoria(label)
-}
-
-/** Importo con il convertitore (ValutaPiccola): il campo attivo è quello in cui si scrive. */
-function Importo({ base, other, rate, side, text, onSide, onText, label, cambioSotto }: { base: string; other: string | null; rate: number | undefined; side: string; text: string; onSide: (cur: string, text: string) => void; onText: (t: string) => void; label: string; /** sotto c'è già la riga del cambio con la fonte: qui non si ripete */ cambioSotto?: boolean }) {
-  const n = leggi(text)
-  // sui touch: tastierino con le operazioni al posto della tastiera del telefono
-  const touch = useTastierino()
-  const [tastiera, setTastiera] = useState(false)
-  // lasciando il campo il calcolo diventa il suo risultato
-  const chiudi = () => {
-    const r = risultato(text)
-    if (r !== null) onText(r)
-    setTastiera(false)
-  }
-  // i due lati sono sempre campi veri: un tocco sul lato spento lo accende e apre subito la tastiera (prima era un
-  // pulsante che diventava campo, e su iOS serviva un secondo tocco). Stessa struttura: React tiene lo stesso <input>.
-  const field = (cur: string) => {
-    const attivo = side === cur
-    const conv = !attivo && n !== null && rate ? (cur === base ? n * rate : n / rate) : null
-    const convTesto = conv !== null ? scrivi(conv, cur) : ''
-    return (
-      <div className={cx('fd', attivo && 'act')} onClick={(e) => (e.currentTarget.querySelector('input') as HTMLInputElement | null)?.focus()}>
-        <label className="fl2" htmlFor={`imp-${cur}`}>
-          {nome(cur)} · {cur}
-        </label>
-        <div className="fv2">
-          <input
-            id={`imp-${cur}`}
-            className="n"
-            inputMode={touch ? 'none' : 'decimal'}
-            value={attivo ? text : convTesto}
-            placeholder={attivo ? '0' : '—'}
-            onFocus={() => (attivo ? undefined : onSide(cur, convTesto), touch && setTastiera(true))}
-            onBlur={(e) => ((e.relatedTarget instanceof Node && e.currentTarget.closest('.k-ValutaPiccola')?.contains(e.relatedTarget)) || dentroTastierino(e.relatedTarget, e.currentTarget) ? undefined : chiudi())}
-            onKeyDown={(e) => (e.key === 'Enter' && risultato(text) !== null ? (e.preventDefault(), onText(risultato(text) as string)) : undefined)}
-            onChange={(e) => onText(e.currentTarget.value)}
-            aria-label={attivo ? tt('{label} in {v1}', { label, v1: nome(cur) }) : tt('Scrivi in {v0}', { v0: nome(cur) })}
-          />
-          <span className="u">{sym(cur)}</span>
-        </div>
-      </div>
-    )
-  }
-  const tasti = tastiera ? (
-    <Tastierino value={text} onChange={onText} decimali={decimalsOf(side)} unita={sym(side)} onFatto={() => ((document.activeElement as HTMLElement | null)?.blur(), setTastiera(false))} />
-  ) : null
-  if (!other)
-    return (
-      <div className="k-ValutaPiccola">
-        <div className="vc sm">
-          <div className="io">{field(base)}</div>
-        </div>
-        {tasti}
-      </div>
-    )
-  return (
-    <div className="k-ValutaPiccola">
-      <div className="vc sm">
-        <div className="io" aria-live="polite">
-          {field(base)}
-          <span aria-hidden="true" className="eq">
-            =
-          </span>
-          {field(other)}
-        </div>
-        {rate && cambioSotto ? null : <div className="rr">{rate ? `1 ${sym(base)} = ${scrivi(1 / rate, other)} ${sym(other)}` : tt('Manca il cambio tra {base} e {other}: la spesa non conta nei totali finché non lo imposti.', { base, other })}</div>}
-      </div>
-      {tasti}
-    </div>
-  )
 }
 
 interface Props {

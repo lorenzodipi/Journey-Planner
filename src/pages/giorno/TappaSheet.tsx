@@ -6,7 +6,7 @@ import { useConflitto } from '../../faraway/useConflitto'
 import { useMemo, useState } from 'react'
 import { Autocomplete, Input as AriaInput, Label as AriaLabel, ListBox, ListBoxItem, Text, TextField as AriaTextField } from 'react-aria-components'
 import { formatDuration, parseDuration } from '../../lib/duration'
-import { formatMoney, parseAmount, round2, tripCurrencies } from '../../lib/money'
+import { formatMoney, parseAmount, round2 } from '../../lib/money'
 import type { ItemInput } from '../../lib/tripApi'
 import { categoriaDaTappa } from '../../lib/ricevuta'
 import { checkPayers, checkSplit } from '../../lib/ripartizione'
@@ -19,7 +19,7 @@ import { schema } from '../../lib/schema'
 import { disallineamenti, prenotazioniFisse } from '../../lib/vincoli'
 import { Banner, Campo, Chip, Interruttore, Pulsante } from '../../faraway/base'
 import { CampoDurata } from '../../faraway/CampoDurata'
-import { CampoValuta } from '../../faraway/CampoValuta'
+import { CampoCosto } from '../../faraway/CampoImporto'
 import { Foglio, useConferma } from '../../faraway/Foglio'
 import { Sv } from '../../faraway/icons'
 import { UltimaModifica } from '../../faraway/UltimaModifica'
@@ -275,10 +275,7 @@ export function TappaSheet({ trip, day, item, open, onClose, dayNumber }: Props)
           <SpeseCollegate trip={trip} spese={spese} />
         ) : (
         <>
-          <div className="fa-2c">
-            <Campo label={tt('Costo')} icon="bag" importo value={cost} onChange={setCost} placeholder="0,00" />
-            <CampoValuta value={currency} onChange={setCurrency} valute={tripCurrencies(trip, currency)} />
-          </div>
+          <CampoCosto trip={trip} label={tt('Costo')} cost={cost} currency={currency} onChange={(c, v) => (setCost(c), setCurrency(v))} />
           {cost.trim() ? (
             <PagantiEditor trip={trip} total={amount} currency={currency} rows={payRows} onRows={setPayRows} single={paidBy} onSingle={(pid) => (setPaidBy(pid), setErroreChi(undefined))} error={erroreChi} titolo={tt('Chi ha pagato')} />
           ) : (

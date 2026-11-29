@@ -309,7 +309,7 @@ export function ViaggioSheet({ trip, open, onClose, onDone }: Props) {
         <section className="fa-sez">
           <h2 className="fa-h3">{tt('Da dove parti')}</h2>
           <CampoPaese label={tt('Paese di partenza')} value={origin} onChange={cambiaCasa} />
-          <CampoValuta label={tt('Valuta di casa')} value={home} onChange={setHome} tutte hint={tt('Gli importi del viaggio si convertono in questa valuta.')} />
+          <CampoValuta label={tt('Valuta di casa')} value={home} onChange={setHome} hint={tt('Gli importi del viaggio si convertono in questa valuta.')} />
         </section>
 
         <section className="fa-sez">

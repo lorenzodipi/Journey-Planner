@@ -8,7 +8,7 @@ import { layover, legDuration } from '../../lib/flights'
 import { passeggeriVolo } from '../../lib/cartaImbarco'
 import { compilati, durataTesto } from '../../lib/moduli'
 import { legToForm, type FlightInput, type LegInput } from '../../lib/logistics'
-import { amountToText, parseAmount, tripCurrencies } from '../../lib/money'
+import { amountToText, parseAmount } from '../../lib/money'
 import { defaultDepartureTz } from '../../lib/origin'
 import { isValidTimezone } from '../../lib/tripForm'
 import { instantToZoned, isCompleteZoned, zonedToInstant } from '../../lib/zoned'
@@ -18,7 +18,7 @@ import { useTrips } from '../../state/trip'
 import type { Flight, Trip } from '../../types'
 import { Campo, Interruttore, Pulsante } from '../../faraway/base'
 import { AltriDettagli, Gruppo, IlCostoE, Micro, PerChi, Percorso } from '../../faraway/Moduli'
-import { CampoValuta } from '../../faraway/CampoValuta'
+import { CampoCosto } from '../../faraway/CampoImporto'
 import { CampoAeroporto } from '../../faraway/CampoAeroporto'
 import { CampoFuso } from '../../faraway/CampoFuso'
 import { totaleVoce, usePagamentoVoce } from '../spese/pagamentoVoce'
@@ -287,10 +287,7 @@ export function VoloSheet({ trip, flight, open, onClose }: Props) {
 
         <Gruppo titolo={tt('Costo')}>
           <PerChi trip={trip} meId={me?.id} value={people} onChange={setWho} />
-          <div className="fa-2c">
-            <Campo label={tt('Costo')} importo value={cost} onChange={setCost} placeholder={tt('es. 623')} error={errors.cost} />
-            <CampoValuta value={currency} onChange={setCurrency} valute={tripCurrencies(trip, flight?.currency)} />
-          </div>
+          <CampoCosto trip={trip} label={tt('Costo')} cost={cost} currency={currency} onChange={(c, v) => (setCost(c), setCurrency(v))} error={errors.cost} />
           <IlCostoE value={scope} onChange={setScope} amount={amountNow} persone={people.length} currency={currency} />
           <Interruttore label={tt('Pagato')} hint={paid ? tt('Con un costo, il volo diventa una spesa.') : tt('Non pagato')} isSelected={paid} onChange={setPaid} />
           {paid && cost.trim() ? pag.vista(errors.paidBy) : null}

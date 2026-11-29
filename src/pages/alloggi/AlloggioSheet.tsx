@@ -6,7 +6,7 @@ import { DocumentiCollegati } from '../documenti/DocumentiCollegati'
 import { useRef, useState, type ReactNode } from 'react'
 import type { StayInput } from '../../lib/logistics'
 import { leggiCodici, scriviCodici } from '../../lib/codiciAccesso'
-import { amountToText, formatMoney, parseAmount, tripCurrencies } from '../../lib/money'
+import { amountToText, formatMoney, parseAmount } from '../../lib/money'
 import { compilati, nottiTesto } from '../../lib/moduli'
 import { useMe } from '../../state/me'
 import { showToast } from '../../state/toast'
@@ -16,7 +16,7 @@ import { luogoDaAlloggio, luogoEsistente } from '../../lib/luogoAlloggio'
 import { parseMapsUrl } from '../../lib/mapsUrl'
 import { reverseGeocode } from '../../lib/geocode'
 import { Campo, Chip, Interruttore, Pulsante } from '../../faraway/base'
-import { CampoValuta } from '../../faraway/CampoValuta'
+import { CampoCosto } from '../../faraway/CampoImporto'
 import { AltriDettagli, Contatore, Gruppo, PerChi, Percorso } from '../../faraway/Moduli'
 import { totaleVoce, usePagamentoVoce } from '../spese/pagamentoVoce'
 import { Foglio } from '../../faraway/Foglio'
@@ -227,10 +227,7 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
         </Gruppo>
         <Gruppo titolo={t('Costo')}>
           <PerChi trip={trip} meId={me?.id} value={people} onChange={setWho} />
-          <div className="fa-2c">
-            <Campo label={t('Costo')} importo value={cost} onChange={setCost} placeholder={t('es. 450,00')} error={errors.cost} />
-            <CampoValuta value={currency} onChange={setCurrency} valute={tripCurrencies(trip, s?.currency)} />
-          </div>
+          <CampoCosto trip={trip} label={t('Costo')} cost={cost} currency={currency} onChange={(c, v) => (setCost(c), setCurrency(v))} error={errors.cost} />
           <span className="fa-help" style={{ marginTop: -8 }}>{t('Per tutto il soggiorno{aTesta}.', { aTesta })}</span>
           <Interruttore label={t('Pagato')} hint={paid ? t('Con un costo, l’alloggio diventa una spesa.') : t('Non pagato')} isSelected={paid} onChange={setPaid} />
           {paid && cost.trim() ? pag.vista(errors.paidBy) : null}
