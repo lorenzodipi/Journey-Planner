@@ -21,8 +21,8 @@ import { useTrips } from '../../state/trip'
 import type { Expense, ExpenseFile, SplitMode, Trip } from '../../types'
 import { Campo, Chip, Pulsante } from '../../faraway/base'
 import { Foglio } from '../../faraway/Foglio'
-import { CampoScelta } from '../../faraway/CampoScelta'
-import { giornoDellaTappa, scelteTappa } from '../../lib/speseTappa'
+import { giornoDellaTappa } from '../../lib/speseTappa'
+import { CampoTappa } from '../../faraway/CampoTappa'
 import { Riquadri } from '../../faraway/Moduli'
 import { Sv } from '../../faraway/icons'
 import { Importo, scriviImporto } from '../../faraway/CampoImporto'
@@ -215,7 +215,7 @@ export function SpesaSheet({ trip, expense, open, onClose, category: cat0 }: Pro
       <form id="spesa-form" className="frm" onSubmit={submit} noValidate>
         <Campo label={tt('Nome della spesa')} value={label} onChange={setLabel} placeholder={tt('es. Cena al ristorante')} maxLength={120} error={errors.label} />
         <Campo label={tt('Data')} type="date" value={data} onChange={setData} />
-        {conTappa ? <CampoScelta label={tt('Tappa')} value={tappa} onChange={sceglieTappa} options={scelteTappa(trip)} /> : null}
+        {conTappa ? <CampoTappa trip={trip} value={tappa} onChange={sceglieTappa} /> : null}
         <div className="fa-fld">
           <span>{tt('Importo')}</span>
           {others.length > 1 ? (

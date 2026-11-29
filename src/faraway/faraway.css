@@ -2805,3 +2805,23 @@ html[data-no-tabs] .fa-ai,html[data-no-tabs] .fa-ai-mani{display:none}
 .fa-chatin textarea::placeholder{color:var(--ink-muted)}
 .fa-chatin .snd{flex:none;width:48px;height:48px;border-radius:50%;border:0;padding:0;background:var(--azzurro-solid);color:var(--on-azzurro-solid);display:grid;place-items:center;cursor:pointer}
 .fa-chatin .snd:disabled{background:var(--surface-high);color:var(--ink-muted);cursor:default}
+
+/* campo «Tappa» del foglio spesa (CampoTappa): pulsante con l'aspetto di un campo, elenco per giorni con la testata che resta
+   in alto scorrendo; il giorno di oggi ha la testata tinta e la pillola «Oggi» */
+.fa-ctappa-b{cursor:pointer;text-align:left;font:400 16px/24px var(--font-sans);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.fa-ctappa-b .v{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fa-ctappa-b .fr{flex:none;display:grid;color:var(--ink-muted);opacity:.85}
+.k-CampoTappa .fa-sell{position:relative}
+.k-CampoTappa .op{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 12px;border-radius:var(--radius-lg);font:400 15px/20px var(--font-sans);color:var(--ink)}
+.k-CampoTappa .op .tt{flex:1;min-width:0;overflow-wrap:anywhere}
+.k-CampoTappa .op .ora{flex:none;min-width:3.3em;font:600 14px/20px var(--font-sans);color:var(--ink-muted)}
+.k-CampoTappa .op .ora{font-variant-numeric:tabular-nums}
+.k-CampoTappa .op.nessuna .tt{font-weight:600}
+.k-CampoTappa .op.on{background:var(--surface-soft)}
+.k-CampoTappa .op svg{flex:none;color:var(--azzurro-ink)}
+.k-CampoTappa .gr{margin-top:8px}
+.k-CampoTappa .gh{position:sticky;top:0;z-index:1;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;padding:8px 12px;border-radius:var(--radius-lg);background:var(--surface-card);color:var(--ink-muted);font:500 13px/18px var(--font-sans)}
+.k-CampoTappa .gh b{color:var(--ink);font-weight:700}
+.k-CampoTappa .gr.oggi .gh{background:var(--azzurro-soft);color:var(--azzurro-ink)}
+.k-CampoTappa .gr.oggi .gh b{color:var(--azzurro-ink)}
+.k-CampoTappa .gh .pl{margin-left:auto;align-self:center;padding:2px 10px;border-radius:999px;background:var(--azzurro-solid);color:var(--on-azzurro-solid);font:700 12px/16px var(--font-sans)}

@@ -38,20 +38,22 @@ const giorno = (ymd: string) => {
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
-export interface SceltaTappa {
-  value: string
-  label: string
-  group?: string
+export interface GruppoTappe {
+  /** Data del giorno (AAAA-MM-GG). */
+  data: string
+  /** Numero del giorno nel viaggio (da 1). */
+  n: number
+  /** «Lun 23 nov». */
+  giorno: string
+  oggi: boolean
+  voci: { id: string; titolo: string; ora?: string }[]
 }
 
-/** Voci del campo «Tappa» del foglio spesa: «Nessuna tappa», poi le tappe raggruppate per giorno («Giorno 2 · Lun 23 nov»). */
-export function scelteTappa(trip: Pick<Trip, 'days'>): SceltaTappa[] {
-  const out: SceltaTappa[] = [{ value: '', label: tt('Nessuna tappa') }]
-  trip.days.forEach((d: Day, i) => {
-    const group = tt('Giorno {n} · {data}', { n: i + 1, data: giorno(d.date) })
-    for (const it of d.items) out.push({ value: it.id, label: it.time ? `${it.time.slice(0, 5)} · ${it.title}` : it.title, group })
-  })
-  return out
+/** Tappe del campo «Tappa» del foglio spesa, raggruppate per giorno (solo i giorni con tappe); `oggi` segna il giorno di oggi. */
+export function gruppiTappe(trip: Pick<Trip, 'days'>, oggi: string): GruppoTappe[] {
+  return trip.days
+    .map((d: Day, i) => ({ data: d.date, n: i + 1, giorno: giorno(d.date), oggi: d.date === oggi, voci: d.items.map((it) => ({ id: it.id, titolo: it.title, ora: it.time ? it.time.slice(0, 5) : undefined })) }))
+    .filter((g) => g.voci.length > 0)
 }
 
 /** Frase in coda alla conferma «Eliminare la tappa?»: le spese collegate restano (perdono solo il collegamento). */

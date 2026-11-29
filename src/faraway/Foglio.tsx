@@ -42,6 +42,7 @@ export function Foglio({ open, title, onClose, children, footer, full, plain, he
   useVaiAllErrore(corpo, open)
   useBloccaSotto(ref, open)
   const drag = useRef<{ startY: number; startAt: number; dy: number } | null>(null)
+  const giu = useRef<EventTarget | null>(null)
 
   useEffect(() => {
     const d = ref.current
@@ -93,8 +94,13 @@ export function Foglio({ open, title, onClose, children, footer, full, plain, he
       tabIndex={-1}
       onClose={onClose}
       onScroll={noScroll}
+      // si chiude toccando fuori dal foglio, solo se anche il dito è sceso fuori: un elenco che si apre sotto il dito (Select
+      // del campo «Tappa») fa arrivare il click al <dialog> anche se il tocco è cominciato su un pulsante del foglio
+      onPointerDown={(e) => {
+        giu.current = e.target
+      }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose()
+        if (e.target === e.currentTarget && giu.current === e.currentTarget) onClose()
       }}
     >
       <div ref={sheet} className={cx('fa-sheet', full && 'full', className)} onScroll={noScroll}>

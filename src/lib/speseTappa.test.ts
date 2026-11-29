@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Expense } from '../types'
-import { personeDelleSpese, scelteTappa, speseDellaTappa, totaleSpese } from './speseTappa'
+import { gruppiTappe, personeDelleSpese, speseDellaTappa, totaleSpese } from './speseTappa'
 
 const e = (id: string, amount: number, currency: string, itemId?: string, extra: Partial<Expense> = {}): Expense => ({
   id, label: id, amount, currency, spentAt: '2026-11-23T03:00:00Z', shares: [], ...(itemId ? { source: { kind: 'day_item', id: itemId } } : {}), ...extra,
@@ -24,17 +24,15 @@ describe('spese di una tappa', () => {
     expect(personeDelleSpese([e('a', 1, 'EUR'), e('b', 1, 'EUR', 't', { shares: [{ travelerId: 'y', weight: 1 }] })], ['x', 'y'])).toEqual(['x', 'y'])
   })
 
-  it('scelte del campo «Tappa»: nessuna, poi le tappe per giorno', () => {
+  it('campo «Tappa»: le tappe per giorno, con oggi segnato', () => {
     const days = [
       { id: 'd1', date: '2026-11-22', items: [{ id: 'i1', title: 'Museo', kind: 'visit', time: '10:00:00' }] },
       { id: 'd2', date: '2026-11-23', items: [{ id: 'i2', title: 'Cena', kind: 'meal' }] },
     ] as never
-    const s = scelteTappa({ days })
-    expect(s.map((x) => x.value)).toEqual(['', 'i1', 'i2'])
-    expect(s[1].label).toBe('10:00 · Museo')
-    expect(s[1].group).toMatch(/^Giorno 1 · /)
-    expect(s[2].group).toMatch(/^Giorno 2 · /)
-    expect(s[0].group).toBeUndefined()
+    const g = gruppiTappe({ days }, '2026-11-23')
+    expect(g.map((x) => x.n)).toEqual([1, 2])
+    expect(g[0].voci).toEqual([{ id: 'i1', titolo: 'Museo', ora: '10:00' }])
+    expect(g.map((x) => x.oggi)).toEqual([false, true])
   })
 })
 
