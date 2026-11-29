@@ -22,3 +22,12 @@ describe('ordine delle spese', () => {
     expect(poiInseritaPrima({}, {})).toBe(0)
   })
 })
+
+describe('formati diversi dello stesso istante', () => {
+  it('la spesa appena salvata (…Z) e quelle dal server (+00:00) si ordinano per istante, non per testo', () => {
+    const vecchia = { spentAt: '2026-11-29T03:00:00+00:00', createdAt: '2026-11-29T01:00:00.123456+00:00' }
+    const nuova = { spentAt: '2026-11-29T03:00:00.000Z', createdAt: '2026-11-29T13:39:00.000Z' }
+    expect([vecchia, nuova].sort(piuRecentiPrima)[0]).toBe(nuova)
+    expect([nuova, vecchia].sort(piuRecentiPrima)[0]).toBe(nuova)
+  })
+})

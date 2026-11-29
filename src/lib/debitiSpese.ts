@@ -3,7 +3,7 @@
 // copre quella; i rimborsi senza spesa (quelli di prima) coprono le spese dalla più vecchia alla più recente.
 // Una rettifica confermata toglie dal rimborso che corregge. Prima i confermati, poi quelli in attesa.
 import { expenseOwed, expensePaid, expenseBase, settle, type FxContext } from './budget'
-import { piuRecentiPrima } from './ordineSpese'
+import { piuRecenteIstante, piuRecentiPrima } from './ordineSpese'
 import { round2 } from './money'
 import { expenseBalance } from './ripartizione'
 import { rimborsiValidi } from './rimborsi'
@@ -66,7 +66,7 @@ export function debitiPerSpesa(
 ): DebitoSpesa[] {
   if (!me) return []
   const grezzi: Omit<DebitoSpesa, 'pagato' | 'inAttesa' | 'residuo' | 'stato' | 'confermati' | 'richieste' | 'eccedenza' | 'contestato' | 'contestati'>[] = []
-  for (const e of [...spese].sort((a, b) => a.spentAt.localeCompare(b.spentAt))) {
+  for (const e of [...spese].sort((a, b) => piuRecenteIstante(b.spentAt, a.spentAt))) {
     if (expenseBase(e, fx) === null) continue
     const owed = expenseOwed(e, travelers, fx)
     const paid = expensePaid(e, fx)
@@ -215,7 +215,7 @@ export function pianoBilancia(righe: readonly DebitoSpesa[], me: string, otherId
   const aperte = (verso: DebitoSpesa['verso']) =>
     righe
       .filter((d) => d.otherId === otherId && d.verso === verso && libero(d) > MIN)
-      .sort((a, b) => a.expense.spentAt.localeCompare(b.expense.spentAt))
+      .sort((a, b) => piuRecenteIstante(b.expense.spentAt, a.expense.spentAt))
   const devo = aperte('devo')
   const devono = aperte('devono')
   const somma = (l: DebitoSpesa[]) => round2(l.reduce((n, d) => n + libero(d), 0))
