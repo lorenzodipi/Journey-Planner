@@ -62,6 +62,7 @@
 - Ogni scrittura che aspetta il server mostra la **barra d'attesa** in cima (`BarraAttesa`), che compare dopo 150 ms per non lampeggiare.
 - Il pulsante premuto mostra la rotellina (`isLoading` di `Pulsante`, con `useInCorso()` per sapere quale). Dove c'è una conferma, la rotellina parte dopo la conferma.
 - Le modifiche frequenti (spunte, stato delle tappe) passano dalla coda locale e non aspettano: lì non serve caricamento.
+  - Si vedono subito e restano così: se il server rifiuta la modifica, la voce torna com'era e compare l'avviso d'errore. **Mai un salto avanti e indietro**: in `fetchTrips` una risposta partita prima di un'altra già usata per lo stesso gruppo di dati (`caricato`, `seqCarico`) è vecchia e non si usa, altrimenti un ricaricamento del tempo reale partito prima della scrittura riporterebbe per un attimo lo stato di prima.
 - Il primo caricamento dell'app (`SchermataCaricamento`) mostra **solo l'indicatore** al centro: niente testata né barra delle schede, perché l'app non sa ancora se aprirà un viaggio o «Tutti i viaggi».
 - Quello che arriva dalla rete dopo (il meteo, l'anteprima di un file) mostra uno **scheletro** con la stessa forma e altezza del contenuto (`.fa-sk`, `MeteoScheletro`), così quando arriva non sposta nulla. Lo scheletro compare solo se c'è una risposta da aspettare (rete presente, niente copia sul telefono) e sparisce anche se la richiesta fallisce o non risponde. Le rotelle (`Loader`) restano per le azioni dell'utente (ricerca, mappa).
 

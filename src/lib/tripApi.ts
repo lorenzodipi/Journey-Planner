@@ -528,7 +528,15 @@ let raw: { trips: TripRow[]; extras: Extras; people: Map<string, PersonRow[]> } 
 /** Da chiamare all'uscita dall'account: niente dati di un altro utente nella copia in memoria. */
 export function forgetFetched(): void {
   raw = null
+  for (const k of Object.keys(caricato)) delete caricato[k as Gruppo]
 }
+
+// Ordine delle risposte: due ricaricamenti dello stesso gruppo possono arrivare al contrario (uno partito per il tempo reale
+// prima della scrittura, l'altro dopo). Una risposta partita prima di un'altra già usata per lo stesso gruppo è vecchia e non
+// si usa: altrimenti una tappa appena segnata «Fatta» tornerebbe «Da fare» per un attimo.
+type Gruppo = Scope | 'costi'
+let seqCarico = 0
+const caricato: Partial<Record<Gruppo, number>> = {}
 
 /**
  * Scarica i viaggi. Senza `only` (o se non c'è ancora una copia) ricarica tutto; con `only` ricarica
@@ -537,6 +545,7 @@ export function forgetFetched(): void {
 export async function fetchTrips(only?: Scope[]): Promise<Trip[]> {
   const db = client()
   const prev = only && raw ? raw : null
+  const inizio = ++seqCarico
   const want = (s: Scope) => !prev || !!only?.includes(s)
   const keep = <T,>(fresh: { data: unknown } | null | undefined, old: T): T => (fresh ? (fresh.data as T) : old)
   // Richieste separate e in parallelo: più semplici e robuste degli "embed" annidati.
@@ -564,17 +573,38 @@ export async function fetchTrips(only?: Scope[]): Promise<Trip[]> {
     // pagamenti visti (0057): solo le mie righe; prima della migrazione `data: null` = restano solo sul dispositivo
     want('seen') ? db.from('settlement_seen').select('trip_id, ref').then((r) => (r.error ? { ...r, data: null, error: null } : r)) : null,
   ])
-  const results = [trips, places, categories, expenseCategories, items, ...(logisticsR ?? []), ...(moneyR ?? []), ...(planningR ?? []), costiR, seen]
-  for (const r of results) if (r?.error) throw r.error
-  const [stays, transports, flights, legs] = logisticsR ?? []
-  const [budgetItems, budgetShares, expenses, expenseShares, expensePayers, expenseFiles, settlements, confirmedSettlements, travelerBudgets, budgetTotals, categoryPlanned, categoryPlannedTotals] = moneyR ?? []
-  const [checklist, bookings, checks, documents, documentAccess, documentLinks, ticketCodes, activity, bookingItems, placePrefs] = planningR ?? []
-  const old = prev?.extras
+  {
+    const results = [trips, places, categories, expenseCategories, items, ...(logisticsR ?? []), ...(moneyR ?? []), ...(planningR ?? []), costiR, seen]
+    for (const r of results) if (r?.error) throw r.error
+  }
+  const vecchio = (g: Gruppo) => !!raw && (caricato[g] ?? 0) > inizio
+  const usati: Gruppo[] = []
+  const fresco = <T,>(g: Gruppo, r: T): T | null => {
+    if (!r) return r
+    if (vecchio(g)) return null
+    usati.push(g)
+    return r
+  }
+  const tripsF = fresco('trips', trips)
+  const placesF = fresco('places', places)
+  const categoriesF = fresco('categories', categories)
+  const expenseCategoriesF = fresco('expenseCategories', expenseCategories)
+  const itemsF = fresco('items', items)
+  const logisticsF = fresco('logistics', logisticsR)
+  const moneyF = fresco('money', moneyR)
+  const planningF = fresco('planning', planningR)
+  const costiF = fresco('costi', costiR)
+  const seenF = fresco('seen', seen)
+  const [stays, transports, flights, legs] = logisticsF ?? []
+  const [budgetItems, budgetShares, expenses, expenseShares, expensePayers, expenseFiles, settlements, confirmedSettlements, travelerBudgets, budgetTotals, categoryPlanned, categoryPlannedTotals] = moneyF ?? []
+  const [checklist, bookings, checks, documents, documentAccess, documentLinks, ticketCodes, activity, bookingItems, placePrefs] = planningF ?? []
+  // per i gruppi non richiesti (o con risposta vecchia) si tengono le righe già scaricate
+  const old = raw?.extras
   const extras: Extras = {
-    places: keep(places, old?.places as PlaceRow[]),
-    categories: keep(categories, old?.categories as CategoryRow[]),
-    expenseCategories: keep(expenseCategories, old?.expenseCategories as CategoryRow[]),
-    items: keep(items, old?.items as ItemRow[]),
+    places: keep(placesF, old?.places as PlaceRow[]),
+    categories: keep(categoriesF, old?.categories as CategoryRow[]),
+    expenseCategories: keep(expenseCategoriesF, old?.expenseCategories as CategoryRow[]),
+    items: keep(itemsF, old?.items as ItemRow[]),
     stays: keep(stays, old?.stays as StayRow[]),
     transports: keep(transports, old?.transports as TransportRow[]),
     flights: keep(flights, old?.flights as FlightRow[]),
@@ -591,7 +621,7 @@ export async function fetchTrips(only?: Scope[]): Promise<Trip[]> {
     budgetTotals: keep(budgetTotals, old?.budgetTotals as BudgetTotalRow[] | null),
     categoryPlanned: keep(categoryPlanned, old?.categoryPlanned as CategoryPlannedRow[] | null),
     categoryPlannedTotals: keep(categoryPlannedTotals, old?.categoryPlannedTotals as CategoryPlannedTotalRow[] | null),
-    seen: keep(seen, old?.seen as { trip_id: string; ref: string }[] | null | undefined),
+    seen: keep(seenF, old?.seen as { trip_id: string; ref: string }[] | null | undefined),
     checklist: keep(checklist, old?.checklist as ChecklistRow[]),
     bookings: keep(bookings, old?.bookings as BookingRow[]),
     ticketCodes: keep(ticketCodes, old?.ticketCodes as TicketCodeRow[]),
@@ -602,11 +632,11 @@ export async function fetchTrips(only?: Scope[]): Promise<Trip[]> {
     activity: keep(activity, old?.activity as ActivityRow[] | null),
     bookingItems: keep(bookingItems, old?.bookingItems as BookingItemRow[] | null),
     checks: keep(checks, old?.checks as CheckRow[] | null),
-    costi: keep(costiR, old?.costi as CostoRow[] | undefined),
+    costi: keep(costiF, old?.costi as CostoRow[] | undefined),
   }
-  const rows = keep(trips, prev?.trips as TripRow[])
+  const rows = keep(tripsF, raw?.trips as TripRow[])
   // paesi dei viaggi (0020): senza la tabella l'app usa il modello di prima
-  if (want('trips')) {
+  if (tripsF) {
     const res = await db.from('trip_countries').select('*')
     const byTrip = new Map<string, CountryRow[]>()
     if (!res.error) for (const c of res.data as CountryRow[]) byTrip.set(c.trip_id, [...(byTrip.get(c.trip_id) ?? []), c])
@@ -629,6 +659,7 @@ export async function fetchTrips(only?: Scope[]): Promise<Trip[]> {
     }),
   )
   raw = { trips: rows, extras, people }
+  for (const g of usati) caricato[g] = Math.max(caricato[g] ?? 0, inizio)
   const costi = indiceCosti(extras.costi)
   const vista: Extras = {
     ...extras,

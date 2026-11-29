@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const calls: string[] = []
 let rpcCalls = 0
+let cancello: Promise<void> | null = null
+let cancelloTabella = ''
 const rows: Record<string, unknown[]> = {
   trips: [
     {
@@ -31,7 +33,10 @@ vi.mock('./db', () => ({
       calls.push(table)
       const q: Record<string, unknown> = {}
       for (const m of ['select', 'is', 'order']) q[m] = () => q
-      q.then = (ok: (v: unknown) => unknown, ko: (e: unknown) => unknown) => Promise.resolve({ data: rows[table] ?? [], error: null }).then(ok, ko)
+      // i dati si fotografano alla richiesta; `cancello` trattiene la risposta (per le risposte che arrivano al contrario)
+      const data = rows[table] ?? []
+      const attesa = cancello && table === cancelloTabella ? cancello : Promise.resolve()
+      q.then = (ok: (v: unknown) => unknown, ko: (e: unknown) => unknown) => attesa.then(() => ({ data, error: null })).then(ok, ko)
       return q
     },
     rpc: () => {
@@ -117,5 +122,24 @@ describe('costi privati (0049)', () => {
     expect(trip.places.map((p) => [p.name, p.estCost])).toEqual([['Senso-ji', 12], ['Ueno', 5]])
     expect(trip.budgetLimit).toBe(2000)
     delete rows.trip_costs
+  })
+
+  it('una risposta vecchia che arriva dopo una più recente non si usa (la tappa fatta non torna da fare)', async () => {
+    await fetchTrips()
+    // il ricaricamento A parte prima della modifica e la sua risposta resta in viaggio
+    let apri = () => {}
+    cancello = new Promise<void>((r) => (apri = r))
+    cancelloTabella = 'places'
+    const vecchia = fetchTrips(['places'])
+    cancello = null
+    // la modifica arriva al server, il ricaricamento B parte dopo e risponde subito
+    rows.places = [{ id: 'p1', trip_id: 't1', name: 'Senso-ji', city: 'Tokyo', status: 'done', lat: 1, lng: 2 }]
+    const nuova = await fetchTrips(['places'])
+    expect(nuova[0].places[0].status).toBe('done')
+    // ora arriva A, con i dati di prima: si tiene B
+    apri()
+    const dopo = await vecchia
+    expect(dopo[0].places[0].status).toBe('done')
+    expect((await fetchTrips(['seen']))[0].places[0].status).toBe('done')
   })
 })
