@@ -190,6 +190,7 @@ export function LuogoCard({ trip, place, open, onToggle, onAddToDay, onChangeDay
                 ambito="k-Luoghi"
                 classePulsante="fld"
                 altezza={320}
+                inizio={days.find((d) => d.date === oggiNelViaggio(trip).today)?.id}
                 pulsante={
                   <>
                     <span className="fi">

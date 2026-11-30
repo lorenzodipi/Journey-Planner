@@ -47,9 +47,12 @@ export function seguiPosizioni(): () => void {
  * Porta la pagina a `y` (0 = in cima). Se la pagina non è ancora abbastanza alta riprova per un attimo; si ferma
  * se la persona tocca o scorre. Restituisce la funzione che annulla i tentativi.
  */
-export function vaiA(y: number): () => void {
-  const vai = () => window.scrollTo({ top: y, left: 0, behavior: 'instant' })
+export function vaiA(dove: number | (() => number)): () => void {
+  // con una funzione il punto si ricalcola a ogni tentativo: la pagina può cambiare altezza mentre si carica
+  const punto = () => (typeof dove === 'function' ? dove() : dove)
+  const vai = () => window.scrollTo({ top: punto(), left: 0, behavior: 'instant' })
   vai()
+  const y = punto()
   if (y <= 0 || Math.abs(window.scrollY - y) <= 1) return () => {}
   let frame = 0
   let n = 0
@@ -59,7 +62,7 @@ export function vaiA(y: number): () => void {
   }
   const passo = () => {
     vai()
-    if (Math.abs(window.scrollY - y) <= 1 || ++n >= TENTATIVI) return ferma()
+    if (Math.abs(window.scrollY - punto()) <= 1 || ++n >= TENTATIVI) return ferma()
     frame = requestAnimationFrame(passo)
   }
   for (const e of EVENTI_UTENTE) window.addEventListener(e, ferma, { capture: true, passive: true })
@@ -68,7 +71,31 @@ export function vaiA(y: number): () => void {
 }
 const EVENTI_UTENTE = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
 
-/** Cambio di pagina: se si torna indietro ritrova la posizione che la pagina aveva, altrimenti riparte dall'alto. */
+/** Pagine che ritrovano la posizione che avevano anche cambiando scheda (non solo con «Indietro»), se già visitate. */
+const RICORDANO_SEMPRE = new Set(['/giorni'])
+
+/**
+ * Da dove parte una pagina alla sua prima entrata: se contiene un elemento con `data-parti-da` (in Giorni, il giorno di oggi),
+ * quello va a metà schermata, così si vede subito senza scorrere. Già in vista, o nessun elemento: si resta in cima.
+ */
+function partenza(): number {
+  const el = document.querySelector<HTMLElement>('[data-parti-da]')
+  if (!el) return 0
+  // posizione nella pagina (non nella finestra), così il risultato non dipende da dove si sta guardando adesso
+  const r = el.getBoundingClientRect()
+  const alto = r.top + window.scrollY
+  if (alto + r.height + 16 <= window.innerHeight) return 0
+  return Math.max(0, Math.round(alto - (window.innerHeight - r.height) / 2))
+}
+
+/**
+ * Cambio di pagina: se si torna indietro (o la pagina è tra quelle che ricordano sempre) ritrova la posizione che aveva;
+ * alla prima entrata parte da `partenza()` (di solito l'alto), mai da una posizione mai vista.
+ */
 export function alCambioDiPagina(): () => void {
-  return vaiA(eUnRitorno() ? posizioneDi(percorso()) : 0)
+  const p = percorso()
+  const ritorno = eUnRitorno()
+  const salvata = posizioni.get(p)
+  if (salvata !== undefined && (ritorno || RICORDANO_SEMPRE.has(p))) return vaiA(salvata)
+  return vaiA(partenza)
 }

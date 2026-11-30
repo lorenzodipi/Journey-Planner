@@ -97,7 +97,7 @@ Le soglie sono le classi di larghezza di Android/Material, in px CSS (= dp nella
 
 Prima di scrivere un elemento nuovo: cercarlo in `src/faraway/`, poi in `react-aria-components`.
 
-- `MenuScelta` (`src/faraway/MenuScelta.tsx`): il pulsante lo disegna chi lo usa; il pannello `.fa-selpop` sta sopra il contenuto (z-index 50, sopra la barra delle schede), largo come il pulsante. Prende la classe del componente (`ambito`, es. `k-Tappa`) così le regole delle righe (`.op`, `.ox`, `.cn`, `.dn`) valgono anche fuori dalla card.
+- `MenuScelta` (`src/faraway/MenuScelta.tsx`): il pulsante lo disegna chi lo usa; il pannello `.fa-selpop` sta sopra il contenuto (z-index 50, sopra la barra delle schede), largo come il pulsante. Prende la classe del componente (`ambito`, es. `k-Tappa`) così le regole delle righe (`.op`, `.ox`, `.cn`, `.dn`) valgono anche fuori dalla card. `inizio` (id di una voce): aprendo l'elenco **senza una voce scelta** quella voce va in cima alla vista (per i giorni, il giorno di oggi in «Aggiungi a una tappa»); con una voce scelta la libreria parte già da quella.
 - Nomi delle classi: prima di sceglierne una nuova, cercarla nel CSS (`fa-sel` esisteva già e dava uno sfondo al contenitore).
 - Le opzioni di `Segmenti` sono `<label class="fa-segr">` del `RadioGroup` e hanno le stesse regole dei pulsanti dei segmenti, compresa la larghezza minima della parola più lunga.
 - Avvisi in basso: `.fa-toasts` (posizione) e `.fa-toast` (pillola scura sul chiaro, chiara sullo scuro), larga quanto il testo (con «Annulla» se c’è) e al centro; un testo lungo va a capo entro la larghezza massima.

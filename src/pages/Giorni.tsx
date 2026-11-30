@@ -33,12 +33,12 @@ function hourIn(timeZone: string): number {
   return Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone }).format(new Date()))
 }
 
-function Calendarietto({ cell, onOpen, scoperta, scelto }: { cell: DayCell; onOpen: () => void; scoperta?: boolean; scelto?: boolean }) {
+function Calendarietto({ cell, onOpen, scoperta, scelto, partiDa }: { cell: DayCell; onOpen: () => void; scoperta?: boolean; scelto?: boolean; partiDa?: boolean }) {
   const d = parseYmd(cell.day.date)
   const w = cap(wk.format(d))
   const m = cap(mo.format(d))
   return (
-    <button type="button" className={cx('cl', cell.state !== 'future' && cell.state, scelto && 'sel')} aria-current={scelto ? 'true' : undefined} data-giorno={cell.day.id} aria-label={`${w} ${d.getDate()} ${m}, ${cell.label}, ${cell.status}${scoperta ? t(', notte senza alloggio') : ''}`} onClick={onOpen}>
+    <button type="button" className={cx('cl', cell.state !== 'future' && cell.state, scelto && 'sel')} aria-current={scelto ? 'true' : undefined} data-giorno={cell.day.id} data-parti-da={partiDa || undefined} aria-label={`${w} ${d.getDate()} ${m}, ${cell.label}, ${cell.status}${scoperta ? t(', notte senza alloggio') : ''}`} onClick={onOpen}>
       <span className="mo">{m}</span>
       {scoperta ? <span style={{ position: 'absolute', top: 6, right: 8, display: 'inline-flex' }} title={t('Notte senza alloggio')}><Sv name="moon" size={16} /></span> : null}
       <i className="rg1" />
@@ -199,7 +199,7 @@ function ElencoGiorni({ scelto }: { scelto?: string }) {
             <div className="k-SelettoreGiorni">
               <div className="grid">
                 {g.cells.map((c) => (
-                  <Calendarietto key={c.day.id} cell={c} onOpen={() => open(c)} scoperta={scoperte.has(c.day.date)} scelto={accanto && c.day.id === scelto} />
+                  <Calendarietto key={c.day.id} cell={c} onOpen={() => open(c)} scoperta={scoperte.has(c.day.date)} scelto={accanto && c.day.id === scelto} partiDa={!accanto && c.state === 'today'} />
                 ))}
               </div>
             </div>

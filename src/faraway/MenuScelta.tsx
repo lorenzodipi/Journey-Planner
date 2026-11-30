@@ -1,7 +1,7 @@
 // Scelta da un elenco aperto da un pulsante (Select di react-aria-components): «Stato della tappa», «Scegli il giorno».
 // Il pulsante lo disegna chi la usa; l'elenco si apre sopra il contenuto, largo come il pulsante.
 // Da tastiera: una sola fermata del Tab, frecce, Home/Fine, iniziale per saltare, Esc chiude e il focus torna al pulsante.
-import type { ReactNode } from 'react'
+import { useCallback, type ReactNode } from 'react'
 import { Button, ListBox, ListBoxItem, Popover, Select, Text } from 'react-aria-components'
 import { cx } from './cx'
 
@@ -30,6 +30,7 @@ export function MenuScelta<T extends string>({
   isOpen,
   onOpenChange,
   altezza = 420,
+  inizio,
 }: {
   /** Nome dell'elenco per il lettore di schermo (es. «Stato della tappa»). */
   label: string
@@ -52,7 +53,24 @@ export function MenuScelta<T extends string>({
   onOpenChange?: (open: boolean) => void
   /** Altezza massima dell'elenco, poi scorre. */
   altezza?: number
+  /** Voce da portare in vista quando si apre l'elenco senza una scelta (es. il giorno di oggi). Con una voce scelta, l'elenco parte da quella. */
+  inizio?: T
 }) {
+  // aprendo l'elenco senza una voce scelta, la voce `inizio` va in cima alla vista: l'elenco nasce solo da aperto, quindi
+  // lo si fa al suo comparire (subito, prima che si veda, e ancora dopo che il riquadro ha preso posto)
+  const alloApparire = useCallback(
+    (el: HTMLDivElement | null) => {
+      if (!el || !inizio || value != null) return
+      const vai = () => {
+        const voce = el.querySelector<HTMLElement>('[data-inizio]')
+        if (voce) el.scrollTop += voce.getBoundingClientRect().top - el.getBoundingClientRect().top
+      }
+      vai()
+      requestAnimationFrame(vai)
+      window.setTimeout(vai, 60)
+    },
+    [inizio, value],
+  )
   return (
     <Select
       aria-label={label}
@@ -70,9 +88,9 @@ export function MenuScelta<T extends string>({
         <div className="mh" aria-hidden="true">
           {titolo}
         </div>
-        <ListBox aria-label={label} className="fa-sell" style={{ maxHeight: altezza }}>
+        <ListBox ref={alloApparire} aria-label={label} className="fa-sell" style={{ maxHeight: altezza }}>
           {voci.map((v) => (
-            <ListBoxItem key={v.id} id={v.id} textValue={v.nome} className={({ isSelected }) => cx('op', isSelected && 'on')}>
+            <ListBoxItem key={v.id} id={v.id} textValue={v.nome} data-inizio={v.id === inizio || undefined} className={({ isSelected }) => cx('op', isSelected && 'on')}>
               {({ isSelected }) => (
                 <>
                   {v.segno}
