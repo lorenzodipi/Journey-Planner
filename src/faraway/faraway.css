@@ -2815,10 +2815,11 @@ html[data-no-tabs] .fa-ai,html[data-no-tabs] .fa-ai-mani{display:none}
 .k-CampoTappa .op{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 12px;border-radius:var(--radius-lg);font:400 15px/20px var(--font-sans);color:var(--ink)}
 .k-CampoTappa .op .tt{flex:1;min-width:0;overflow-wrap:anywhere}
 .k-CampoTappa .op .ora{flex:none;text-align:right;font:600 14px/20px var(--font-sans);color:var(--ink-muted)}
-.k-CampoTappa .op .ck{flex:none;display:grid;width:20px;color:var(--azzurro-ink)}
 .k-CampoTappa .op .ora{font-variant-numeric:tabular-nums}
 .k-CampoTappa .op.nessuna .tt{font-weight:600}
-.k-CampoTappa .op.on{background:var(--surface-soft)}
+.k-CampoTappa .op.on{background:var(--azzurro-soft);color:var(--azzurro-ink)}
+.k-CampoTappa .op.on .tt{font-weight:600}
+.k-CampoTappa .op.on .ora{color:var(--azzurro-ink)}
 .k-CampoTappa .op svg{flex:none;color:var(--azzurro-ink)}
 .k-CampoTappa .gr{margin-top:8px}
 .k-CampoTappa .gh{position:sticky;top:0;z-index:1;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;padding:8px 12px;border-radius:var(--radius-lg);background:var(--surface-card);color:var(--ink-muted);font:500 13px/18px var(--font-sans)}

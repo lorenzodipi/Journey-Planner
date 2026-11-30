@@ -1,6 +1,6 @@
 // Campo «Tappa» del foglio spesa: a quale tappa è collegata la spesa. Al posto del <select> del sistema (lungo da scorrere e
 // senza il giorno di oggi in vista) un elenco della libreria (Select di react-aria-components) con le tappe raggruppate per
-// giorno: in testa «Nessuna tappa», poi «Giorno 8 · Lun 30 nov» e sotto le sue tappe (nome a sinistra, ora a destra se c'è). Il giorno di oggi ha la testata
+// giorno: in testa «Nessuna tappa», poi «Giorno 8 · Lun 30 nov» e sotto le sue tappe (nome a sinistra, ora a destra se c'è, con lo stesso margine dai due lati; la voce scelta è tinta, senza spunta, così gli orari restano in colonna). Il giorno di oggi ha la testata
 // tinta e la pillola «Oggi»; aprendo l'elenco senza una tappa scelta, l'elenco parte da oggi.
 // Dentro un foglio l'elenco nasce nel foglio (strato in alto), come `Info`.
 import { useLayoutEffect, useRef, useState } from 'react'
@@ -54,12 +54,7 @@ export function CampoTappa({ trip, value, onChange }: { trip: Pick<Trip, 'days' 
       <Popover className="fa-selpop k-CampoTappa" placement="bottom" offset={8} UNSTABLE_portalContainer={dentro}>
         <ListBox ref={lista} aria-label={t('Tappa')} className="fa-sell" style={{ maxHeight: 420 }}>
           <ListBoxItem id={NESSUNA} textValue={t('Nessuna tappa')} className={voce('nessuna')}>
-            {({ isSelected }) => (
-              <>
-                <span className="tt">{t('Nessuna tappa')}</span>
-                {isSelected ? <Sv name="check" size={20} /> : null}
-              </>
-            )}
+            <span className="tt">{t('Nessuna tappa')}</span>
           </ListBoxItem>
           {gruppi.map((g) => (
             <ListBoxSection key={g.data} id={g.data} className={cx('gr', g.oggi && 'oggi')}>
@@ -70,14 +65,8 @@ export function CampoTappa({ trip, value, onChange }: { trip: Pick<Trip, 'days' 
               </Header>
               {g.voci.map((v) => (
                 <ListBoxItem key={v.id} id={v.id} textValue={v.ora ? `${v.ora} ${v.titolo}` : v.titolo} className={voce('tp')}>
-                  {({ isSelected }) => (
-                    <>
-                      <span className="tt">{v.titolo}</span>
-                      {v.ora ? <span className="ora">{v.ora}</span> : null}
-                      {/* posto della spunta sempre tenuto, così gli orari restano in colonna */}
-                      <span className="ck">{isSelected ? <Sv name="check" size={20} /> : null}</span>
-                    </>
-                  )}
+                  <span className="tt">{v.titolo}</span>
+                  {v.ora ? <span className="ora">{v.ora}</span> : null}
                 </ListBoxItem>
               ))}
             </ListBoxSection>
