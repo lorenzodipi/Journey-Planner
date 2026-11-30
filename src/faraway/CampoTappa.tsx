@@ -1,6 +1,6 @@
 // Campo «Tappa» del foglio spesa: a quale tappa è collegata la spesa. Al posto del <select> del sistema (lungo da scorrere e
 // senza il giorno di oggi in vista) un elenco della libreria (Select di react-aria-components) con le tappe raggruppate per
-// giorno: in testa «Nessuna tappa», poi «Giorno 8 · Lun 30 nov» e sotto le sue tappe. Il giorno di oggi ha la testata
+// giorno: in testa «Nessuna tappa», poi «Giorno 8 · Lun 30 nov» e sotto le sue tappe (nome a sinistra, ora a destra se c'è). Il giorno di oggi ha la testata
 // tinta e la pillola «Oggi»; aprendo l'elenco senza una tappa scelta, l'elenco parte da oggi.
 // Dentro un foglio l'elenco nasce nel foglio (strato in alto), come `Info`.
 import { useLayoutEffect, useRef, useState } from 'react'
@@ -72,9 +72,10 @@ export function CampoTappa({ trip, value, onChange }: { trip: Pick<Trip, 'days' 
                 <ListBoxItem key={v.id} id={v.id} textValue={v.ora ? `${v.ora} ${v.titolo}` : v.titolo} className={voce('tp')}>
                   {({ isSelected }) => (
                     <>
-                      <span className="ora">{v.ora ?? '—'}</span>
                       <span className="tt">{v.titolo}</span>
-                      {isSelected ? <Sv name="check" size={20} /> : null}
+                      {v.ora ? <span className="ora">{v.ora}</span> : null}
+                      {/* posto della spunta sempre tenuto, così gli orari restano in colonna */}
+                      <span className="ck">{isSelected ? <Sv name="check" size={20} /> : null}</span>
                     </>
                   )}
                 </ListBoxItem>

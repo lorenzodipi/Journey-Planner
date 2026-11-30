@@ -2814,7 +2814,8 @@ html[data-no-tabs] .fa-ai,html[data-no-tabs] .fa-ai-mani{display:none}
 .k-CampoTappa .fa-sell{position:relative}
 .k-CampoTappa .op{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 12px;border-radius:var(--radius-lg);font:400 15px/20px var(--font-sans);color:var(--ink)}
 .k-CampoTappa .op .tt{flex:1;min-width:0;overflow-wrap:anywhere}
-.k-CampoTappa .op .ora{flex:none;min-width:3.3em;font:600 14px/20px var(--font-sans);color:var(--ink-muted)}
+.k-CampoTappa .op .ora{flex:none;text-align:right;font:600 14px/20px var(--font-sans);color:var(--ink-muted)}
+.k-CampoTappa .op .ck{flex:none;display:grid;width:20px;color:var(--azzurro-ink)}
 .k-CampoTappa .op .ora{font-variant-numeric:tabular-nums}
 .k-CampoTappa .op.nessuna .tt{font-weight:600}
 .k-CampoTappa .op.on{background:var(--surface-soft)}
