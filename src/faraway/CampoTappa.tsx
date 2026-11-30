@@ -19,8 +19,14 @@ export function CampoTappa({ trip, value, onChange }: { trip: Pick<Trip, 'days' 
   const campo = useRef<HTMLDivElement>(null)
   const lista = useRef<HTMLDivElement>(null)
   const [dentro, setDentro] = useState<Element | undefined>(undefined)
+  // il riferimento per aprirsi sotto o sopra (e per l'altezza) è il foglio, non tutta la finestra: così sopra non va mai
+  // oltre il bordo del foglio, sotto la barra di stato
+  const [bordo, setBordo] = useState<HTMLElement | undefined>(undefined)
   // il foglio che contiene il campo: l'elenco deve nascere lì già alla prima apertura
-  useLayoutEffect(() => setDentro(campo.current?.closest('dialog') ?? undefined), [])
+  useLayoutEffect(() => {
+    setDentro(campo.current?.closest('dialog') ?? undefined)
+    setBordo(campo.current?.closest<HTMLElement>('.fa-sheet') ?? undefined)
+  }, [])
   const scelta = gruppi.flatMap((g) => g.voci.map((v) => ({ ...v, n: g.n }))).find((v) => v.id === value)
 
   const apertura = (aperto: boolean) => {
@@ -51,8 +57,8 @@ export function CampoTappa({ trip, value, onChange }: { trip: Pick<Trip, 'days' 
           <Sv name="chev" size={20} />
         </span>
       </Button>
-      <Popover className="fa-selpop k-CampoTappa" placement="bottom" offset={8} UNSTABLE_portalContainer={dentro}>
-        <ListBox ref={lista} aria-label={t('Tappa')} className="fa-sell" style={{ maxHeight: 420 }}>
+      <Popover className="fa-selpop k-CampoTappa" placement="bottom" offset={8} maxHeight={420} containerPadding={24} boundaryElement={bordo} UNSTABLE_portalContainer={dentro}>
+        <ListBox ref={lista} aria-label={t('Tappa')} className="fa-sell">
           <ListBoxItem id={NESSUNA} textValue={t('Nessuna tappa')} className={voce('nessuna')}>
             <span className="tt">{t('Nessuna tappa')}</span>
           </ListBoxItem>
