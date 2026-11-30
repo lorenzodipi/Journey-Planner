@@ -38,6 +38,7 @@ import { OggiDopo } from './OggiDopo'
 import { TappaSheet } from './giorno/TappaSheet'
 import { useOttimizzaPercorso } from './giorno/ottimizzaPercorso'
 import { SlittaSheet } from './giorno/SlittaSheet'
+import { SpostaSheet } from './giorno/SpostaSheet'
 import { Offline } from '../faraway/Offline'
 import { DISCHI as CITY_DISCS } from '../faraway/DopoCard'
 import { BigliettoPiccolo, ChecklistHome, ContoAllaRovescia, Orologio, Saluto, ValutaPiccola, type VoceHome } from '../faraway/Home'
@@ -205,6 +206,7 @@ function OggiDurante({ trip, now, today }: { trip: Trip; now: Date; today: strin
   const [aggiungi, setAggiungi] = useState(false)
   // «Slitta» su una tappa iniziata da più di 15 minuti e ancora da fare
   const [inSlitta, setInSlitta] = useState<DayItem | null>(null)
+  const [inSposta, setInSposta] = useState<{ item: DayItem; postpone: boolean } | null>(null)
   const autoOpened = useRef(false)
   const day = trip.days.find((d) => d.date === today)
   const [rif, setRif] = useRiferimento(trip.id)
@@ -265,7 +267,8 @@ function OggiDurante({ trip, now, today }: { trip: Trip; now: Date; today: strin
 
   const [ask, confirmNode] = useConferma()
   const onStatus = async (item: DayItem, status: ItemStatus) => {
-    if (status === 'postponed') return navigate(`/giorni/${day?.id}`)
+    // «Rimandata» apre il foglio per scegliere il giorno (come in Giorno), non porta alla pagina del giorno
+    if (status === 'postponed') return setInSposta({ item, postpone: true })
     const m = await t.setItemStatus(trip.id, item.id, status)
     if (m) showToast(m)
   }
@@ -363,7 +366,7 @@ function OggiDurante({ trip, now, today }: { trip: Trip; now: Date; today: strin
             onStatus={(i, s) => void onStatus(i, s)}
             onEdit={(i) => setInModifica(i)}
             onSlitta={(i) => setInSlitta(i)}
-            onMove={() => navigate(`/giorni/${day.id}`)}
+            onMove={(i) => setInSposta({ item: i, postpone: false })}
             onDelete={(i) => void onDelete(i)}
             onReorder={lettura ? undefined : (i, to) => void t.moveItemTo(day.id, i.id, to).then((m) => m && showToast(m))}
             readOnly={lettura}
@@ -422,6 +425,22 @@ function OggiDurante({ trip, now, today }: { trip: Trip; now: Date; today: strin
       </Affianca>
       {confirmNode}
       {inSlitta && day ? <SlittaSheet key={inSlitta.id} trip={trip} day={day} item={inSlitta} nowMin={nowMin} open onClose={() => setInSlitta(null)} /> : null}
+      {inSposta && day ? (
+        <SpostaSheet
+          key={inSposta.item.id}
+          trip={trip}
+          current={day}
+          open
+          title={inSposta.postpone ? tt('Rimanda a un altro giorno') : tt('Sposta in un altro giorno')}
+          action={inSposta.postpone ? tt('Rimanda qui') : tt('Sposta qui')}
+          onClose={() => setInSposta(null)}
+          onMove={async (to) => {
+            const m = await t.moveItemToDay(trip.id, inSposta.item.id, to, inSposta.postpone)
+            if (!m) setOpenId(null)
+            return m
+          }}
+        />
+      ) : null}
       {inModifica && day ? (
         <TappaSheet key={inModifica.id} trip={trip} day={day} item={inModifica} open dayNumber={trip.days.indexOf(day) + 1} onClose={() => setInModifica(null)} />
       ) : null}
