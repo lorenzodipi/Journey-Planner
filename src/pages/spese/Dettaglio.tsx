@@ -16,7 +16,7 @@ import { useOnline } from '../../state/online'
 import { showToast } from '../../state/toast'
 import { useTrip, useTrips } from '../../state/trip'
 import { Ic } from '../../ui/Sprite'
-import { Campo, Chip, Segmenti } from '../../faraway/base'
+import { Campo, Chip, PulsanteIcona, Segmenti } from '../../faraway/base'
 import { cx } from '../../faraway/cx'
 import { Foglio, useConferma } from '../../faraway/Foglio'
 import { CalendarioIntervallo, type Intervallo } from '../../faraway/CalendarioIntervallo'
@@ -103,11 +103,7 @@ export function Dettaglio() {
         <BarraIndietro
           title={tt('Dettaglio spese')}
           back="/spese"
-          right={
-            <button type="button" className="fa-ib" aria-label={tt('Cerca una spesa')} aria-pressed={searchOpen} onClick={() => (setSearchOpen(!searchOpen), setText(''))}>
-              <Sv name="search" size={22} />
-            </button>
-          }
+          right={<PulsanteIcona icon={searchOpen ? 'close' : 'search'} label={searchOpen ? tt('Chiudi la ricerca') : tt('Cerca una spesa')} expanded={searchOpen} onPress={() => (setSearchOpen(!searchOpen), setText(''))} />}
         />
       }
       fab={{ label: tt('Spesa'), aria: tt('Aggiungi una spesa'), onPress: () => setSheet({}) }}
