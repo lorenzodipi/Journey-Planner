@@ -2827,3 +2827,6 @@ html[data-no-tabs] .fa-ai,html[data-no-tabs] .fa-ai-mani{display:none}
 .k-CampoTappa .gr.oggi .gh{background:var(--azzurro-soft);color:var(--azzurro-ink)}
 .k-CampoTappa .gr.oggi .gh b{color:var(--azzurro-ink)}
 .k-CampoTappa .gh .pl{margin-left:auto;align-self:center;padding:2px 10px;border-radius:999px;background:var(--azzurro-solid);color:var(--on-azzurro-solid);font:700 12px/16px var(--font-sans)}
+
+/* «Aggiungi tappa» e «Ottimizza percorso» sotto le tappe (Giorno e Oggi): vicini tra loro, staccati dal resto */
+.fa-azionitappe{display:grid;gap:8px}

@@ -7,12 +7,9 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useSearch } from 'wouter'
 import { expenseBase, fxOf } from '../lib/budget'
 import { parseYmd } from '../lib/dates'
-import { formatDistance } from '../lib/dayRoute'
 import { dayExpenses, dayMovements, dayStays } from '../lib/dayView'
 import { prenotazioniDelGiorno } from '../lib/prenotazioni'
 import { formatMoney, round2 } from '../lib/money'
-import { parseMapsUrl } from '../lib/mapsUrl'
-import { planRoute } from '../lib/routeOrder'
 import { minutesOfDay } from '../lib/sun'
 import { durata, fase, riepilogoPercorso, stimaSpostamento } from '../lib/tappa'
 import { modoGoogle, testoMezzo } from '../lib/spostamenti'
@@ -47,10 +44,9 @@ import { SpostaSheet } from './giorno/SpostaSheet'
 import { SpesaSheet } from './spese/SpesaSheet'
 import { iconaSpesa } from '../lib/ricevuta'
 import { TappaSheet } from './giorno/TappaSheet'
+import { useOttimizzaPercorso } from './giorno/ottimizzaPercorso'
 import { SpostamentoSheet } from './giorno/SpostamentoSheet'
 import { SlittaSheet } from './giorno/SlittaSheet'
-import { alloggiDelGiorno } from '../lib/fattibilita'
-import { useInCorso } from '../faraway/Attesa'
 import { soloLettura } from '../lib/ruolo'
 import { LOCALE, nomeCategoria, t as tt } from '../i18n'
 
@@ -191,25 +187,8 @@ export function DettaglioGiorno({ id, incastrato }: { id: string; incastrato?: b
     window.setTimeout(() => setHighlight((c) => (c === id ? null : c)), 1500)
   }
 
-  // «Ottimizza percorso» (#18): le tappe senza orario sul tragitto più breve dall'ultima con orario o dall'alloggio
   const stays = dayStays(trip.stays, day.date)
-  const casa = alloggiDelGiorno(trip, day)
-  const casaUrl = casa.escluso ? undefined : (casa.partenza ?? casa.arrivo ?? stays.night)?.mapsUrl
-  const homePoint = casaUrl ? parseMapsUrl(casaUrl) : null
-  const plan = planRoute(day.items.map((i) => ({ id: i.id, position: i.position, time: i.timeLock === 'locked' ? (i.time ?? '00:00') : i.time, lat: stopById.get(i.id)?.lat, lng: stopById.get(i.id)?.lng })), homePoint)
-  const [occ, faiOcc] = useInCorso()
-  const optimize = async () => {
-    if (!plan) return
-    if (plan.changed.length === 0) return showToast(tt('Il percorso è già il più corto'))
-    const old = new Map(day.items.map((i) => [i.id, i.position ?? 0]))
-    const previous = plan.changed.map((c) => ({ id: c.id, position: old.get(c.id) ?? 0 }))
-    const m = await faiOcc('ottimizza', () => t.setItemPositions(plan.changed))
-    if (m) return showToast(m)
-    showToast(plan.afterM < plan.beforeM - 50 ? tt('Percorso accorciato da {v0} a {v1}', { v0: formatDistance(plan.beforeM), v1: formatDistance(plan.afterM) }) : tt('Tappe senza orario messe dopo quelle con orario'), {
-      label: tt('Annulla'),
-      run: () => void t.setItemPositions(previous).then((x) => x && showToast(x)),
-    })
-  }
+  const ottimizzaPercorso = useOttimizzaPercorso(trip, day, stopById)
 
   const fx = fxOf(trip)
   const expenses = dayExpenses(trip, day)
@@ -323,15 +302,17 @@ export function DettaglioGiorno({ id, incastrato }: { id: string; incastrato?: b
           </div>
 
           {lettura ? null : (
-            <Pulsante iconLeading="plus" onPress={() => setSheet({ kind: 'add' })}>
-              {tt('Aggiungi tappa')}
-            </Pulsante>
+            <div className="fa-azionitappe">
+              <Pulsante iconLeading="plus" onPress={() => setSheet({ kind: 'add' })}>
+                {tt('Aggiungi tappa')}
+              </Pulsante>
+              {ottimizzaPercorso.possibile ? (
+                <Pulsante color="secondary" iconLeading="move" isLoading={ottimizzaPercorso.inCorso} onPress={() => void ottimizzaPercorso.ottimizza()}>
+                  {tt('Ottimizza percorso')}
+                </Pulsante>
+              ) : null}
+            </div>
           )}
-          {!lettura && plan && day.items.filter((i) => !i.time).length > 1 ? (
-            <Pulsante color="secondary" iconLeading="move" isLoading={occ === 'ottimizza'} onPress={() => void optimize()}>
-              {tt('Ottimizza percorso')}
-            </Pulsante>
-          ) : null}
         </Colonna>
         <Colonna lato="sinistra" mobile>
           {spostamenti.length > 0 ? (

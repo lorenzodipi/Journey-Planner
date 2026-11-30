@@ -5,7 +5,7 @@ import { MeteoGiornoCard } from './giorno/MeteoGiornoCard'
 import { cittaDelGiorno, indiceCittaAdesso } from '../lib/meteoGiorno'
 import { ora, useRiferimento } from '../lib/formati'
 import { Foglio } from '../faraway/Foglio'
-import { Chip } from '../faraway/base'
+import { Chip, Pulsante } from '../faraway/base'
 import { oggiNelViaggio } from '../lib/paesi'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'wouter'
@@ -36,6 +36,7 @@ import type { DayItem, ItemStatus, Trip } from '../types'
 import { Ic } from '../ui/Sprite'
 import { OggiDopo } from './OggiDopo'
 import { TappaSheet } from './giorno/TappaSheet'
+import { useOttimizzaPercorso } from './giorno/ottimizzaPercorso'
 import { SlittaSheet } from './giorno/SlittaSheet'
 import { Offline } from '../faraway/Offline'
 import { DISCHI as CITY_DISCS } from '../faraway/DopoCard'
@@ -200,6 +201,8 @@ function OggiDurante({ trip, now, today }: { trip: Trip; now: Date; today: strin
   const [openId, setOpenId] = useState<string | null>(null)
   // «Modifica» su una tappa: il foglio di modifica si apre qui, come nella pagina del giorno
   const [inModifica, setInModifica] = useState<DayItem | null>(null)
+  // «Aggiungi tappa» in fondo al programma di oggi, come nella pagina del giorno (senza «Ottimizza percorso»)
+  const [aggiungi, setAggiungi] = useState(false)
   // «Slitta» su una tappa iniziata da più di 15 minuti e ancora da fare
   const [inSlitta, setInSlitta] = useState<DayItem | null>(null)
   const autoOpened = useRef(false)
@@ -210,7 +213,8 @@ function OggiDurante({ trip, now, today }: { trip: Trip; now: Date; today: strin
   const tratti = day ? cittaDelGiorno(trip, day) : []
   const cittaProgramma = tratti.length ? tratti[indiceCittaAdesso(tratti, minutesOfDay(now, trip.timezone))].city : null
   const city = (rif && cittaViaggio.includes(rif) ? rif : null) || cittaProgramma || day?.city || trip.destination
-  const { segments } = useDaySegments(trip, day)
+  const { segments, stopById } = useDaySegments(trip, day)
+  const percorso = useOttimizzaPercorso(trip, day, stopById)
   const nowMin = minutesOfDay(now, trip.timezone)
   const ctx = { isToday: true, isPast: false, nowMin, timeZone: trip.timezone }
 
@@ -366,6 +370,18 @@ function OggiDurante({ trip, now, today }: { trip: Trip; now: Date; today: strin
           />
         </div>
       ) : null}
+      {!finished && day && items.length > 0 && !lettura ? (
+        <div className="fa-azionitappe">
+          <Pulsante iconLeading="plus" onPress={() => setAggiungi(true)}>
+            {tt('Aggiungi tappa')}
+          </Pulsante>
+          {percorso.possibile ? (
+            <Pulsante color="secondary" iconLeading="move" isLoading={percorso.inCorso} onPress={() => void percorso.ottimizza()}>
+              {tt('Ottimizza percorso')}
+            </Pulsante>
+          ) : null}
+        </div>
+      ) : null}
       {!finished && day && items.length === 0 ? (
         <section className="fa-card pad" style={{ display: 'grid', gap: 8, justifyItems: 'start' }}>
           <h2 className="fa-h3">{tt('Giornata libera')}</h2>
@@ -409,6 +425,7 @@ function OggiDurante({ trip, now, today }: { trip: Trip; now: Date; today: strin
       {inModifica && day ? (
         <TappaSheet key={inModifica.id} trip={trip} day={day} item={inModifica} open dayNumber={trip.days.indexOf(day) + 1} onClose={() => setInModifica(null)} />
       ) : null}
+      {aggiungi && day ? <TappaSheet key="nuova" trip={trip} day={day} open dayNumber={trip.days.indexOf(day) + 1} onClose={() => setAggiungi(false)} /> : null}
     </Schermata>
   )
 }
