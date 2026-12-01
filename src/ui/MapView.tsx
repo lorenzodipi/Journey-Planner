@@ -253,6 +253,8 @@ export function MapView({ pins, center, selectedId, onSelect, bare, cluster, onC
   const selectedIdRef = useRef(selectedId)
   selectedIdRef.current = selectedId
   const fitted = useRef('')
+  // la persona ha già spostato o zoomato la mappa: cambiando i pin (filtri, luogo tolto…) l'inquadratura non si rifà da sola
+  const mossa = useRef(false)
   const ready = useRef(false)
   const onClusterRef = useRef(onCluster)
   onClusterRef.current = onCluster
@@ -265,17 +267,30 @@ export function MapView({ pins, center, selectedId, onSelect, bare, cluster, onC
     const m = bare ? newMap(el.current, center, 11, false, false, geo, false) : newMap(el.current, center, 11, true, false, true)
     map.current = m
     m.on('click', () => onSelectRef.current(null))
+    // un evento con `originalEvent` viene dalla persona (trascina, pizzica, rotella, doppio tocco), non dal nostro fitBounds;
+    // la rotella e il pizzico non lo portano su «movestart» ma su «wheel» e «zoom»
+    for (const ev of ['wheel', 'zoom', 'movestart', 'dragstart', 'rotatestart', 'pitchstart'] as const) {
+      m.on(ev as 'zoom', (e) => {
+        if ((e as { originalEvent?: unknown }).originalEvent) mossa.current = true
+      })
+    }
     if (cluster) m.on('zoomend', () => drawPins())
     if (apiRef) {
       apiRef.current = {
-        locate: () => localizza(geo),
+        locate: () => {
+          mossa.current = true
+          localizza(geo)
+        },
         flyTo: (id) => {
           const p = pinsRef.current.find((x) => x.id === id)
-          if (p) m.easeTo({ center: [p.lng, p.lat], zoom: Math.max(m.getZoom(), 15) })
+          if (!p) return
+          mossa.current = true
+          m.easeTo({ center: [p.lng, p.lat], zoom: Math.max(m.getZoom(), 15) })
         },
         zoomTo: (ids) => {
           const list = pinsRef.current.filter((x) => ids.includes(x.id))
           if (list.length === 0) return
+          mossa.current = true
           const b = new LngLatBounds()
           for (const p of list) b.extend([p.lng, p.lat])
           const sw = b.getSouthWest()
@@ -315,11 +330,16 @@ export function MapView({ pins, center, selectedId, onSelect, bare, cluster, onC
     const list = pinsRef.current
     for (const mk of markers.current.values()) mk.remove()
     markers.current.clear()
-    // inquadra tutto solo se cambia l'insieme dei pin (non a ogni selezione)
+    // inquadra tutto solo se cambia l'insieme dei pin (non a ogni selezione) e la persona non ha ancora mosso la mappa:
+    // dopo, la mappa resta dov'è anche cambiando filtri o togliendo un luogo. Unica eccezione: nessun pin rimasto è in
+    // vista (la mappa sembrerebbe vuota), allora si inquadra.
     const key = list.map((p) => p.id).join(',')
     if (key !== fitted.current && list.length > 0) {
       fitted.current = key
-      if (list.length === 1) m.jumpTo({ center: [list[0].lng, list[0].lat], zoom: 15 })
+      const inVista = mossa.current && list.some((p) => m.getBounds().contains([p.lng, p.lat]))
+      if (inVista) {
+        // resta dov'è
+      } else if (list.length === 1) m.jumpTo({ center: [list[0].lng, list[0].lat], zoom: 15 })
       else {
         const b = new LngLatBounds()
         for (const p of list) b.extend([p.lng, p.lat])
