@@ -544,13 +544,15 @@ export function TripProvider({ children }: { children: ReactNode }) {
 
   /** Esegue una scrittura, poi ricarica i dati. */
   const run = useCallback(
-    async (job: () => Promise<unknown>, scope?: api.Scope[]): Result => {
+    async (job: () => Promise<unknown>, scope?: api.Scope[], opzioni?: { inSottofondo?: boolean }): Result => {
       if (demo) return DEMO_MESSAGE
-      setAttese((n) => n + 1)
+      // finché si aspetta il server la pagina è bloccata (BarraAttesa); i lavori lunghi con la loro schermata di avanzamento no
+      const blocca = !opzioni?.inSottofondo
+      if (blocca) setAttese((n) => n + 1)
       try {
         return await eseguiERicarica()
       } finally {
-        setAttese((n) => Math.max(0, n - 1))
+        if (blocca) setAttese((n) => Math.max(0, n - 1))
       }
       async function eseguiERicarica(): Result {
         try {
@@ -694,14 +696,18 @@ export function TripProvider({ children }: { children: ReactNode }) {
       const current = tripsRef.current.find((t) => t.id === tripId)?.places ?? []
       // solo luoghi che esistono ancora e non hanno già una posizione (qualcuno può averla impostata a mano nel frattempo)
       const todo = updates.filter((u) => current.some((p) => p.id === u.id && p.lat == null && p.lng == null))
-      return todo.length === 0 ? Promise.resolve(null) : run(() => api.setPlacePositions(tripId, todo, current), ['places'])
+      return todo.length === 0 ? Promise.resolve(null) : run(() => api.setPlacePositions(tripId, todo, current), ['places'], { inSottofondo: true })
     },
     importPlaces: async (tripId, plan) => {
       const trip = trips.find((t) => t.id === tripId)
       const box: { done?: api.ImportResult } = {}
-      const error = await run(async () => {
-        box.done = await api.importPlaces(tripId, plan, trip?.categories ?? [], trip?.places ?? [])
-      }, ['places', 'categories'])
+      const error = await run(
+        async () => {
+          box.done = await api.importPlaces(tripId, plan, trip?.categories ?? [], trip?.places ?? [])
+        },
+        ['places', 'categories'],
+        { inSottofondo: true },
+      )
       return { error, undo: () => run(async () => (box.done ? api.undoImport(box.done) : undefined), ['places']) }
     },
     createItem: (tripId, dayId, input, id) => {

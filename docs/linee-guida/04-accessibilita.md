@@ -50,7 +50,7 @@ Obiettivo: **WCAG 2.2 livello AA** in chiaro e in scuro, su telefono, con VoiceO
 ## Annunci
 
 - Messaggi in basso: `showToast()` e la regione degli avvisi della libreria (`ToastHost`, «Avvisi»). Un avviso alla volta, sopra la barra delle schede; il tempo si ferma con il mouse sopra o il focus dentro, F6 lo raggiunge da tastiera, il lettore di schermo lo legge.
-- Barra d'attesa: regione `role="status"` già montata, il testo cambia dentro.
+- Barra d'attesa e salvataggi in sottofondo: regione `role="status"` già montata, il testo («Salvataggio in corso») cambia dentro; niente caricamento visibile per i salvataggi in sottofondo.
 - Errori di campo: `role="alert"` sul testo collegato al campo.
 
 ## Zoom e larghezze

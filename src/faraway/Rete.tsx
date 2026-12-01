@@ -1,7 +1,6 @@
 // Stati di sistema (mock Fa-49, Fa-50, Fa-07, issue #25 e #49): avvio con gli scheletri, errore con «Riprova»
 // e «Usa i dati salvati», modifiche in coda, voci non salvate e la pillola «Sei offline».
 import { Loader } from './Loader'
-import { useEffect, useState } from 'react'
 import { useOnline, savedAtText } from '../state/online'
 import { useTrips } from '../state/trip'
 import { Banner, Pulsante } from './base'
@@ -85,25 +84,12 @@ export function StatoRete() {
           {t('{v0} appena torna la rete.', { v0: pending === 1 ? t('Parte') : t('Partono') })}
         </Banner>
       ) : null}
-      {!offline ? <InvioPillola count={pending} /> : null}
+      {/* i salvataggi in sottofondo (check, «fatto», stato, spese) si vedono subito e non mostrano nessun caricamento:
+          errori e coda offline hanno i loro avvisi qui sopra; ai lettori di schermo basta un annuncio */}
+      <span className="sr-only" role="status" aria-live="polite">
+        {!offline && pending > 0 ? t('Salvataggio in corso') : ''}
+      </span>
     </>
-  )
-}
-
-/** «Invio di N modifiche…» in alto, solo se l'invio dura più di un attimo. */
-function InvioPillola({ count }: { count: number }) {
-  const [visible, setVisible] = useState(false)
-  useEffect(() => {
-    if (count === 0) return setVisible(false)
-    const timer = window.setTimeout(() => setVisible(true), 1200)
-    return () => window.clearTimeout(timer)
-  }, [count > 0]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!visible || count === 0) return null
-  return (
-    <p className="fa-sending" role="status">
-      <Loader size={16} label={t('Invio di {count} {v1}', { count, v1: count === 1 ? t('modifica') : t('modifiche') })} />
-      {count}
-    </p>
   )
 }
 

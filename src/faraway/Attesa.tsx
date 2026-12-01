@@ -1,5 +1,7 @@
-// Barra d'attesa in cima alla schermata: compare quando una modifica aspetta il server (archiviare, eliminare,
-// invitare…), così l'app non sembra ferma. Appare solo dopo 150ms, per non lampeggiare sulle risposte veloci.
+// Attesa del server (archiviare, eliminare, invitare, salvare un foglio…): finché dura la pagina è coperta da uno strato
+// trasparente, così non si può far partire un'altra operazione sopra la prima, e in cima compare la barra azzurra, solo
+// dopo 150ms per non lampeggiare sulle risposte veloci. I salvataggi in sottofondo (check, «fatto», stato, spese) non
+// passano di qui: si vedono subito e non mostrano nessun caricamento.
 import { useState } from 'react'
 import { useTrips } from '../state/trip'
 import { cx } from './cx'
@@ -9,6 +11,7 @@ export function BarraAttesa() {
   const { inCorso } = useTrips()
   return (
     <>
+      {inCorso ? <div className="fa-blocca" aria-hidden="true" /> : null}
       <div className={cx('fa-attesa', inCorso && 'on')} aria-hidden="true">
         <i />
       </div>
