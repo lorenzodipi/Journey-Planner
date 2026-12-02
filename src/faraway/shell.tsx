@@ -63,7 +63,7 @@ export function BarraSchede() {
       {attivo ? (
         <button type="button" className="fa-tab ai" onClick={apriAssistente}>
           <span className="pill">
-            <Mascotte braccia={false} />
+            <Mascotte />
           </span>
           <span className="tl" data-adatta="">
             {tt('Assistente')}
@@ -106,7 +106,7 @@ function MascotteBarra() {
     <>
       <button type="button" className={cx('fa-ai', giu && 'giu', salta && 'salta', aperto && 'via')} aria-label={tt('Apri l\'assistente')} onClick={apri}>
         <span className="mb">
-          <Mascotte braccia={false} />
+          <Mascotte />
         </span>
       </button>
       <span className={cx('fa-ai-mani', (giu || aperto) && 'via')} aria-hidden="true">

@@ -164,7 +164,7 @@ export function AssistenteFoglio() {
           ) : (
             <div key={i} className="ma">
               <span className="mi">
-                <Mascotte braccia={false} />
+                <Mascotte />
               </span>
               <div className="tx">
                 <TestoRisposta testo={m.testo} />
@@ -176,7 +176,7 @@ export function AssistenteFoglio() {
         {pensa ? (
           <div className="ma">
             <span className="mi">
-              <Mascotte espressione="pensa" braccia={false} />
+              <Mascotte espressione="pensa" />
             </span>
             <div className="tx">
               <span className="pensa" role="status">

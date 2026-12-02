@@ -1,77 +1,87 @@
-// Mascotte dell'assistente: Valì, il trolley con il manico tirato su, pronto a partire (verde acqua, contorno scuro, occhi a
-// puntino, guance rosa, due adesivi presi in viaggio). È un personaggio: i suoi colori sono gli stessi nel tema chiaro e in
-// quello scuro. Mock e regole: docs/linee-guida/01-prodotto.md, «Assistente».
+// Mascotte dell'assistente: Rondò, il logo di Faraway che prende vita. L'anello di pallini (dal blu al viola, anello
+// corallo in cima) con corde e cestino, e la faccia in un tondo al centro, staccata da tutti i pallini della stessa
+// distanza: i sette cerchi del logo stanno sullo stesso giro (raggio 28.8 attorno a 64,46 nel disegno da 128).
+// I colori del personaggio sono quelli del logo; in scuro corde e cestino diventano azzurri, come nel logo scuro
+// (`--masc-corda` in faraway.css). Mock e regole: docs/linee-guida/01-prodotto.md, «Assistente».
 import { cx } from './cx'
 
 export type Espressione = 'norm' | 'felice' | 'pensa' | 'dorme'
 
-const LINEA = '#3A2E28'
-const CORPO = '#5CC6BA'
-const RIGHE = '#3EA79C'
+const NOTTE = '#064775'
+const CORDA = 'var(--masc-corda, #064775)'
+const PALLINI: [number, number, string][] = [
+  [86.51, 28.04, '#0084D2'],
+  [92.08, 52.41, '#0A7BDA'],
+  [76.5, 71.95, '#4A72DE'],
+  [51.5, 71.95, '#6A69DB'],
+  [35.92, 52.41, '#8460D2'],
+  [41.49, 28.04, '#9B56C2'],
+]
+/** Centro della faccia nel disegno da 64 e scala della faccia (occhi e bocca più piccoli, per stare nel tondo). */
+const CX = 32
+const CY = 24.26
+const S = 0.66
 
 /** Disegno della mascotte (decorativo: chi la usa dà il nome al pulsante). */
-export function Mascotte({ espressione = 'norm', braccia = true, className }: { espressione?: Espressione; braccia?: boolean; className?: string }) {
-  const s = { stroke: LINEA, strokeWidth: 1.8 }
+export function Mascotte({ espressione = 'norm', className }: { espressione?: Espressione; className?: string }) {
   const tondo = { strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
   return (
     <svg className={cx('fa-masc', className)} viewBox="0 0 64 64" width="100%" height="100%" aria-hidden="true" focusable="false">
-      {/* manico tirato su e ruote */}
-      <rect x="23" y="6.5" width="18" height="5" rx="2.5" fill={RIGHE} {...s} />
-      <path d="M25.5 11.5V20M38.5 11.5V20" fill="none" stroke={LINEA} strokeWidth="2.2" {...tondo} />
-      <circle cx="19" cy="58.6" r="3.2" fill="#2E3138" />
-      <circle cx="45" cy="58.6" r="3.2" fill="#2E3138" />
-      {braccia ? (
-        <>
-          <ellipse cx="8.5" cy="42" rx="3.4" ry="4.8" fill={CORPO} {...s} transform="rotate(20 8.5 42)" />
-          {espressione === 'felice' ? (
-            <ellipse cx="56" cy="27.5" rx="3.4" ry="5.2" fill={CORPO} {...s} transform="rotate(-35 56 27.5)" />
-          ) : (
-            <ellipse cx="55.5" cy="42" rx="3.4" ry="4.8" fill={CORPO} {...s} transform="rotate(-20 55.5 42)" />
-          )}
-        </>
-      ) : null}
-      {/* corpo, righe della valigia, adesivi e riflesso */}
-      <rect x="11" y="19" width="42" height="37" rx="9" fill={CORPO} stroke={LINEA} strokeWidth="2" />
-      <path d="M17 23.5v28.5M47 23.5v28.5" fill="none" stroke={RIGHE} strokeWidth="2.6" {...tondo} />
-      <circle cx="43.5" cy="25.5" r="4.4" fill="#FFD166" stroke={LINEA} strokeWidth="1.3" />
-      <path d="M43.5 23.2l.7 1.6 1.7.1-1.3 1.1.4 1.7-1.5-.9-1.5.9.4-1.7-1.3-1.1 1.7-.1z" fill="#fff" />
-      <rect x="20.5" y="46" width="9" height="6.4" rx="1.4" fill="#FF8FA3" stroke={LINEA} strokeWidth="1.3" transform="rotate(-10 25 49)" />
-      <ellipse cx="18" cy="24" rx="3.6" ry="1.8" fill="#fff" opacity=".45" transform="rotate(-20 18 24)" />
-      {/* guance */}
-      <ellipse cx="21.4" cy="40.4" rx="3" ry="1.8" fill="#FF9EA0" opacity=".85" />
-      <ellipse cx="42.6" cy="40.4" rx="3" ry="1.8" fill="#FF9EA0" opacity=".85" />
-      {espressione === 'norm' ? (
-        <g className="occhi">
-          <ellipse cx="25.5" cy="35" rx="2.4" ry="3" fill={LINEA} />
-          <ellipse cx="38.5" cy="35" rx="2.4" ry="3" fill={LINEA} />
-          <circle cx="26.3" cy="33.9" r=".9" fill="#fff" />
-          <circle cx="39.3" cy="33.9" r=".9" fill="#fff" />
-        </g>
-      ) : espressione === 'pensa' ? (
-        <>
-          <ellipse cx="27.5" cy="33.5" rx="2.4" ry="3" fill={LINEA} />
-          <ellipse cx="40.5" cy="33.5" rx="2.4" ry="3" fill={LINEA} />
-          <circle cx="28.3" cy="32.4" r=".9" fill="#fff" />
-          <circle cx="41.3" cy="32.4" r=".9" fill="#fff" />
-        </>
-      ) : (
-        <path d={espressione === 'felice' ? 'M22.5 36q3-4.2 6 0M35.5 36q3-4.2 6 0' : 'M22.5 35q3 2.6 6 0M35.5 35q3 2.6 6 0'} fill="none" stroke={LINEA} strokeWidth="2.2" {...tondo} />
-      )}
-      {espressione === 'norm' ? <path d="M29.5 41q2.5 2.6 5 0" fill="none" stroke={LINEA} strokeWidth="1.9" {...tondo} /> : null}
-      {espressione === 'felice' ? <path d="M28.6 40.4q3.4 5 6.8 0z" fill="#C2414A" stroke={LINEA} strokeWidth="1.7" strokeLinejoin="round" /> : null}
+      {/* il logo: corde, cestino, anello corallo, sei pallini e il tondo della faccia, nel disegno da 128 */}
+      <g transform="translate(-3.84 -1.5) scale(.56)">
+        <path d="M51.5 83.9L55.6 100M76.5 83.9L72.4 100" stroke={CORDA} strokeWidth="2.4" strokeLinecap="round" />
+        <rect x="53" y="100" width="22" height="15" rx="4.5" fill={CORDA} />
+        <path
+          d="M51.76 17.2a12.24 12.24 0 1 0 24.48 0a12.24 12.24 0 1 0 -24.48 0ZM60.08 17.2a3.92 3.92 0 1 0 7.83 0a3.92 3.92 0 1 0 -7.83 0Z"
+          fill="#F04C55"
+          fillRule="evenodd"
+          stroke={NOTTE}
+          strokeWidth="2.4"
+        />
+        {PALLINI.map(([x, y, c]) => (
+          <circle key={c} cx={x} cy={y} r="12.24" fill={c} stroke={NOTTE} strokeWidth="2.4" />
+        ))}
+        <circle cx="64" cy="46" r="11.4" fill="#FFF8F2" stroke={NOTTE} strokeWidth="2.4" />
+      </g>
+      {/* la faccia, rimpicciolita attorno al centro del tondo */}
+      <g transform={`translate(${CX} ${CY}) scale(${S}) translate(${-CX} ${-CY})`}>
+        <ellipse cx="25.4" cy="27.36" rx="1.9" ry="1.2" fill="#FF9EA0" opacity=".85" />
+        <ellipse cx="38.6" cy="27.36" rx="1.9" ry="1.2" fill="#FF9EA0" opacity=".85" />
+        {espressione === 'norm' ? (
+          <g className="occhi">
+            <ellipse cx="28.1" cy="23.36" rx="2.4" ry="3" fill={NOTTE} />
+            <ellipse cx="35.9" cy="23.36" rx="2.4" ry="3" fill={NOTTE} />
+            <circle cx="28.9" cy="22.26" r=".9" fill="#fff" />
+            <circle cx="36.7" cy="22.26" r=".9" fill="#fff" />
+          </g>
+        ) : espressione === 'pensa' ? (
+          <>
+            <ellipse cx="30.1" cy="21.86" rx="2.4" ry="3" fill={NOTTE} />
+            <ellipse cx="37.9" cy="21.86" rx="2.4" ry="3" fill={NOTTE} />
+            <circle cx="30.9" cy="20.76" r=".9" fill="#fff" />
+            <circle cx="38.7" cy="20.76" r=".9" fill="#fff" />
+          </>
+        ) : (
+          <path
+            d={espressione === 'felice' ? 'M25.1 24.36q3-4.2 6 0M32.9 24.36q3-4.2 6 0' : 'M25.1 23.36q3 2.6 6 0M32.9 23.36q3 2.6 6 0'}
+            fill="none"
+            stroke={NOTTE}
+            strokeWidth="2.2"
+            {...tondo}
+          />
+        )}
+        {espressione === 'norm' ? <path d="M29.5 27.86q2.5 2.6 5 0" fill="none" stroke={NOTTE} strokeWidth="1.9" {...tondo} /> : null}
+        {espressione === 'felice' ? <path d="M28.6 27.26q3.4 5 6.8 0z" fill="#C2414A" stroke={NOTTE} strokeWidth="1.7" strokeLinejoin="round" /> : null}
+        {espressione === 'pensa' ? <circle cx="35.5" cy="29.06" r="1.5" fill={NOTTE} /> : null}
+        {espressione === 'dorme' ? <path d="M30 28.86h4" stroke={NOTTE} strokeWidth="2" strokeLinecap="round" /> : null}
+      </g>
       {espressione === 'pensa' ? (
         <>
-          <circle cx="35.5" cy="42.2" r="1.5" fill={LINEA} />
-          <circle cx="51" cy="15" r="2" fill={LINEA} opacity=".45" />
-          <circle cx="56.5" cy="8.5" r="2.7" fill={LINEA} opacity=".45" />
+          <circle cx="53" cy="5" r="1.3" fill={CORDA} opacity=".6" />
+          <circle cx="58" cy="1.8" r="1.8" fill={CORDA} opacity=".6" />
         </>
       ) : null}
-      {espressione === 'dorme' ? (
-        <>
-          <path d="M30 42h4" stroke={LINEA} strokeWidth="2" strokeLinecap="round" />
-          <path d="M48 4h6.5L48 11.5h6.5" fill="none" stroke={LINEA} strokeWidth="1.9" {...tondo} opacity=".55" />
-        </>
-      ) : null}
+      {espressione === 'dorme' ? <path d="M50 1.4h4.3l-4.3 5h4.3" fill="none" stroke={CORDA} strokeWidth="1.25" {...tondo} opacity=".6" /> : null}
     </svg>
   )
 }
