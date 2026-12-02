@@ -2754,7 +2754,7 @@ html,body{margin:0;background:var(--canvas)}
 .fa-ai.salta .mb{animation:fa-ai-salta .3s cubic-bezier(.23,1,.32,1)}
 .fa-ai:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:12px}
 .fa-ai-mani{position:fixed;z-index:41;pointer-events:none;bottom:calc(64px + env(safe-area-inset-bottom,0px) - 4.5px);width:60px;height:9px;transition:opacity .14s ease}
-.fa-ai-mani i{position:absolute;bottom:0;width:14px;height:9px;box-sizing:border-box;border-radius:50%;background:#E4F6E8;border:1.8px solid #3A2E28}
+.fa-ai-mani i{position:absolute;bottom:0;width:14px;height:9px;box-sizing:border-box;border-radius:50%;background:#5CC6BA;border:1.8px solid #3A2E28}
 .fa-ai-mani i:first-child{left:5px}
 .fa-ai-mani i:last-child{right:5px}
 .fa-ai.via,.fa-ai-mani.via{opacity:0;pointer-events:none}
