@@ -20,6 +20,13 @@ import {
   faUtensils,
   faShieldHalved,
   faArrowsUpDown,
+  faGift,
+  faTicket,
+  faKitMedical,
+  faShirt,
+  faJugDetergent,
+  faSquareParking,
+  faMoneyBillWave,
   type IconDefinition,
 } from '@fortawesome/free-solid-svg-icons'
 import { t, tc } from '../i18n'
@@ -48,12 +55,26 @@ export type PinIcon =
   | 'fuel'
   | 'shield'
   | 'connection'
+  | 'gift'
+  | 'ticket'
+  | 'health'
+  | 'clothes'
+  | 'laundry'
+  | 'parking'
+  | 'cash'
   | 'pin'
 
 // L'ordine conta: «parco giochi» deve battere «parco».
 const RULES: [PinIcon, RegExp][] = [
   ['shield', /assicura|polizza|insurance/],
   ['connection', /connession|\besim\b|e-sim|\bsim\b|internet|roaming|dati mobili|router|pocket wi/],
+  // icone pensate per le spese (valgono anche per i luoghi con lo stesso nome)
+  ['gift', /regal|gift|pensierin/],
+  ['health', /farmac|medic|salute|ospedal|dottor|pharma|clinic/],
+  ['laundry', /lavanderi|laundry|bucato/],
+  ['cash', /contant|prelievo|prelevat|bancomat|\batm\b|\bmanc(e|ia)\b|cambio valuta|\bcash\b/],
+  ['clothes', /vestit|abbigliam|scarpe|magli[ae]|giacc|felp|cloth/],
+  ['parking', /parchegg|parking/],
   // prima di «shopping» («supermercato» contiene «mercat») e di «transit» («stazione di servizio»)
   ['grocery', /supermerc|alimentar|\bspesa\b|konbini|conbini|minimarket|drogheria|negozio di alimenti/],
   ['fuel', /benzin|carburant|rifornimento|distributor|stazione di servizio|area di servizio|gas station|\bgpl\b|\bpompa\b/],
@@ -72,6 +93,8 @@ const RULES: [PinIcon, RegExp][] = [
   ['airport', /aeropor|airport|\bvol[oi]\b|scalo/],
   ['train', /stazion|trenit?|treno|treni|ferrovi|shinkansen|binario|metro\b|metropolitana|\bjr\b/],
   ['transit', /trasport|autobus|\bbus\b|pullman|taxi|porto\b|traghett|terminal/],
+  // dopo treni e aerei: «biglietto del treno» resta un treno
+  ['ticket', /bigliett|ingress|ticket|entrat[ae]\b/],
   ['night', /nott|nightlife|vita notturna|locali|discoteca|club\b|pub\b/],
   ['district', /quartier|citta|zona|strada|centro|distretto|via\b|borgo|villaggio/],
 ]
@@ -107,7 +130,18 @@ export const ICONE_CATEGORIA: { id: PinIcon; nome: string }[] = [
   { id: 'connection', nome: t('Connessione') },
   { id: 'pin', nome: t('Generica') },
 ]
-const SCEGLIBILI = new Set<string>(ICONE_CATEGORIA.map((x) => x.id))
+
+/** Fila in più per le categorie delle spese (dopo quelle comuni con i luoghi). */
+export const ICONE_SPESA: { id: PinIcon; nome: string }[] = [
+  { id: 'gift', nome: t('Regali') },
+  { id: 'ticket', nome: t('Biglietti e ingressi') },
+  { id: 'health', nome: t('Salute e farmacia') },
+  { id: 'clothes', nome: t('Abbigliamento') },
+  { id: 'laundry', nome: t('Lavanderia') },
+  { id: 'parking', nome: t('Parcheggio') },
+  { id: 'cash', nome: t('Contanti e mance') },
+]
+const SCEGLIBILI = new Set<string>([...ICONE_CATEGORIA, ...ICONE_SPESA].map((x) => x.id))
 
 /** Icone scelte per le categorie del viaggio attivo (per nome): hanno la precedenza su quelle dedotte. */
 const scelte = new Map<string, PinIcon>()
@@ -154,6 +188,13 @@ export const PIN_ICONS: Record<PinIcon, IconDefinition> = {
   fuel: faGasPump,
   shield: faShieldHalved,
   connection: faArrowsUpDown,
+  gift: faGift,
+  ticket: faTicket,
+  health: faKitMedical,
+  clothes: faShirt,
+  laundry: faJugDetergent,
+  parking: faSquareParking,
+  cash: faMoneyBillWave,
   pin: faLocationDot,
 }
 

@@ -21,7 +21,7 @@ export const CATEGORIE_BASE = [
   { label: 'Altro', icon: 'i-cat-pin' },
 ] as const
 
-const CAT_ICONS = new Set(['shield', 'connection', 'airport', 'cafe', 'castle', 'district', 'food', 'fuel', 'fun', 'grocery', 'museum', 'nature', 'night', 'shopping', 'spa', 'stay', 'temple', 'train', 'transit', 'viewpoint'])
+const CAT_ICONS = new Set(['shield', 'connection', 'airport', 'cafe', 'castle', 'district', 'food', 'fuel', 'fun', 'grocery', 'museum', 'nature', 'night', 'shopping', 'spa', 'stay', 'temple', 'train', 'transit', 'viewpoint', 'gift', 'ticket', 'health', 'clothes', 'laundry', 'parking', 'cash'])
 
 export const catKey = (label: string) => label.trim().toLowerCase()
 export const categoriaDi = (e: { category?: string }) => e.category?.trim() || 'Altro'

@@ -34,6 +34,13 @@ const ICON_COLOR: Record<PinIcon, string> = {
   fuel: '#b97aaa',
   shield: '#4bc680',
   connection: '#b397f9',
+  gift: '#ffb547',
+  ticket: '#f6d365',
+  health: '#ff9b85',
+  clothes: '#f7c59f',
+  laundry: '#9fe6f5',
+  parking: '#6f9bf7',
+  cash: '#c5e86c',
   pin: '#9fb0c8',
 }
 /** Colori di riserva per le categorie senza un tipo riconosciuto o con il colore già preso. */

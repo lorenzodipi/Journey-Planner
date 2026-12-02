@@ -273,7 +273,7 @@ export function SpesaSheet({ trip, expense, open, onClose, category: cat0 }: Pro
           options={[...opzioniCat.map((c) => ({ value: c, label: nomeCategoria(c), glifo: glifoSpesa(c) })), { value: NUOVA, label: tt('Nuova…'), glifo: 'g-plus' }]}
         >
           {newCat ? <Campo label={tt('Nuova categoria')} hideLabel value={category} onChange={setCategory} placeholder={tt('es. Souvenir')} maxLength={40} autoFocus /> : null}
-          {newCat ? <SceltaIcona value={icona ?? iconaDalNome(category)} onChange={setIcona} /> : null}
+          {newCat ? <SceltaIcona perSpese value={icona ?? iconaDalNome(category)} onChange={setIcona} /> : null}
         </Riquadri>
         <Campo label={tt('Note')} textarea value={notes} onChange={setNotes} placeholder={tt('es. Pagato in contanti, scontrino nella borsa')} maxLength={1000} />
         <RicevuteEditor trip={trip} expenseId={spesaId} files={(expense?.files ?? []).filter((f) => !gone.includes(f.id))} added={added} onAdded={setAdded} onRemove={(f) => void removeFile(f)} />
