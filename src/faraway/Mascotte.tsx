@@ -1,6 +1,7 @@
 // Mascotte dell'assistente: Rondò, il logo di Faraway che prende vita. L'anello di pallini (dal blu al viola, anello
-// corallo in cima) con corde e cestino, e la faccia in un tondo al centro, staccata da tutti i pallini della stessa
-// distanza: i sette cerchi del logo stanno sullo stesso giro (raggio 28.8 attorno a 64,46 nel disegno da 128).
+// corallo in cima) con corde e cestino, e la faccia grande in un tondo al centro che si sovrappone a ogni pallino per
+// circa un terzo, così i pallini fanno da criniera: i sette cerchi del logo stanno sullo stesso giro (raggio 28.8
+// attorno a 64,46 nel disegno da 128), la faccia ha raggio 24.6 (28.8 - 12.24 + un terzo del diametro dei pallini).
 // I colori del personaggio sono quelli del logo; in scuro corde e cestino diventano azzurri, come nel logo scuro
 // (`--masc-corda` in faraway.css). Mock e regole: docs/linee-guida/01-prodotto.md, «Assistente».
 import { cx } from './cx'
@@ -17,10 +18,10 @@ const PALLINI: [number, number, string][] = [
   [35.92, 52.41, '#8460D2'],
   [41.49, 28.04, '#9B56C2'],
 ]
-/** Centro della faccia nel disegno da 64 e scala della faccia (occhi e bocca più piccoli, per stare nel tondo). */
+/** Centro della faccia nel disegno da 64 e scala di occhi e bocca, in proporzione al tondo. */
 const CX = 32
 const CY = 24.26
-const S = 0.66
+const S = 1.36
 
 /** Disegno della mascotte (decorativo: chi la usa dà il nome al pulsante). */
 export function Mascotte({ espressione = 'norm', className }: { espressione?: Espressione; className?: string }) {
@@ -41,9 +42,9 @@ export function Mascotte({ espressione = 'norm', className }: { espressione?: Es
         {PALLINI.map(([x, y, c]) => (
           <circle key={c} cx={x} cy={y} r="12.24" fill={c} stroke={NOTTE} strokeWidth="2.4" />
         ))}
-        <circle cx="64" cy="46" r="11.4" fill="#FFF8F2" stroke={NOTTE} strokeWidth="2.4" />
+        <circle cx="64" cy="46" r="24.6" fill="#FFF8F2" stroke={NOTTE} strokeWidth="2.4" />
       </g>
-      {/* la faccia, rimpicciolita attorno al centro del tondo */}
+      {/* occhi, guance e bocca, scalati attorno al centro del tondo */}
       <g transform={`translate(${CX} ${CY}) scale(${S}) translate(${-CX} ${-CY})`}>
         <ellipse cx="25.4" cy="27.36" rx="1.9" ry="1.2" fill="#FF9EA0" opacity=".85" />
         <ellipse cx="38.6" cy="27.36" rx="1.9" ry="1.2" fill="#FF9EA0" opacity=".85" />
