@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { dateInZone, layover, legDuration, totalTravelTime } from './flights'
 import { bookingColumns } from './planningData'
-import { legColumns, legToForm, mapFlights, mapTransports, earliestFirst, stayColumns, transportColumns, transportToForm, transportWhen, whenKey, type FlightLegRow, type LegInput } from './logistics'
+import { legColumns, legToForm, mapFlights, mapStays, mapTransports, earliestFirst, stayColumns, type StayRow, transportColumns, transportToForm, transportWhen, whenKey, type FlightLegRow, type LegInput } from './logistics'
 
 const leg = (over: Partial<LegInput>): LegInput => ({
   flightNumber: '', from: 'MXP', to: 'PEK', departDate: '2026-11-21', departTime: '12:30',
@@ -170,6 +170,34 @@ describe('alloggi', () => {
     const base = { name: 'Ryokan', city: '', checkIn: '2026-11-24', checkOut: '2026-11-25', checkInInfo: '', checkOutInfo: '', address: '', mapsUrl: '', totalCost: null, currency: 'JPY', kitchen: false, booked: true, paid: true, notes: '' }
     expect(stayColumns({ ...base, breakfast: true, dinner: true })).toMatchObject({ breakfast: true, dinner: true })
     expect(stayColumns({ ...base, breakfast: false, dinner: true })).toMatchObject({ breakfast: false, dinner: true })
+  })
+})
+
+describe('alloggi: più camere (0062)', () => {
+  const base = { name: 'Hotel', city: '', checkIn: '2026-11-22', checkOut: '2026-11-24', checkInInfo: '', checkOutInfo: '', address: '', mapsUrl: '', totalCost: null, currency: 'JPY', breakfast: false, dinner: false, kitchen: false, booked: true, paid: false, notes: '' }
+  it('una camera sola senza codice resta nelle colonne di prima', () => {
+    const c = stayColumns({ ...base, rooms: [{ k: 'a', number: ' 402 ', type: 'Doppia', people: ['p1', 'p2'] }] })
+    expect(c).toMatchObject({ room: '402', room_type: 'Doppia', participants: ['p1', 'p2'] })
+    expect(c).not.toHaveProperty('rooms')
+    expect(c).not.toHaveProperty('room_codes')
+  })
+  it('più camere: elenco pubblico, codici a parte, tutte le persone in «chi dorme qui»', () => {
+    const c = stayColumns({ ...base, rooms: [
+      { k: 'a', number: '402', type: 'Doppia', people: ['p1'], code: ' 4821 ' },
+      { k: 'b', number: '405', people: ['p2'] },
+      { k: 'c', people: [] },
+    ] }) as Record<string, unknown>
+    expect(c.rooms).toEqual([{ k: 'a', number: '402', type: 'Doppia', people: ['p1'] }, { k: 'b', number: '405', type: null, people: ['p2'] }])
+    expect(c.room_codes).toEqual({ a: '4821' })
+    expect(c.participants).toEqual(['p1', 'p2'])
+    expect(c).not.toHaveProperty('room')
+  })
+  it('tornando a una camera svuota le colonne delle camere', () => {
+    const old = mapStays([{ id: 's', trip_id: 't', name: 'Hotel', city: null, check_in: '2026-11-22', check_out: '2026-11-24', check_in_info: null, check_out_info: null, address: null, maps_url: null, total_cost: null, currency: 'JPY', breakfast: false, kitchen: false, booked: true, paid: false, notes: null,
+      rooms: [{ k: 'a', number: '402', people: [] }, { k: 'b', number: '405', people: [] }], room_codes: { b: '7730' } } as StayRow], 't')[0]
+    expect(old.rooms?.[1]).toMatchObject({ number: '405', code: '7730' })
+    const c = stayColumns({ ...base, rooms: [{ k: 'a', number: '402', people: [] }] }, old)
+    expect(c).toMatchObject({ room: '402', rooms: null, room_codes: null })
   })
 })
 

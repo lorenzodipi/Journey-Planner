@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Stay } from '../types'
-import { cameraDi, inclusi, orarioCheck, perCitta } from './alloggi'
+import { cameraDi, camereDi, inclusi, orarioCheck, perCitta } from './alloggi'
 
 const s = (id: string, city: string, checkIn: string, checkOut: string): Stay =>
   ({ id, name: id, city, checkIn, checkOut, currency: 'EUR', breakfast: false, dinner: false, kitchen: false, booked: true, paid: false }) as Stay
@@ -81,5 +81,15 @@ describe('scalo di notte in aeroporto', () => {
       ],
     } as never
     expect(nottiScoperte(trip)).toEqual([])
+  })
+})
+
+describe('camere (0062)', () => {
+  it('senza elenco: una camera dai campi di prima, nessuna se è tutto vuoto', () => {
+    expect(camereDi({ room: '4', roomType: 'Washitsu', participants: ['p1'] })).toEqual([{ k: '1', number: '4', type: 'Washitsu', people: ['p1'] }])
+    expect(camereDi({})).toEqual([])
+  })
+  it('con più camere la casella mostra i numeri (o i tipi) di tutte', () => {
+    expect(cameraDi({ rooms: [{ k: 'a', number: '402', people: [] }, { k: 'b', type: 'Singola', people: [] }, { k: 'c', people: [] }] })).toBe('402 · Singola · 3')
   })
 })

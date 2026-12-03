@@ -1,6 +1,6 @@
 // Alloggi (#39): gruppi per città con le notti, orari di check-in/out leggibili, riga della camera.
 import { nightsOf } from './stays'
-import type { Stay } from '../types'
+import type { CameraAlloggio, Stay } from '../types'
 import { LINGUA, t as tt } from '../i18n'
 
 export interface GruppoCitta {
@@ -36,9 +36,30 @@ export function orarioCheck(info: string | undefined, tipo: 'in' | 'out'): strin
   return tipo === 'in' ? tt('dalle {hhmm}', { hhmm }) : tt('entro le {hhmm}', { hhmm })
 }
 
-/** «4 · Washitsu», «Washitsu», «4» oppure «—». */
-export function cameraDi(s: Pick<Stay, 'room' | 'roomType'>): string {
+/** «4 · Washitsu», «Washitsu», «4» oppure «—»; con più camere i numeri (o i tipi) di tutte: «402 · 405». */
+export function cameraDi(s: Pick<Stay, 'room' | 'roomType'> & Partial<Pick<Stay, 'rooms'>>): string {
+  if (s.rooms && s.rooms.length > 1) return s.rooms.map((c, i) => c.number || c.type || String(i + 1)).join(' · ')
+  const c = s.rooms?.[0]
+  if (c) return [c.number, c.type].filter(Boolean).join(' · ') || '—'
   return [s.room?.trim(), s.roomType?.trim()].filter(Boolean).join(' · ') || '—'
+}
+
+/** Il nome di una camera fra tante: «Camera 402», o «Camera 2» se non ha il numero. */
+export function nomeCamera(c: CameraAlloggio, i: number): string {
+  return c.number ? tt('Camera {v0}', { v0: c.number }) : tt('Camera {n}', { n: i + 1 })
+}
+
+/** L'etichetta del codice di una camera: «Codice 402», «Codice camera 2», o «Codice della camera» se è una sola. */
+export function nomeCodiceCamera(c: CameraAlloggio, i: number, sola: boolean): string {
+  if (sola) return tt('Codice della camera')
+  return c.number ? tt('Codice {v0}', { v0: c.number }) : tt('Codice camera {n}', { n: i + 1 })
+}
+
+/** Le camere dell'alloggio: quelle della 0062, oppure una sola con camera, tipo e chi dorme qui (nessuna se è tutto vuoto). */
+export function camereDi(s: Pick<Stay, 'room' | 'roomType' | 'participants' | 'rooms'>): CameraAlloggio[] {
+  if (s.rooms?.length) return s.rooms
+  if (!s.room?.trim() && !s.roomType?.trim() && !s.participants?.length) return []
+  return [{ k: '1', number: s.room?.trim() || undefined, type: s.roomType?.trim() || undefined, people: s.participants ?? [] }]
 }
 
 /** «Colazione, cena, cucina» in base a ciò che è incluso. */

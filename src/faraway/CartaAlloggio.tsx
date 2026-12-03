@@ -3,12 +3,12 @@
 // Al tocco si apre in linea: costo e chi ha pagato, persone, contatti, codice d'accesso e Wi-Fi (da copiare), pasti, note,
 // Modifica, Elimina.
 import { Fragment } from 'react'
-import { cameraDi, inclusi, notti, orarioCheck } from '../lib/alloggi'
+import { cameraDi, camereDi, inclusi, nomeCamera, nomeCodiceCamera, notti, orarioCheck } from '../lib/alloggi'
 import { leggiCodici } from '../lib/codiciAccesso'
 import { formatShort } from '../lib/dates'
 import { convert, formatMoney, rateFor } from '../lib/money'
 import { nightsOf } from '../lib/stays'
-import type { Stay, Trip } from '../types'
+import type { CameraAlloggio, Stay, Trip } from '../types'
 import { Ic } from '../ui/Sprite'
 import { Pulsante } from './base'
 import { cx } from './cx'
@@ -35,8 +35,28 @@ async function copia(testo: string, fatto: string) {
   }
 }
 
-/** Codice d'accesso e Wi-Fi (0052): righe con la sola icona «copia» (area da 44 px, nome per il lettore di schermo), nella card e nella riga del giorno. */
-function RigheAccesso({ s }: { s: Stay }) {
+/** Il codice di una camera da copiare (0062): nessuna riga se la camera non ha codice. */
+function rigaCodiceCamera(c: CameraAlloggio, i: number, sola: boolean) {
+  if (!c.code) return null
+  const nome = nomeCodiceCamera(c, i, sola)
+  return (
+    <div>
+      <dt>{nome}</dt>
+      <dd className="cpy">
+        <span className="v">{c.code}</span>
+        <button type="button" className="fa-lnk" aria-label={t('Copia il codice: {v0}', { v0: nome })} onClick={() => void copia(c.code as string, t('Codice d\'accesso copiato'))}>
+          <Sv name="copy" size={20} />
+        </button>
+      </dd>
+    </div>
+  )
+}
+
+/**
+ * Codice d'accesso e Wi-Fi (0052): righe con la sola icona «copia» (area da 44 px, nome per il lettore di schermo), nella card e
+ * nella riga del giorno. Prima i codici delle camere (0062), se `conCamere` (la card con più camere li mette sotto ogni camera).
+ */
+function RigheAccesso({ s, conCamere = true }: { s: Stay; conCamere?: boolean }) {
   const riga = (k: string, v: string | undefined, nomeCopia: string, fatto: string) =>
     v ? (
       <div>
@@ -51,8 +71,12 @@ function RigheAccesso({ s }: { s: Stay }) {
     ) : null
   // più codici (portone, stanza…): ognuno con il suo nome, e «Copia» copia solo quello
   const codici = leggiCodici(s.accessCode)
+  const camere = conCamere ? camereDi(s) : []
   return (
     <>
+      {camere.map((c, i) => (
+        <Fragment key={c.k}>{rigaCodiceCamera(c, i, camere.length === 1)}</Fragment>
+      ))}
       {codici.map((c, i) => (
         <Fragment key={i}>
           {riga(c.nome || t('Codice d\'accesso'), c.codice, c.nome ? t('Copia il codice: {v0}', { v0: c.nome }) : t('Copia il codice d\'accesso'), t('Codice d\'accesso copiato'))}
@@ -87,9 +111,12 @@ export function CartaAlloggio({ trip, stay: s, open, onToggle, onEdit, onDelete,
   const pasti = inclusi(s)
   const indirizzo = [s.address, s.city && s.city !== s.name ? s.city : ''].filter(Boolean).join(' · ')
   // «Dormono qui» solo se sono persone diverse da «Diviso tra» (altrimenti è una ripetizione)
-  const dormono = Boolean(s.participants?.length) && !(perChi && stessePersone(s.participants ?? [], ids))
+  // più camere (0062): ognuna con chi ci dorme e il suo codice, al posto di «Dormono qui»
+  const camere = camereDi(s)
+  const piuCamere = camere.length > 1
+  const dormono = !piuCamere && Boolean(s.participants?.length) && !(perChi && stessePersone(s.participants ?? [], ids))
   // il visualizzatore non vede costi e pulsanti: se non resta niente da mostrare, la card non si apre (niente freccia)
-  const apribile = !lettura || Boolean(s.guests || dormono || s.phone || s.email || pasti || s.notes || s.accessCode || s.wifiName || s.wifiPassword)
+  const apribile = !lettura || Boolean(s.guests || dormono || piuCamere || camere.some((c) => c.code) || s.phone || s.email || pasti || s.notes || s.accessCode || s.wifiName || s.wifiPassword)
   const testa = (
     <>
       <span className="hd">
@@ -132,8 +159,9 @@ export function CartaAlloggio({ trip, stay: s, open, onToggle, onEdit, onDelete,
               <em>{orarioCheck(s.checkOutInfo, 'out') || '—'}</em>
             </div>
             <div>
-              <span className="k">{t('Camera')}</span>
+              <span className="k">{piuCamere ? t('Camere') : t('Camera')}</span>
               <b>{cameraDi(s)}</b>
+              {piuCamere ? <em>{t('{n} camere', { n: camere.length })}</em> : null}
             </div>
           </div>
         </div>
@@ -186,6 +214,17 @@ export function CartaAlloggio({ trip, stay: s, open, onToggle, onEdit, onDelete,
                     </dd>
                   </div>
                 ) : null}
+                {piuCamere
+                  ? camere.map((c, i) => (
+                      <Fragment key={c.k}>
+                        <div>
+                          <dt>{nomeCamera(c, i)}</dt>
+                          <dd>{c.people.length > 0 ? <PersoneRiga trip={trip} ids={c.people} /> : c.type || '—'}</dd>
+                        </div>
+                        {rigaCodiceCamera(c, i, false)}
+                      </Fragment>
+                    ))
+                  : null}
                 {s.phone ? (
                   <div>
                     <dt>{t('Telefono')}</dt>
@@ -198,7 +237,7 @@ export function CartaAlloggio({ trip, stay: s, open, onToggle, onEdit, onDelete,
                     <dd><a className="fa-lnk" href={`mailto:${s.email}`}>{s.email}</a></dd>
                   </div>
                 ) : null}
-                <RigheAccesso s={s} />
+                <RigheAccesso s={s} conCamere={!piuCamere} />
                 {pasti ? (
                   <div>
                     <dt>{t('Pasti e servizi')}</dt>
@@ -259,7 +298,7 @@ export function RigaAlloggio({ stay: s, date, open, onToggle, onEdit, onDelete, 
         ) : null}
         {cameraDi(s) !== '—' ? (
           <div>
-            <dt>{t('Camera')}</dt>
+            <dt>{(s.rooms?.length ?? 0) > 1 ? t('Camere') : t('Camera')}</dt>
             <dd>{cameraDi(s)}</dd>
           </div>
         ) : null}

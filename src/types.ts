@@ -169,8 +169,11 @@ export interface Stay {
   guests?: number
   phone?: string
   email?: string
-  /** Chi dorme qui: facoltativo e solo informativo. */
+  /** Chi dorme qui: facoltativo e solo informativo (con più camere: tutte le persone delle camere). */
   participants?: string[]
+  /** dalla migrazione 0062: più camere nella stessa prenotazione. Vuoto = una camera sola in `room`, `roomType` e
+   *  `participants`; per leggere le camere in ogni caso c'è `camereDi()` in `src/lib/alloggi.ts`. */
+  rooms?: CameraAlloggio[]
   /** dalla migrazione 0052, privati come i costi (il visualizzatore non li vede) */
   wifiName?: string
   wifiPassword?: string
@@ -180,6 +183,17 @@ export interface Stay {
   splitMode?: 'percent' | 'fixed'
   splitShares?: ExpenseShare[]
   payerAmounts?: ExpensePayer[]
+}
+
+/** Una camera di un alloggio (0062). Il codice è privato come gli altri codici d'accesso. */
+export interface CameraAlloggio {
+  /** chiave stabile della camera, lega il codice privato alla camera */
+  k: string
+  number?: string
+  type?: string
+  /** chi ci dorme: una persona sta in una camera sola */
+  people: string[]
+  code?: string
 }
 
 export interface Transport {

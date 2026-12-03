@@ -1161,6 +1161,26 @@ await asUser(null, 'postgres')
   await asUser(A)
 }
 
+// più camere negli alloggi (0062): le camere restano nella riga, i loro codici vanno nei dati privati
+{
+  await asUser(null, 'postgres')
+  await runMigration('0062_alloggi_camere.sql')
+  await runMigration('0062_alloggi_camere.sql') // si può rilanciare
+  const tr = (await db.query(`select id from trips limit 1`)).rows[0].id
+  const camere = JSON.stringify([{ k: 'a', number: '402', type: 'Doppia', people: [] }, { k: 'b', number: '405', people: [] }])
+  const st = (await db.query(`insert into stays (trip_id,name,check_in,check_out,total_cost,wifi_name,rooms,room_codes) values ($1,'Casa','2026-11-22','2026-11-24',300,'Rete',$2::jsonb,$3::jsonb) returning id`, [tr, camere, JSON.stringify({ a: '4821', b: '7730' })])).rows[0].id
+  const dati = async () => (await db.query(`select data from trip_costs where kind='stay' and ref_id=$1`, [st])).rows[0]?.data
+  const riga = async () => (await db.query(`select rooms, room_codes from stays where id=$1`, [st])).rows[0]
+  const separati = (await db.query(`select public.costi_separati() s`)).rows[0].s
+  check('0062 le camere restano nella riga', (await riga()).rooms?.length === 2 && (await riga()).rooms[0].number === '402')
+  check('0062 i codici delle camere finiscono nei dati privati', (await dati())?.room_codes?.b === '7730' && (await dati())?.total_cost === 300 && (await dati())?.wifi_name === 'Rete')
+  check('0062 e nella riga restano vuoti', !separati || (await riga()).room_codes === null)
+  await db.query(`update stays set room_codes=$2::jsonb where id=$1`, [st, JSON.stringify({ a: '1111' })])
+  check('0062 una modifica dei codici aggiorna solo loro', (await dati())?.room_codes?.a === '1111' && (await dati())?.room_codes?.b === undefined && (await dati())?.wifi_name === 'Rete')
+  await db.query(`delete from stays where id=$1`, [st])
+  await asUser(A)
+}
+
 // service_role (script di import): solo le tabelle concesse, nessuna cancellazione
 await asUser(null, 'service_role')
 const svcTrip = (await db.query(`select id from trips limit 1`)).rows

@@ -80,6 +80,8 @@ html{scroll-padding-top:var(--head-h,0px)}
 .fa-amt{font:600 17px/24px var(--font-sans);font-variant-numeric:tabular-nums}
 .fa-sech{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:44px}
 .fa-lnk{background:none;border:0;padding:0 8px;min-height:44px;color:var(--azzurro-ink);font:600 14px/20px var(--font-sans);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px;cursor:pointer}
+/* link che fa da riga in un modulo («Aggiungi una camera», «Togli»): l'area di tocco resta da 44 px ma non allarga lo spazio fra i campi */
+.fa-lnk.riga{margin-block:-12px}
 
 /* pulsanti */
 .fa-btn{font:600 16px/24px var(--font-sans);letter-spacing:.24px;min-height:48px;padding:0 32px;border-radius:8px;border:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;width:100%;text-decoration:none}

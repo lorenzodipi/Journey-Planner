@@ -1,4 +1,4 @@
-import type { Day, Flight, FlightLeg, Scope, Stay, Transport, TransportMode } from '../types'
+import type { CameraAlloggio, Day, Flight, FlightLeg, Scope, Stay, Transport, TransportMode } from '../types'
 import { senzaTaxi } from './mezzi'
 import { formatDateInZone } from './flights'
 import { instantToZoned, isCompleteZoned, zonedToInstant } from './zoned'
@@ -43,6 +43,9 @@ export interface StayRow extends DivisioneRow {
   wifi_name?: string | null
   wifi_password?: string | null
   access_code?: string | null
+  // dalla migrazione 0062: le camere (pubbliche) e i loro codici (privati: arrivano da trip_costs)
+  rooms?: { k: string; number?: string | null; type?: string | null; people?: string[] | null }[] | null
+  room_codes?: Record<string, string> | null
 }
 
 export interface TransportRow extends DivisioneRow {
@@ -136,6 +139,20 @@ export interface FlightLegRow {
 
 const num = (v: number | string | null): number | undefined => (v == null ? undefined : Number(v))
 
+function leggiCamere(r: StayRow): CameraAlloggio[] | undefined {
+  if (!Array.isArray(r.rooms) || r.rooms.length === 0) return undefined
+  return r.rooms.map((c, i) => {
+    const k = String(c?.k ?? i)
+    return {
+      k,
+      number: c?.number?.trim() || undefined,
+      type: c?.type?.trim() || undefined,
+      people: Array.isArray(c?.people) ? c.people : [],
+      code: r.room_codes?.[k]?.trim() || undefined,
+    }
+  })
+}
+
 export function mapStays(rows: StayRow[], tripId: string): Stay[] {
   return rows
     .filter((r) => r.trip_id === tripId)
@@ -171,6 +188,7 @@ export function mapStays(rows: StayRow[], tripId: string): Stay[] {
       wifiName: r.wifi_name?.trim() || undefined,
       wifiPassword: r.wifi_password?.trim() || undefined,
       accessCode: r.access_code?.trim() || undefined,
+      rooms: leggiCamere(r),
     }))
     .sort((a, b) => a.checkIn.localeCompare(b.checkIn) || a.name.localeCompare(b.name, LINGUA))
 }
@@ -295,6 +313,8 @@ export interface StayInput extends DivisioneVoce {
   wifiName?: string
   wifiPassword?: string
   accessCode?: string
+  /** le camere del foglio (0062); se mancano valgono `room`, `roomType` e `participants` */
+  rooms?: CameraAlloggio[]
 }
 
 const orNull = (s: string) => s.trim() || null
@@ -309,18 +329,43 @@ export function stayExtras(i: StayInput, old?: Stay) {
   }
   put('paid_by', i.paidBy, old?.paidBy)
   put('for_travelers', i.forTravelers, old?.forTravelers)
-  put('room', i.room?.trim(), old?.room)
-  put('room_type', i.roomType?.trim(), old?.roomType)
+  const c = colonneCamere(i)
+  put('room', c.room, old?.room)
+  put('room_type', c.roomType, old?.roomType)
   put('booking_code', i.bookingCode?.trim(), old?.bookingCode)
   put('guests', i.guests ?? undefined, old?.guests)
   put('phone', i.phone?.trim(), old?.phone)
   put('email', i.email?.trim(), old?.email)
-  put('participants', i.participants, old?.participants)
+  put('participants', c.participants, old?.participants)
+  put('rooms', c.rooms, old?.rooms)
+  put('room_codes', c.codes, old?.rooms?.some((x) => x.code) ? {} : undefined)
   put('wifi_name', i.wifiName?.trim(), old?.wifiName)
   put('wifi_password', i.wifiPassword?.trim(), old?.wifiPassword)
   put('access_code', i.accessCode?.trim(), old?.accessCode)
   Object.assign(out, colonneDivisione(i, old))
   return out
+}
+
+/**
+ * Le camere nelle colonne (0062). Una camera sola senza codice resta in `room`, `room_type` e `participants`, come prima
+ * della migrazione; con più camere (o il codice di una camera) vanno in `rooms` e `room_codes`, e `participants` tiene
+ * tutte le persone delle camere. Le camere vuote non si salvano.
+ */
+export function colonneCamere(i: Pick<StayInput, 'room' | 'roomType' | 'participants' | 'rooms'>) {
+  if (!i.rooms) return { room: i.room?.trim(), roomType: i.roomType?.trim(), participants: i.participants }
+  const camere = i.rooms
+    .map((c) => ({ ...c, number: c.number?.trim() || undefined, type: c.type?.trim() || undefined, code: c.code?.trim() || undefined }))
+    .filter((c) => c.number || c.type || c.code || c.people.length > 0)
+  const persone = [...new Set(camere.flatMap((c) => c.people))]
+  if (camere.length <= 1 && !camere[0]?.code) return { room: camere[0]?.number, roomType: camere[0]?.type, participants: persone }
+  const codes = Object.fromEntries(camere.filter((c) => c.code).map((c) => [c.k, c.code as string]))
+  return {
+    room: undefined,
+    roomType: undefined,
+    participants: persone,
+    rooms: camere.map((c) => ({ k: c.k, number: c.number ?? null, type: c.type ?? null, people: c.people })),
+    codes: Object.keys(codes).length > 0 ? codes : undefined,
+  }
 }
 
 export function stayColumns(i: StayInput, old?: Stay) {

@@ -3,7 +3,7 @@
 // prenotazione, telefono, email, chi dorme qui).
 import { useConflitto } from '../../faraway/useConflitto'
 import { DocumentiCollegati } from '../documenti/DocumentiCollegati'
-import { useRef, useState, type ReactNode } from 'react'
+import { Fragment, useRef, useState, type ReactNode } from 'react'
 import type { StayInput } from '../../lib/logistics'
 import { leggiCodici, scriviCodici } from '../../lib/codiciAccesso'
 import { amountToText, formatMoney, parseAmount } from '../../lib/money'
@@ -11,13 +11,14 @@ import { compilati, nottiTesto } from '../../lib/moduli'
 import { useMe } from '../../state/me'
 import { showToast } from '../../state/toast'
 import { useTrips } from '../../state/trip'
-import type { Stay, Trip } from '../../types'
+import type { CameraAlloggio, Stay, Trip } from '../../types'
+import { camereDi } from '../../lib/alloggi'
 import { luogoDaAlloggio, luogoEsistente } from '../../lib/luogoAlloggio'
 import { parseMapsUrl } from '../../lib/mapsUrl'
 import { reverseGeocode } from '../../lib/geocode'
 import { Campo, Chip, Interruttore, Pulsante } from '../../faraway/base'
 import { CampoCosto } from '../../faraway/CampoImporto'
-import { AltriDettagli, Contatore, Gruppo, PerChi, Percorso } from '../../faraway/Moduli'
+import { AltriDettagli, Contatore, Gruppo, Micro, PerChi, Percorso } from '../../faraway/Moduli'
 import { totaleVoce, usePagamentoVoce } from '../spese/pagamentoVoce'
 import { Foglio } from '../../faraway/Foglio'
 import { Sv } from '../../faraway/icons'
@@ -39,6 +40,9 @@ interface Props {
 
 /** Vuoto o «HH:MM»: si può scegliere con il selettore; i testi scritti a mano prima («17:00–22:00») restano un campo di testo. */
 const soloOra = (v: string) => v === '' || /^\d{2}:\d{2}$/.test(v)
+
+/** Chiave di una camera nuova: lega il suo codice privato alla camera (0062). */
+const nuovaChiave = () => Math.random().toString(36).slice(2, 10)
 
 export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
   const [procediConflitto, nodoConflitto] = useConflitto(trip, 'stays', s?.id)
@@ -71,12 +75,20 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
       setMapsInfo(t('Link letto, ma non riesco a leggere l’indirizzo ora: scrivilo a mano.'))
     }
   }
+  const [nuovaCamera, setNuovaCamera] = useState<string | null>(null)
   const [checkIn, setCheckIn] = useState(s?.checkIn ?? trip.startDate)
   const [checkOut, setCheckOut] = useState(s?.checkOut ?? '')
   const [inInfo, setInInfo] = useState(s?.checkInInfo ?? '')
   const [outInfo, setOutInfo] = useState(s?.checkOutInfo ?? '')
-  const [room, setRoom] = useState(s?.room ?? '')
-  const [roomType, setRoomType] = useState(s?.roomType ?? '')
+  // le camere (0062): almeno una; con più camere ognuna ha chi ci dorme e il suo codice d'accesso
+  const [camere, setCamere] = useState<CameraAlloggio[]>(() => {
+    const c = s ? camereDi(s) : []
+    return c.length > 0 ? c : [{ k: nuovaChiave(), people: [] }]
+  })
+  const cambiaCamera = (k: string, cambia: Partial<CameraAlloggio>) => setCamere((v) => v.map((c) => (c.k === k ? { ...c, ...cambia } : c)))
+  // una persona sta in una camera sola: sceglierla in una camera la toglie dalle altre
+  const dormeIn = (k: string, id: string) =>
+    setCamere((v) => v.map((c) => (c.k === k ? { ...c, people: c.people.includes(id) ? c.people.filter((x) => x !== id) : [...c.people, id] } : { ...c, people: c.people.filter((x) => x !== id) })))
   const [guests, setGuests] = useState(s?.guests ? String(s.guests) : '')
   const [phone, setPhone] = useState(s?.phone ?? '')
   const [email, setEmail] = useState(s?.email ?? '')
@@ -91,7 +103,6 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
   const cambiaCodice = (k: number, cambia: { nome?: string; codice?: string }) => setCodici((v) => v.map((c) => (c.k === k ? { ...c, ...cambia, nuovo: false } : c)))
   const [wifi, setWifi] = useState(s?.wifiName ?? '')
   const [wifiPw, setWifiPw] = useState(s?.wifiPassword ?? '')
-  const [dorme, setDorme] = useState<string[]>(s?.participants ?? [])
   const [code, setCode] = useState(s?.bookingCode ?? '')
   const [cost, setCost] = useState(amountToText(s?.totalCost))
   const [currency, setCurrency] = useState(s?.currency ?? trip.localCurrency ?? trip.baseCurrency)
@@ -126,7 +137,7 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
     const input: StayInput = {
       name, city, checkIn, checkOut, checkInInfo: inInfo, checkOutInfo: outInfo, address, mapsUrl,
       totalCost: amount, currency, breakfast, dinner, kitchen, booked: true, paid, notes,
-      room, roomType, bookingCode: code, guests: ospiti, phone, email, participants: dorme,
+      rooms: camere, bookingCode: code, guests: ospiti, phone, email,
       accessCode: scriviCodici(codici), wifiName: wifi, wifiPassword: wifiPw,
       ...(paid && amount
         ? { paidBy: v.paidBy ?? v.payerIds[0], payerAmounts: v.payerAmounts, splitMode: v.splitMode, splitShares: v.splitShares }
@@ -147,7 +158,7 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
   }
 
   const amountNow = parseAmount(cost)
-  const altri = compilati([guests, phone, email, dorme])
+  const altri = compilati([guests, phone, email])
   const puoiIncollare = typeof navigator !== 'undefined' && !!navigator.clipboard?.readText
   async function incolla() {
     try {
@@ -232,11 +243,55 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
           <Interruttore label={t('Pagato')} hint={paid ? t('Con un costo, l’alloggio diventa una spesa.') : t('Non pagato')} isSelected={paid} onChange={setPaid} />
           {paid && cost.trim() ? pag.vista(errors.paidBy) : null}
         </Gruppo>
-        <Gruppo titolo={t('Camera e contatti')}>
-          <div className="fa-2c">
-            <Campo label={t('Tipo di camera')} value={roomType} onChange={setRoomType} placeholder={t('es. Doppia')} />
-            <Campo label={t('Camera')} value={room} onChange={setRoom} placeholder={t('es. 402')} maxLength={10} />
-          </div>
+        <Gruppo titolo={camere.length > 1 ? t('Camere') : t('Camera')}>
+          {camere.map((c, i) => {
+            const piu = camere.length > 1
+            const campi = (
+              <>
+                <div className="fa-2c">
+                  <Campo label={t('Tipo di camera')} value={c.type ?? ''} onChange={(v) => cambiaCamera(c.k, { type: v })} placeholder={t('es. Doppia')} />
+                  <Campo label={t('Numero')} value={c.number ?? ''} onChange={(v) => cambiaCamera(c.k, { number: v })} placeholder={t('es. 402')} maxLength={10} autoFocus={c.k === nuovaCamera} />
+                </div>
+                {trip.travelers.length > 1 ? (
+                  <div className="fa-fld" role="group" aria-label={piu ? t('Chi dorme nella camera {n}', { n: i + 1 }) : t('Chi dorme qui')}>
+                    {piu ? t('Chi dorme in questa camera') : t('Chi dorme qui')}
+                    <div className="fa-chips wrap">
+                      {trip.travelers.map((p) => (
+                        <Chip key={p.id} on={c.people.includes(p.id)} onPress={() => dormeIn(c.k, p.id)}>{nome(p.id)}</Chip>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+                <Campo label={t('Codice d\'accesso della camera')} value={c.code ?? ''} onChange={(v) => cambiaCamera(c.k, { code: v })} autoComplete="off" placeholder={t('es. 4821')} />
+              </>
+            )
+            return piu ? (
+              <div key={c.k} className="fa-tratta" role="group" aria-label={t('Camera {n}', { n: i + 1 })}>
+                <Micro titolo={t('Camera {n}', { n: i + 1 })} nota={[c.number?.trim(), c.type?.trim()].filter(Boolean).join(' · ') || undefined} />
+                {campi}
+                <button type="button" className="fa-lnk riga" style={{ color: 'var(--danger)', justifySelf: 'start', paddingLeft: 0 }} aria-label={t('Togli la camera {n}', { n: i + 1 })} onClick={() => setCamere((v) => v.filter((x) => x.k !== c.k))}>
+                  {t('Togli la camera')}
+                </button>
+              </div>
+            ) : (
+              <Fragment key={c.k}>{campi}</Fragment>
+            )
+          })}
+          <button
+            type="button"
+            className="fa-lnk riga"
+            style={{ justifySelf: 'start', paddingLeft: 0 }}
+            onClick={() => {
+              const k = nuovaChiave()
+              setNuovaCamera(k)
+              setCamere((v) => [...v, { k, people: [] }])
+            }}
+          >
+            {t('Aggiungi una camera')}
+          </button>
+          {camere.length > 1 ? <p className="fa-help">{t('Una persona sta in una camera sola: sceglierla in un’altra la sposta lì. Il costo resta della prenotazione intera.')}</p> : null}
+        </Gruppo>
+        <Gruppo titolo={t('Prenotazione e servizi')}>
           <Campo label={t('Codice di prenotazione')} value={code} onChange={(v) => setCode(v.toUpperCase())} autoComplete="off" placeholder={t('es. 4K7QX2')} />
           <div className="fa-fld" role="group" aria-label={t('Pasti e servizi')}>
             {t('Pasti e servizi')}
@@ -248,7 +303,7 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
           </div>
           <Campo label={t('Note')} textarea value={notes} onChange={setNotes} placeholder={t('es. Deposito bagagli dopo il check-out')} />
         </Gruppo>
-        <Gruppo titolo={t('Accesso e Wi-Fi')}>
+        <Gruppo titolo={t('Accesso comune e Wi-Fi')}>
           {codici.map((c, i) => (
             <div key={c.k} style={{ display: 'grid', gap: 16 }}>
               {conNomi ? (
@@ -260,10 +315,10 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
                 onChange={(v) => cambiaCodice(c.k, { codice: v })}
                 autoComplete="off"
                 placeholder={t('es. 4821')}
-                hint={conNomi ? undefined : t('Della porta o della cassetta delle chiavi.')}
+                hint={conNomi ? undefined : t('Comune a tutte le camere (portone, cassetta delle chiavi).')}
               />
               {codici.length > 1 ? (
-                <button type="button" className="fa-lnk" style={{ color: 'var(--danger)', justifySelf: 'start', paddingLeft: 0 }} aria-label={t('Togli il codice {n}', { n: i + 1 })} onClick={() => setCodici((v) => v.filter((x) => x.k !== c.k))}>
+                <button type="button" className="fa-lnk riga" style={{ color: 'var(--danger)', justifySelf: 'start', paddingLeft: 0 }} aria-label={t('Togli il codice {n}', { n: i + 1 })} onClick={() => setCodici((v) => v.filter((x) => x.k !== c.k))}>
                   {t('Togli')}
                 </button>
               ) : null}
@@ -271,7 +326,7 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
           ))}
           <button
             type="button"
-            className="fa-lnk"
+            className="fa-lnk riga"
             style={{ justifySelf: 'start', paddingLeft: 0 }}
             onClick={() => {
               setConNomi(true)
@@ -284,22 +339,11 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
           <Campo label={t('Password Wi-Fi')} value={wifiPw} onChange={setWifiPw} autoComplete="off" placeholder={t('es. Password della rete')} />
           <p className="fa-help">{t('Li vedono solo i viaggiatori, non chi segue il viaggio.')}</p>
         </Gruppo>
-        <AltriDettagli pieni={altri} contenuto={trip.travelers.length > 1 ? t('Persone, telefono, email, chi dorme qui') : t('Persone, telefono, email')} errore={errors.email || errors.guests ? errors : undefined}>
+        <AltriDettagli pieni={altri} contenuto={t('Persone, telefono, email')} errore={errors.email || errors.guests ? errors : undefined}>
           <Contatore label={t('Persone nella prenotazione')} value={guests.trim() && Number.isFinite(Number(guests)) ? Number(guests) : null} onChange={(n) => setGuests(n === null ? '' : String(n))} vuoto />
           {errors.guests ? <Errore>{errors.guests}</Errore> : null}
           <Campo label={t('Telefono')} type="tel" value={phone} onChange={setPhone} placeholder={t('es. +39 333 123 4567')} />
           <Campo label={t('Email')} type="email" value={email} onChange={setEmail} placeholder={t('nome@esempio.it')} error={errors.email} />
-          {trip.travelers.length > 1 ? (
-            <div className="fa-fld" role="group" aria-label={t('Chi dorme qui')}>
-              {t('Chi dorme qui')}
-              <div className="fa-chips wrap">
-                {trip.travelers.map((p) => (
-                  <Chip key={p.id} on={dorme.includes(p.id)} onPress={() => setDorme(dorme.includes(p.id) ? dorme.filter((x) => x !== p.id) : [...dorme, p.id])}>{nome(p.id)}</Chip>
-                ))}
-              </div>
-              <span className="fa-help">{t('Solo informativo: non cambia la copertura delle notti.')}</span>
-            </div>
-          ) : null}
         </AltriDettagli>
         {s ? <DocumentiCollegati trip={trip} kind={'stay'} refId={s.id} /> : null}
         {errors.form ? <Errore>{errors.form}</Errore> : null}
