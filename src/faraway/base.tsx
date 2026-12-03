@@ -205,6 +205,15 @@ export function useFocoIniziale<T extends HTMLElement>(attivo: boolean | undefin
   return ref
 }
 
+/**
+ * Invio (o «Cerca» della tastiera) in un campo di ricerca: la ricerca è già fatta mentre si scrive, quindi si toglie il
+ * focus dal campo e la tastiera del telefono si chiude. Non durante la composizione (giapponese, cinese…), dove Invio
+ * conferma i caratteri.
+ */
+export function chiudiTastieraAInvio(e: React.KeyboardEvent<HTMLInputElement>) {
+  if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur()
+}
+
 /** La X in fondo a un campo di ricerca con del testo: toglie tutto e rimette il cursore nel campo. */
 /** Per l'ora il cursore non torna nel campo: sul telefono riaprirebbe subito il selettore dell'ora. */
 export function BottoneCancella({ campoId, onPulisci, etichetta, rientra = true }: { campoId: string; onPulisci: () => void; etichetta?: string; rientra?: boolean }) {
@@ -265,7 +274,7 @@ export function Campo({ label, value, onChange, placeholder, type = 'text', inpu
         {textarea ? (
           <textarea ref={focoTa} id={id} value={value} placeholder={ph} onChange={(e) => onChange(e.currentTarget.value)} aria-invalid={error ? true : undefined} aria-describedby={described} maxLength={rest.maxLength} rows={3} />
         ) : (
-          <input ref={foco} id={id} type={type} inputMode={conTastierino ? 'none' : importo ? 'decimal' : inputMode} value={mostrato} placeholder={ph} onChange={(e) => { setAnteprima(false); onChange(e.currentTarget.value) }} onFocus={conTastierino ? () => setTastiera(true) : undefined} onBlur={(e) => { if (conTastierino && dentroTastierino(e.relatedTarget, e.currentTarget)) return; setAnteprima(false); risolvi(); setTastiera(false); onBlur?.() }} onKeyDown={(e) => { if (importo && e.key === 'Enter' && risultato(value) !== null) { e.preventDefault(); risolvi() } onKeyDown?.(e) }} onClick={type === 'time' || type === 'date' ? (e) => { const el = e.currentTarget; if (da00 && type === 'time' && !value) flushSync(() => setAnteprima(true)); apriSelettore(el) } : undefined} aria-invalid={error ? true : undefined} aria-describedby={described} {...rest} />
+          <input ref={foco} id={id} type={type} inputMode={conTastierino ? 'none' : importo ? 'decimal' : inputMode} value={mostrato} placeholder={ph} onChange={(e) => { setAnteprima(false); onChange(e.currentTarget.value) }} onFocus={conTastierino ? () => setTastiera(true) : undefined} onBlur={(e) => { if (conTastierino && dentroTastierino(e.relatedTarget, e.currentTarget)) return; setAnteprima(false); risolvi(); setTastiera(false); onBlur?.() }} onKeyDown={(e) => { if (importo && e.key === 'Enter' && risultato(value) !== null) { e.preventDefault(); risolvi() } onKeyDown?.(e); if (type === 'search') chiudiTastieraAInvio(e) }} onClick={type === 'time' || type === 'date' ? (e) => { const el = e.currentTarget; if (da00 && type === 'time' && !value) flushSync(() => setAnteprima(true)); apriSelettore(el) } : undefined} aria-invalid={error ? true : undefined} aria-describedby={described} {...rest} />
         )}
         {pickerVuoto ? <span className="ph" aria-hidden="true">{ph}</span> : null}
         {(type === 'search' || cancellabile) && !textarea && value ? <BottoneCancella campoId={id} etichetta={type === 'time' ? t('Togli l’ora') : undefined} rientra={type !== 'time'} onPulisci={() => onChange('')} /> : null}

@@ -18,7 +18,7 @@ import { showToast } from '../../state/toast'
 import { useTrip, useTrips } from '../../state/trip'
 import type { Booking } from '../../types'
 import { Ic } from '../../ui/Sprite'
-import { Campo, Chip, Pulsante } from '../../faraway/base'
+import { Campo, Chip, Pulsante, chiudiTastieraAInvio } from '../../faraway/base'
 import { CodiceBiglietto } from '../../faraway/CodiceBiglietto'
 import { cx } from '../../faraway/cx'
 import { useConferma } from '../../faraway/Foglio'
@@ -113,7 +113,7 @@ export function PrenotazioniPage() {
       fissa={
         trip.bookings.length > 0 ? (
           <>
-            <Campo label={tt('Cerca')} hideLabel icon="search" value={arch.q} onChange={(q) => setArch({ ...arch, q })} placeholder={tt('Cerca titolo, luogo, codice')} />
+            <Campo label={tt('Cerca')} hideLabel icon="search" enterKeyHint="search" onKeyDown={chiudiTastieraAInvio} value={arch.q} onChange={(q) => setArch({ ...arch, q })} placeholder={tt('Cerca titolo, luogo, codice')} />
             <div className="fa-frow">
               <button type="button" className={cx('fa-fbtn', attivi > 0 && 'on')} aria-label={attivi > 0 ? tt('Apri i filtri, {attivi} attivi', { attivi }) : tt('Apri i filtri')} onClick={() => setFiltriOpen(true)}>
                 <Sv name="filter" size={18} />

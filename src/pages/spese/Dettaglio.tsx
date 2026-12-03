@@ -110,7 +110,7 @@ export function Dettaglio() {
       // nella testa: ricerca, «Di tutti | Mie» e filtri, così si nascondono e tornano con la barra
       fissa={
         <>
-          {searchOpen ? <Campo label={tt('Cerca una spesa')} hideLabel icon="search" type="search" value={text} onChange={setText} placeholder={tt('Nome, categoria o importo')} autoFocus /> : null}
+          {searchOpen ? <Campo label={tt('Cerca una spesa')} hideLabel icon="search" type="search" value={text} onChange={setText} placeholder={tt('Nome, categoria o importo')} autoFocus enterKeyHint="search" /> : null}
           {gruppo ? (
             <Segmenti
               label={tt('Spese')}
