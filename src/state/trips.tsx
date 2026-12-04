@@ -342,6 +342,8 @@ export function TripProvider({ children }: { children: ReactNode }) {
       })
       const fresh = await Promise.race([api.fetchTrips(only), limit]).finally(() => clearTimeout(timer))
       hasData.current = true
+      // subito, non al prossimo disegno: chi ha appena salvato (es. tappa nuova e poi la sua spesa) trova già i dati nuovi
+      tripsRef.current = fresh
       setTrips(fresh)
       if (!only || only.includes('trips')) void refreshInvites()
       setStale(false)
@@ -776,7 +778,9 @@ export function TripProvider({ children }: { children: ReactNode }) {
       return run(() => api.moveItemToDay(id, toDayId, position, postpone ? from.id : undefined), ['items'])
     },
     saveItemCost: (tripId, itemId, cost) => {
-      const trip = trips.find((t) => t.id === tripId)
+      // dallo stato più recente: con una tappa nuova il foglio chiama questa funzione subito dopo averla creata,
+      // quando i dati del suo ultimo disegno non hanno ancora la tappa («Tappa non trovata» e la spesa persa)
+      const trip = tripsRef.current.find((t) => t.id === tripId)
       if (!trip) return Promise.resolve(tt('Viaggio non trovato.'))
       const day = trip.days.find((d) => d.items.some((i) => i.id === itemId))
       const item = day?.items.find((i) => i.id === itemId)
