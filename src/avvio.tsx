@@ -24,11 +24,11 @@ else {
   // pieghevoli: dove sta la piega (--fold-*, .fold-vertical/.fold-horizontal) e la cerniera (viewport segments) per il CSS
   void import('@erkamyaman/capacitor-foldable').then((m) => m.installFoldablePolyfill()).catch(() => undefined)
   void import('@capacitor/core').then(({ Capacitor }) => {
-    if (Capacitor.getPlatform() === 'ios') {
-      void import('./lib/swipeBack').then((m) => m.setupSwipeBack())
-      void import('./lib/tastiera').then((m) => m.setupTastiera())
-    }
+    const ios = Capacitor.getPlatform() === 'ios'
+    if (ios) void import('./lib/swipeBack').then((m) => m.setupSwipeBack())
     else void import('./lib/nativeBack').then((m) => m.setupNativeBack())
+    // tastiera: --kb e il campo toccato che scorre sopra la tastiera (iOS e Android)
+    void import('./lib/tastiera').then((m) => m.setupTastiera(ios ? 'ios' : 'android')).catch(() => undefined)
   })
 }
 

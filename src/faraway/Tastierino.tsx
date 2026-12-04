@@ -87,6 +87,18 @@ export function Tastierino({ value, onChange, onFatto, decimali = 2, unita }: { 
     area.style.paddingBottom = `${base + alto}px`
     return () => void (area.style.paddingBottom = prima)
   }, [campo, alto])
+  // il campo segue l'ultima cifra scritta, come un campo normale: cursore in fondo e testo scorso fino alla fine,
+  // così con un calcolo lungo («700+800+1000+…») si vede sempre la parte nuova
+  useLayoutEffect(() => {
+    if (!(campo instanceof HTMLInputElement)) return
+    const n = campo.value.length
+    try {
+      campo.setSelectionRange(n, n)
+    } catch {
+      // alcuni tipi di campo non hanno il cursore: basta lo scorrimento
+    }
+    campo.scrollLeft = campo.scrollWidth
+  }, [campo, value])
   // il campo resta visibile sopra il tastierino
   // (tutto il convertitore, con l'altra valuta, non solo il campo)
   useEffect(() => {
