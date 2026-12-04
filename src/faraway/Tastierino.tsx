@@ -112,6 +112,20 @@ export function Tastierino({ value, onChange, onFatto, decimali = 2, unita }: { 
     segna()
     e.preventDefault()
   }
+  // tasto premuto: si scurisce e rimpicciolisce subito al tocco (il preventDefault di tieniFuoco toglie :active sui
+  // telefoni) e resta così almeno 120 ms, così anche un tocco veloce si vede
+  const giu = (e: RPointerEvent<HTMLButtonElement>) => {
+    tieniFuoco(e)
+    const b = e.currentTarget
+    b.classList.add('giu')
+    b.dataset.giu = String(performance.now())
+  }
+  const su = (e: RPointerEvent<HTMLButtonElement>) => {
+    const b = e.currentTarget
+    const resta = Math.max(0, 120 - (performance.now() - Number(b.dataset.giu ?? 0)))
+    window.setTimeout(() => b.classList.remove('giu'), resta)
+  }
+  const tasto = { onPointerDown: giu, onPointerUp: su, onPointerCancel: su, onPointerLeave: su }
   const calc = eCalcolo(value)
   const r = calc ? calcola(value) : null
   const uguale = () => {
@@ -127,14 +141,14 @@ export function Tastierino({ value, onChange, onFatto, decimali = 2, unita }: { 
       </div>
       <div className="tasti">
         {TASTI.map(({ k, label, op }) => (
-          <button key={k} type="button" className={op ? 'op' : k === '⌫' ? 'del' : undefined} aria-label={label} onPointerDown={tieniFuoco} onClick={() => onChange(premi(value, k))}>
+          <button key={k} type="button" className={op ? 'op' : k === '⌫' ? 'del' : undefined} aria-label={label} {...tasto} onClick={() => onChange(premi(value, k))}>
             {k === '⌫' ? <Sv name="cancella" size={24} /> : k}
           </button>
         ))}
-        <button type="button" className="op uguale" aria-label={t('Uguale')} onPointerDown={tieniFuoco} onClick={uguale} disabled={!calc || r === null}>
+        <button type="button" className="op uguale" aria-label={t('Uguale')} {...tasto} onClick={uguale} disabled={!calc || r === null}>
           =
         </button>
-        <button type="button" className="fatto" onPointerDown={tieniFuoco} onClick={() => ((tocco.t = 0), uguale(), onFatto())}>
+        <button type="button" className="fatto" {...tasto} onClick={() => ((tocco.t = 0), uguale(), onFatto())}>
           {t('Fatto')}
         </button>
       </div>
