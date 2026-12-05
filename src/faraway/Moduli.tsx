@@ -12,7 +12,7 @@ import { elenco, t } from '../i18n'
 const COL = ['corallo', 'glicine', 'cielo', 'menta', 'rosa']
 const primo = (name: string) => name.split(/\s+/)[0]
 
-/** Gruppo di campi con un titolo: 16 px tra i campi, 32 px tra un gruppo e l'altro (classe `grp` sul modulo). */
+/** Gruppo di campi con un titolo: 24 px tra i campi; tra un gruppo e l'altro una linea con 32 px sopra e sotto (classe `grp` sul modulo). */
 export function Gruppo({ titolo, children, id }: { titolo: string; children: ReactNode; id?: string }) {
   const h = useId()
   return (

@@ -560,7 +560,6 @@
  "Flessibile: può essere spostata dall’ottimizzazione.": "Flexible: it can be moved by the optimisation.",
  "Formato dell'ora": "Time format",
  "Fornitore": "Provider",
- "Fornitore e allegato": "Provider and attachment",
  "Foto di {name}": "Photo of {name}",
  "Foto o screenshot del codice": "Photo or screenshot of the code",
  "Foto:{v0}": "Photo:{v0}",
@@ -2124,7 +2123,6 @@
  "es. 4821": "e.g. 4821",
  "es. Nome della rete": "e.g. Network name",
  "es. Password della rete": "e.g. Network password",
- "Li vedono solo i viaggiatori, non chi segue il viaggio.": "Only travellers see these, not people following the trip.",
  "Persone, telefono, email": "People, phone, email",
  "Apri il link {v0}": "Open the link {v0}",
  "Per salvare codice d'accesso e Wi-Fi manca la migrazione 0052 sul database: eseguila nell'SQL Editor di Supabase (file supabase/migrations/0052_alloggi_wifi_accesso.sql), poi riprova.": "To save the access code and Wi-Fi, migration 0052 is missing on the database: run it in the Supabase SQL Editor (file supabase/migrations/0052_alloggi_wifi_accesso.sql), then try again.",
@@ -2344,8 +2342,12 @@
  "Togli la camera": "Remove the room",
  "Aggiungi una camera": "Add a room",
  "Una persona sta in una camera sola: sceglierla in un’altra la sposta lì. Il costo resta della prenotazione intera.": "Each person stays in one room only: choosing them in another moves them there. The cost stays with the whole booking.",
- "Prenotazione e servizi": "Booking and services",
- "Accesso comune e Wi-Fi": "Shared access and Wi-Fi",
  "Comune a tutte le camere (portone, cassetta delle chiavi).": "Shared by all rooms (main door, key box).",
- "Numero": "Number"
+ "Numero": "Number",
+ "Accesso": "Access",
+ "Wi-Fi": "Wi-Fi",
+ "Codici d’accesso e Wi-Fi li vedono solo i viaggiatori, non chi segue il viaggio.": "Only travellers see access codes and Wi-Fi, not people following the trip.",
+ "Servizi e note": "Services and notes",
+ "Note sulla prenotazione": "Booking notes",
+ "Riferimenti": "Booking details"
 }

@@ -81,7 +81,7 @@ html{scroll-padding-top:var(--head-h,0px)}
 .fa-sech{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:44px}
 .fa-lnk{background:none;border:0;padding:0 8px;min-height:44px;color:var(--azzurro-ink);font:600 14px/20px var(--font-sans);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px;cursor:pointer}
 /* link che fa da riga in un modulo («Aggiungi una camera», «Togli»): l'area di tocco resta da 44 px ma non allarga lo spazio fra i campi */
-.fa-lnk.riga{margin-block:-12px}
+.fa-lnk.riga{margin-top:calc(8px - var(--gap-campi,24px) - 12px);margin-bottom:-12px}
 
 /* pulsanti */
 .fa-btn{font:600 16px/24px var(--font-sans);letter-spacing:.24px;min-height:48px;padding:0 32px;border-radius:8px;border:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;width:100%;text-decoration:none}
@@ -209,7 +209,7 @@ html{scroll-padding-top:var(--head-h,0px)}
 .fa-sheet .hd{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;margin-bottom:8px}
 .fa-sheet .hd .st{margin:0}
 /* Ritmo verticale dei fogli: 8 px titolo-etichetta, 16 titolo di gruppo → primo campo, 24 tra i campi, 48 tra le sezioni (campi : sezioni = 1 : 2) */
-.fa-sheet{--gap-campi:24px;--gap-titolo:16px;--gap-sezioni:48px}
+.fa-sheet{--gap-campi:24px;--gap-titolo:16px;--gap-sezioni:32px}
 .fa-sheet .frm{display:grid;gap:var(--gap-campi);padding:8px 0 8px;overflow:hidden}
 .fa-sheet .r{display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px;align-items:center;padding:8px 0;min-height:44px}
 .fa-sheet .r .t{font:600 16px/24px var(--font-sans);letter-spacing:.16px}
@@ -2439,6 +2439,8 @@ html,body{margin:0;background:var(--canvas)}
 
 /* ---- Moduli dei fogli (Moduli.tsx, docs/linee-guida/03-modali-e-moduli.md) ---- */
 .fa-sheet .frm.grp{gap:var(--gap-sezioni);container-type:inline-size}
+/* sezioni riconoscibili: una linea sottile fra un gruppo e l'altro, con lo stesso spazio sopra e sotto */
+.fa-sheet .frm.grp>.fa-grp~.fa-grp,.fa-sheet .frm.grp>.fa-grp~.fa-altri,.fa-sheet .fa-sez~.fa-sez{border-top:1px solid var(--hairline);padding-top:var(--gap-sezioni)}
 .fa-grp{display:grid;gap:var(--gap-campi,24px);min-width:0}
 .fa-grp>h3,.fa-altri>summary .t{margin:0;font:600 18px/24px var(--font-display);letter-spacing:-.01em;color:var(--ink)}
 /* il titolo sta più vicino ai suoi campi di quanto i campi lo siano tra loro */

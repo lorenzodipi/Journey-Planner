@@ -220,12 +220,14 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
             <span className="fa-help">{tt('Con un costo compare «Pagato da».')}</span>
           )}
         </Gruppo>
-        <Gruppo titolo={tt('Fornitore e allegato')}>
+        <Gruppo titolo={tt('Riferimenti')}>
           <Campo label={tt('Fornitore')} value={provider} onChange={setProvider} placeholder={tt('Ristorante, sito o agenzia')} />
           <Campo label={tt('Codice di prenotazione')} value={code} onChange={(v) => setCode(v.toUpperCase())} autoComplete="off" placeholder={tt('es. 4K7QX2')} />
           <Campo label={tt('Link')} type="url" icon="link" value={url} onChange={setUrl} placeholder="https://…" error={errors.url} />
+        </Gruppo>
+        <Gruppo titolo={tt('Allegato')}>
           <div className="fa-fld">
-            {tt('Allegato')}
+            {tt('File')}
             {hasFile && !file ? (
               <div className="fa-chips wrap">
                 <span className="fa-m">{tt('C’è un file salvato.')}</span>
@@ -245,7 +247,9 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
             {errors.file ? <Errore>{errors.file}</Errore> : <span className="fa-help">{tt('PDF o immagine, fino a 10 MB.')}</span>}
           </div>
           <Interruttore label={tt('Disponibile offline')} hint={tt('Il file resta sul telefono e si apre anche senza rete.')} isSelected={offline} onChange={setOffline} />
-          <Campo label={tt('Note')} textarea value={notes} onChange={setNotes} placeholder={tt('es. Arrivare 15 minuti prima')} />
+        </Gruppo>
+        <Gruppo titolo={tt('Note')}>
+          <Campo label={tt('Note sulla prenotazione')} hideLabel textarea value={notes} onChange={setNotes} placeholder={tt('es. Arrivare 15 minuti prima')} />
         </Gruppo>
         <AltriDettagli pieni={altri} contenuto={tt('Contatto, politica di cancellazione')}>
           <Campo label={tt('Contatto')} value={contact} onChange={setContact} placeholder={tt('Telefono o email')} />

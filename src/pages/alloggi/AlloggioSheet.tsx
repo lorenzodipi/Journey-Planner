@@ -291,21 +291,12 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
           </button>
           {camere.length > 1 ? <p className="fa-help">{t('Una persona sta in una camera sola: sceglierla in un’altra la sposta lì. Il costo resta della prenotazione intera.')}</p> : null}
         </Gruppo>
-        <Gruppo titolo={t('Prenotazione e servizi')}>
+        <Gruppo titolo={t('Prenotazione')}>
           <Campo label={t('Codice di prenotazione')} value={code} onChange={(v) => setCode(v.toUpperCase())} autoComplete="off" placeholder={t('es. 4K7QX2')} />
-          <div className="fa-fld" role="group" aria-label={t('Pasti e servizi')}>
-            {t('Pasti e servizi')}
-            <div className="fa-chips wrap">
-              <Chip on={breakfast} onPress={() => setBreakfast(!breakfast)}>{t('Colazione')}</Chip>
-              <Chip on={dinner} onPress={() => setDinner(!dinner)}>{t('Cena')}</Chip>
-              <Chip on={kitchen} onPress={() => setKitchen(!kitchen)}>{t('Cucina')}</Chip>
-            </div>
-          </div>
-          <Campo label={t('Note')} textarea value={notes} onChange={setNotes} placeholder={t('es. Deposito bagagli dopo il check-out')} />
         </Gruppo>
-        <Gruppo titolo={t('Accesso comune e Wi-Fi')}>
+        <Gruppo titolo={t('Accesso')}>
           {codici.map((c, i) => (
-            <div key={c.k} style={{ display: 'grid', gap: 16 }}>
+            <div key={c.k} style={{ display: 'grid', gap: 'var(--gap-campi)' }}>
               {conNomi ? (
                 <Campo label={t('Nome del codice {n}', { n: i + 1 })} value={c.nome} onChange={(v) => cambiaCodice(c.k, { nome: v })} autoComplete="off" placeholder={i === 0 ? t('es. Portone') : t('es. Stanza')} autoFocus={c.nuovo} />
               ) : null}
@@ -335,9 +326,22 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
           >
             {t('Aggiungi un altro codice d\'ingresso')}
           </button>
+        </Gruppo>
+        <Gruppo titolo={t('Wi-Fi')}>
           <Campo label={t('Rete Wi-Fi')} value={wifi} onChange={setWifi} autoComplete="off" placeholder={t('es. Nome della rete')} />
           <Campo label={t('Password Wi-Fi')} value={wifiPw} onChange={setWifiPw} autoComplete="off" placeholder={t('es. Password della rete')} />
-          <p className="fa-help">{t('Li vedono solo i viaggiatori, non chi segue il viaggio.')}</p>
+          <p className="fa-help">{t('Codici d’accesso e Wi-Fi li vedono solo i viaggiatori, non chi segue il viaggio.')}</p>
+        </Gruppo>
+        <Gruppo titolo={t('Servizi e note')}>
+          <div className="fa-fld" role="group" aria-label={t('Pasti e servizi')}>
+            {t('Pasti e servizi')}
+            <div className="fa-chips wrap">
+              <Chip on={breakfast} onPress={() => setBreakfast(!breakfast)}>{t('Colazione')}</Chip>
+              <Chip on={dinner} onPress={() => setDinner(!dinner)}>{t('Cena')}</Chip>
+              <Chip on={kitchen} onPress={() => setKitchen(!kitchen)}>{t('Cucina')}</Chip>
+            </div>
+          </div>
+          <Campo label={t('Note')} textarea value={notes} onChange={setNotes} placeholder={t('es. Deposito bagagli dopo il check-out')} />
         </Gruppo>
         <AltriDettagli pieni={altri} contenuto={t('Persone, telefono, email')} errore={errors.email || errors.guests ? errors : undefined}>
           <Contatore label={t('Persone nella prenotazione')} value={guests.trim() && Number.isFinite(Number(guests)) ? Number(guests) : null} onChange={(n) => setGuests(n === null ? '' : String(n))} vuoto />
