@@ -2341,13 +2341,15 @@
  "Togli la camera {n}": "Remove room {n}",
  "Togli la camera": "Remove the room",
  "Aggiungi una camera": "Add a room",
- "Una persona sta in una camera sola: sceglierla in un’altra la sposta lì. Il costo resta della prenotazione intera.": "Each person stays in one room only: choosing them in another moves them there. The cost stays with the whole booking.",
- "Comune a tutte le camere (portone, cassetta delle chiavi).": "Shared by all rooms (main door, key box).",
  "Numero": "Number",
  "Accesso": "Access",
  "Wi-Fi": "Wi-Fi",
- "Codici d’accesso e Wi-Fi li vedono solo i viaggiatori, non chi segue il viaggio.": "Only travellers see access codes and Wi-Fi, not people following the trip.",
  "Servizi e note": "Services and notes",
  "Note sulla prenotazione": "Booking notes",
- "Riferimenti": "Booking details"
+ "Riferimenti": "Booking details",
+ "Il Wi-Fi lo vedono solo i viaggiatori, non chi segue il viaggio.": "Only travellers see the Wi-Fi, not people following the trip.",
+ "I codici d’accesso li vedono solo i viaggiatori, non chi segue il viaggio.": "Only travellers see the access codes, not people following the trip.",
+ "Il codice della camera lo vedono solo i viaggiatori, non chi segue il viaggio.": "Only travellers see the room code, not people following the trip.",
+ "Comune a tutte le camere (portone, cassetta delle chiavi). Lo vedono solo i viaggiatori, non chi segue il viaggio.": "Shared by all rooms (main door, key box). Only travellers see it, not people following the trip.",
+ "Una persona sta in una camera sola: sceglierla in un’altra la sposta lì. Il costo resta della prenotazione intera. I codici delle camere li vedono solo i viaggiatori, non chi segue il viaggio.": "Each person stays in one room only: choosing them in another moves them there. The cost stays with the whole booking. Only travellers see the room codes, not people following the trip."
 }

@@ -262,7 +262,7 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
                     </div>
                   </div>
                 ) : null}
-                <Campo label={t('Codice d\'accesso della camera')} value={c.code ?? ''} onChange={(v) => cambiaCamera(c.k, { code: v })} autoComplete="off" placeholder={t('es. 4821')} />
+                <Campo label={t('Codice d\'accesso della camera')} value={c.code ?? ''} onChange={(v) => cambiaCamera(c.k, { code: v })} autoComplete="off" placeholder={t('es. 4821')} hint={piu ? undefined : t('Il codice della camera lo vedono solo i viaggiatori, non chi segue il viaggio.')} />
               </>
             )
             return piu ? (
@@ -277,6 +277,7 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
               <Fragment key={c.k}>{campi}</Fragment>
             )
           })}
+          {camere.length > 1 ? <p className="fa-help">{t('Una persona sta in una camera sola: sceglierla in un’altra la sposta lì. Il costo resta della prenotazione intera. I codici delle camere li vedono solo i viaggiatori, non chi segue il viaggio.')}</p> : null}
           <button
             type="button"
             className="fa-lnk riga"
@@ -289,7 +290,6 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
           >
             {t('Aggiungi una camera')}
           </button>
-          {camere.length > 1 ? <p className="fa-help">{t('Una persona sta in una camera sola: sceglierla in un’altra la sposta lì. Il costo resta della prenotazione intera.')}</p> : null}
         </Gruppo>
         <Gruppo titolo={t('Prenotazione')}>
           <Campo label={t('Codice di prenotazione')} value={code} onChange={(v) => setCode(v.toUpperCase())} autoComplete="off" placeholder={t('es. 4K7QX2')} />
@@ -306,7 +306,7 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
                 onChange={(v) => cambiaCodice(c.k, { codice: v })}
                 autoComplete="off"
                 placeholder={t('es. 4821')}
-                hint={conNomi ? undefined : t('Comune a tutte le camere (portone, cassetta delle chiavi).')}
+                hint={conNomi ? undefined : t('Comune a tutte le camere (portone, cassetta delle chiavi). Lo vedono solo i viaggiatori, non chi segue il viaggio.')}
               />
               {codici.length > 1 ? (
                 <button type="button" className="fa-lnk riga" style={{ color: 'var(--danger)', justifySelf: 'start', paddingLeft: 0 }} aria-label={t('Togli il codice {n}', { n: i + 1 })} onClick={() => setCodici((v) => v.filter((x) => x.k !== c.k))}>
@@ -315,6 +315,7 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
               ) : null}
             </div>
           ))}
+          {conNomi ? <p className="fa-help">{t('I codici d’accesso li vedono solo i viaggiatori, non chi segue il viaggio.')}</p> : null}
           <button
             type="button"
             className="fa-lnk riga"
@@ -330,7 +331,7 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
         <Gruppo titolo={t('Wi-Fi')}>
           <Campo label={t('Rete Wi-Fi')} value={wifi} onChange={setWifi} autoComplete="off" placeholder={t('es. Nome della rete')} />
           <Campo label={t('Password Wi-Fi')} value={wifiPw} onChange={setWifiPw} autoComplete="off" placeholder={t('es. Password della rete')} />
-          <p className="fa-help">{t('Codici d’accesso e Wi-Fi li vedono solo i viaggiatori, non chi segue il viaggio.')}</p>
+          <p className="fa-help">{t('Il Wi-Fi lo vedono solo i viaggiatori, non chi segue il viaggio.')}</p>
         </Gruppo>
         <Gruppo titolo={t('Servizi e note')}>
           <div className="fa-fld" role="group" aria-label={t('Pasti e servizi')}>
