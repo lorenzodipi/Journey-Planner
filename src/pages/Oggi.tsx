@@ -329,25 +329,28 @@ function OggiDurante({ trip, now, today }: { trip: Trip; now: Date; today: strin
           home={{ label: homeName, time: hhmmIn(now, homeTz), night: homeHour < 6 || homeHour >= 20 }}
         />
       ) : null}
-      {cittaViaggio.length > 1 ? (
-        <button type="button" className="fa-lnk ic" aria-haspopup="dialog" onClick={() => setSceltaCitta(true)}>
-          <Sv name="pin" size={20} />
-          <span>{rif && cittaViaggio.includes(rif) ? tt('Località scelta: {rif}', { rif }) : tt('Cambia località di riferimento')}</span>
-        </button>
-      ) : null}
-      <Foglio open={sceltaCitta} title={tt('Località di riferimento')} onClose={() => setSceltaCitta(false)}>
-        <div style={{ display: 'grid', gap: 16 }}>
-          <p className="fa-m" style={{ margin: 0 }}>{tt('Ora e meteo di Oggi seguono questa città, senza usare il GPS.')}</p>
-          <div className="fa-chips wrap">
-            <Chip on={!rif} onPress={() => (setRif(null), setSceltaCitta(false))}>{tt('Segui il giorno')}</Chip>
-            {cittaViaggio.map((c) => (
-              <Chip key={c} on={rif === c} onPress={() => (setRif(c), setSceltaCitta(false))}>{c}</Chip>
-            ))}
+      {/* il link e il meteo che cambia stanno nello stesso gruppo: nessuno spazio in mezzo oltre all'area di tocco da 44 px del link */}
+      <div className="fa-stack" style={{ gap: 0 }}>
+        {cittaViaggio.length > 1 ? (
+          <button type="button" className="fa-lnk ic" aria-haspopup="dialog" onClick={() => setSceltaCitta(true)}>
+            <Sv name="pin" size={20} />
+            <span>{rif && cittaViaggio.includes(rif) ? tt('Località scelta: {rif}', { rif }) : tt('Cambia località di riferimento')}</span>
+          </button>
+        ) : null}
+        <Foglio open={sceltaCitta} title={tt('Località di riferimento')} onClose={() => setSceltaCitta(false)}>
+          <div style={{ display: 'grid', gap: 16 }}>
+            <p className="fa-m" style={{ margin: 0 }}>{tt('Ora e meteo di Oggi seguono questa città, senza usare il GPS.')}</p>
+            <div className="fa-chips wrap">
+              <Chip on={!rif} onPress={() => (setRif(null), setSceltaCitta(false))}>{tt('Segui il giorno')}</Chip>
+              {cittaViaggio.map((c) => (
+                <Chip key={c} on={rif === c} onPress={() => (setRif(c), setSceltaCitta(false))}>{c}</Chip>
+              ))}
+            </div>
           </div>
-        </div>
-      </Foglio>
-      {/* stessa card della giornata: una per città, scorrevoli, a partire da quella di adesso. Con una località scelta, solo quella. */}
-      <MeteoGiornoCard trip={trip} day={day && !(rif && cittaViaggio.includes(rif)) ? day : { date: today, city, items: [] }} />
+        </Foglio>
+        {/* stessa card della giornata: una per città, scorrevoli, a partire da quella di adesso. Con una località scelta, solo quella. */}
+        <MeteoGiornoCard trip={trip} day={day && !(rif && cittaViaggio.includes(rif)) ? day : { date: today, city, items: [] }} />
+      </div>
       <Allerte allerte={allerte} />
       </Colonna>
 
