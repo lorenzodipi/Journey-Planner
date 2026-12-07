@@ -1069,3 +1069,23 @@ dialog.fa-mod:focus{outline:none}
 .fa-clear:focus-visible{outline:3px solid var(--focus);outline-offset:-3px;border-radius:50%}
 @media (hover:hover) and (pointer:fine){.fa-clear:hover{color:var(--ink)}}
 .fa-clear:active>span{transform:scale(.92)}
+
+/* Spille in pixel art (Profilo e «Com'è andata», Spilla.tsx): la griglia segue la card (auto-fill), non la finestra.
+   Le spille da prendere prendono i grigi dal tema; quelle prese hanno sempre i loro colori (sono oggetti). */
+[data-theme="light"]{--spilla-ombra:rgba(25,21,16,.22);--spilla-fuori:#6b7078;--spilla-chiaro:#d5d9de;--spilla-medio:#b5bac1;--spilla-scuro:#9aa0a8;--spilla-filo:#80858c;--spilla-luce:#f1f3f5;--spilla-campo1:#e4e6e9;--spilla-campo2:#dadde1;--spilla-disegno:#a9afb7;--spilla-contorno:#868c94;--spilla-lucchetto:#4a4f56;--spilla-lucchetto-corpo:#c9ced4}
+[data-theme="dark"]{--spilla-ombra:rgba(0,0,0,.45);--spilla-fuori:#0a0c10;--spilla-chiaro:#7d8694;--spilla-medio:#68707d;--spilla-scuro:#4f5762;--spilla-filo:#363c45;--spilla-luce:#8c95a2;--spilla-campo1:#2c323f;--spilla-campo2:#242934;--spilla-disegno:#5d6676;--spilla-contorno:#444c5a;--spilla-lucchetto:#0a0c10;--spilla-lucchetto-corpo:#b3bccb}
+.fa-spilla{display:block;flex:none}
+.fa-spille-g{display:grid;gap:16px;container-type:inline-size}
+.fa-spille-g .t{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px}
+.fa-spille-g h3{margin:0;font:600 16px/24px var(--font-sans)}
+.fa-spille-g .t span{font:400 13px/18px var(--font-sans);color:var(--ink-muted)}
+.fa-spille{list-style:none;margin:0;padding:0;display:grid;font-size:14px;grid-template-columns:repeat(auto-fill,minmax(max(88px,6.3em),1fr));gap:16px 8px}
+.fa-spilla-c{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;min-width:0}
+.fa-spilla-c b{font:600 14px/20px var(--font-sans);overflow-wrap:anywhere}
+.fa-spilla-c .r{font:400 12px/16px var(--font-sans);color:var(--mu,var(--ink-muted));overflow-wrap:anywhere}
+.fa-spilla-c .st{font:600 12px/16px var(--font-sans);padding:2px 8px;border-radius:9999px;background:var(--surface-high);color:var(--ink)}
+.fa-spilla-c .st.bronzo{background:#f3d9c2;color:#5a2e0c}
+.fa-spilla-c .st.argento{background:#e3e7ec;color:#353b44}
+.fa-spilla-c .st.oro{background:#fbe9a6;color:#5a3a00}
+.fa-spilla-c.da .st{color:var(--ink-muted)}
+.fa-spilla-c .fa-pbar{width:100%;margin-top:4px}

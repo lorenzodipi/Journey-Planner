@@ -11,6 +11,10 @@ import { groupDays, rangeText } from '../lib/dayGroups'
 import { parseYmd } from '../lib/dates'
 import { datiDopo, righeDopo, type Dati } from '../lib/dopoViaggio'
 import { soloLettura } from '../lib/ruolo'
+import { spilleDelViaggio } from '../lib/spille'
+import { CardSpille } from '../faraway/Spilla'
+import { useTrips } from '../state/trip'
+import { useAuth } from '../lib/auth'
 import type { Trip } from '../types'
 
 const giornoBreve = (ymd: string) => new Intl.DateTimeFormat(LOCALE, { weekday: 'short', day: 'numeric' }).format(parseYmd(ymd)).replace(/\./g, '')
@@ -20,6 +24,10 @@ export function OggiDopo({ trip, today }: { trip: Trip; now?: Date; today: strin
   const righe = useMemo(() => righeDopo(dati), [dati])
   const groups = useMemo(() => groupDays(trip, today), [trip, today])
   const viola = useRef<HTMLElement>(null)
+  const tutti = useTrips().trips
+  const uid = useAuth().session?.user.id
+  // le spille prese o salite di livello con questo viaggio (si contano dal giorno dopo la fine)
+  const nuove = useMemo(() => (today > trip.endDate ? spilleDelViaggio(tutti, trip, uid) : []), [tutti, trip, uid, today])
 
   // colore di ogni città, uguale nella barra, nella mappa e negli alloggi
   const colori = new Map<string, number>()
@@ -96,6 +104,7 @@ export function OggiDopo({ trip, today }: { trip: Trip; now?: Date; today: strin
           ),
         )}
       </Affianca>
+      <CardSpille spille={nuove} />
       <Pulsante iconLeading="share" onPress={condividi}>
         {tt('Condividi il riepilogo')}
       </Pulsante>

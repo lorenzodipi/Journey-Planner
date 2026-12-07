@@ -1,4 +1,4 @@
-// Profilo (#45, mock Fa-47): numeri e distintivi calcolati dai dati, senza tabelle nuove.
+// Profilo (#45, mock Fa-47): numeri calcolati dai dati, senza tabelle nuove. Le spille sono in spille.ts.
 import { countryByCode } from './countries'
 import type { Trip } from '../types'
 import { t as tt } from '../i18n'
@@ -32,37 +32,6 @@ export function numeriProfilo(trips: readonly Trip[]): NumeriProfilo {
   return { viaggi: trips.length, luoghi, paesi: paesiVisitati(trips).length, cibo }
 }
 
-export interface Distintivo {
-  id: 'esploratore' | 'curioso' | 'buongustaio'
-  titolo: string
-  regola: string
-  have: number
-  need: number
-  preso: boolean
-  /** «Ti mancano 2 paesi» */
-  mancano: string
-}
-
-const manca = (n: number, one: string, many: string) => tt('Ti {v0} {n} {v2}', { v0: n === 1 ? tt('manca') : tt('mancano'), n, v2: n === 1 ? one : many })
-
-export function distintivi(n: NumeriProfilo): Distintivo[] {
-  const mk = (id: Distintivo['id'], titolo: string, regola: string, have: number, need: number, one: string, many: string): Distintivo => ({
-    id,
-    titolo,
-    regola,
-    have: Math.min(have, need),
-    need,
-    preso: have >= need,
-    mancano: have >= need ? tt('Preso') : manca(need - have, one, many),
-  })
-  return [
-    mk('esploratore', tt('Esploratore'), tt('3 paesi diversi'), n.paesi, 3, tt('paese'), tt('paesi')),
-    mk('curioso', tt('Curioso'), tt('50 luoghi visitati'), n.luoghi, 50, tt('luogo'), tt('luoghi')),
-    mk('buongustaio', tt('Buongustaio'), tt('20 tappe o luoghi di cibo'), n.cibo, 20, tt('tappa'), tt('tappe')),
-  ]
-}
-
-/** «Viaggiatore dal 2024 · Italia» (anno di creazione dell'account · paese di partenza dell'ultimo viaggio). */
 export function sottotitoloProfilo(createdAt: string | undefined, trips: readonly Pick<Trip, 'originCountry' | 'startDate'>[]): string {
   const anno = createdAt && !Number.isNaN(Date.parse(createdAt)) ? new Date(createdAt).getFullYear() : null
   const ultimo = [...trips].filter((t) => t.originCountry).sort((a, b) => b.startDate.localeCompare(a.startDate))[0]

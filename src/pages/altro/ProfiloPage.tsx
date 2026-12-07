@@ -1,13 +1,15 @@
-// Profilo (mock Fa-47, #45): avatar, tre numeri e distintivi calcolati dai dati. Niente foto né «Ricordi».
-import { useState } from 'react'
+// Profilo (mock Fa-47, #45): avatar, tre numeri e spille calcolate dai viaggi conclusi. Niente foto né «Ricordi».
+import { useMemo, useState } from 'react'
 import { useAuth } from '../../lib/auth'
 import { showToast } from '../../state/toast'
-import { distintivi, numeriProfilo, sottotitoloProfilo } from '../../lib/profilo'
+import { numeriProfilo, sottotitoloProfilo } from '../../lib/profilo'
+import { misure, spille } from '../../lib/spille'
+import { todayYmd } from '../../lib/dates'
 import { discOf, initials, useMe } from '../../state/me'
 import { useTrips } from '../../state/trip'
-import { Avatar, Barra, Campo, Pulsante } from '../../faraway/base'
+import { Avatar, Campo, Pulsante } from '../../faraway/base'
 import { Foglio, useConferma } from '../../faraway/Foglio'
-import { Sv } from '../../faraway/icons'
+import { GrigliaSpille } from '../../faraway/Spilla'
 import { Affianca, BarraIndietro, Colonna, Schermata } from '../../faraway/shell'
 import { t as tt } from '../../i18n'
 
@@ -24,7 +26,9 @@ export function ProfiloPage() {
   const [ask, confirmNode] = useConferma()
   const nome = auth.profileName || me?.name || (email ? email.split('@')[0].replace(/^./, (c) => c.toUpperCase()) : tt('Anteprima demo'))
   const n = numeriProfilo(t.trips)
-  const dist = distintivi(n)
+  const uid = auth.session?.user.id
+  const lista = useMemo(() => spille(misure(t.trips, todayYmd(), uid)), [t.trips, uid])
+  const prese = lista.filter((s) => s.livello > 0).length
   const sub = sottotitoloProfilo(auth.session?.user.created_at, t.trips)
 
   /** Uscire cancella dal telefono anche le modifiche non ancora inviate: se ce ne sono, si chiede prima. */
@@ -83,7 +87,7 @@ export function ProfiloPage() {
           </section>
         </Colonna>
 
-        <Colonna lato="destra" alta>
+        <Colonna lato="destra">
           <section aria-label={tt('I tuoi numeri')} style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
             {[
               { v: n.viaggi, l: n.viaggi === 1 ? tt('Viaggio') : tt('Viaggi'), c: 'var(--tinta-acqua)' },
@@ -96,35 +100,21 @@ export function ProfiloPage() {
               </div>
             ))}
           </section>
-
-          <h2 className="fa-h3" style={{ margin: '8px 0 0' }}>{tt('Distintivi')}</h2>
-          <div style={{ display: 'grid', gap: 8 }}>
-            {dist.map((d) => (
-              <div key={d.id} className="fa-card xl pad" style={{ display: 'grid', gridTemplateColumns: '44px 1fr', gap: 16, alignItems: 'center', opacity: d.preso ? 1 : 0.9 }}>
-                <span aria-hidden="true" style={{ display: 'grid', placeItems: 'center', width: 44, height: 44, borderRadius: '50%', background: d.preso ? 'var(--disco-menta)' : 'var(--surface-high)', color: d.preso ? 'var(--on-bright)' : 'var(--ink-muted)' }}>
-                  <Sv name={d.preso ? 'star' : 'lock'} size={22} />
-                </span>
-                <span style={{ display: 'grid', gap: 8 }}>
-                  <span style={{ font: '600 16px/24px var(--font-sans)' }}>{d.titolo}</span>
-                  <span className="fa-m">{d.regola}</span>
-                  {d.preso ? null : <Barra value={d.have} max={d.need} label={tt('{titolo}: {have} su {need}', { titolo: d.titolo, have: d.have, need: d.need })} />}
-                  <span className="fa-c" style={{ color: d.preso ? 'var(--success)' : 'var(--ink-muted)', fontWeight: 600 }}>{d.mancano}</span>
-                </span>
-              </div>
-            ))}
-          </div>
-        </Colonna>
-
-        <Colonna lato="sinistra">
-          {auth.status === 'signed-in' ? (
-            <div style={{ marginTop: 8 }}>
-              <Pulsante color="tertiary-destructive" iconLeading="out" onPress={() => void esci()}>
-                {tt('Esci dall’account')}
-              </Pulsante>
-            </div>
-          ) : null}
         </Colonna>
       </Affianca>
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: '4px 16px', marginTop: 8 }}>
+        <h2 className="fa-h3" style={{ margin: 0 }}>{tt('Spille')}</h2>
+        <span className="fa-m">{tt('{n} su {tot}', { n: prese, tot: lista.length })}</span>
+      </div>
+      <p className="fa-m" style={{ margin: 0 }}>{tt('Si aggiornano alla fine di ogni viaggio.')}</p>
+      <GrigliaSpille spille={lista} />
+      {auth.status === 'signed-in' ? (
+        <div style={{ marginTop: 8 }}>
+          <Pulsante color="tertiary-destructive" iconLeading="out" onPress={() => void esci()}>
+            {tt('Esci dall’account')}
+          </Pulsante>
+        </div>
+      ) : null}
     </Schermata>
   )
 }
