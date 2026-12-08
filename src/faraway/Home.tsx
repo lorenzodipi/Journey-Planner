@@ -7,7 +7,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'wouter'
 import type { TotaliAperti } from '../lib/debitiSpese'
-import { formatMoney } from '../lib/money'
+import { formatMoney, percentuale } from '../lib/money'
 import { decimalsOf } from '../lib/fx'
 import { initials } from '../state/me'
 import { Ic } from '../ui/Sprite'
@@ -549,7 +549,7 @@ export function ValutaPiccola({ base, local, rate, baseName, localName }: { base
 
 /** Riepilogo spese (componente Riepilogo): «Speso in …» con budget, poi saldo e persone o le varianti. */
 export function Riepilogo({ dove, speso, currency, limit, nota, onSetBudget, onOpenBudget, second, simbolo = true }: { dove: string; speso: number; currency: string; limit?: number; /** dopo il budget, es. «2 persone su 3» */ nota?: string; onSetBudget?: () => void; onOpenBudget?: () => void; second: ReactNode; /** Mongolfiera nell'angolo (falsa dove un'altra card della pagina la mostra già). */ simbolo?: boolean }) {
-  const pct = limit ? Math.round((speso / limit) * 100) : 0
+  const pct = limit ? percentuale(speso, limit) : 0
   const open = limit && onOpenBudget ? onOpenBudget : undefined
   return (
     <div className="k-Riepilogo" style={{ display: 'grid', gap: 16 }}>

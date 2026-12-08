@@ -137,3 +137,23 @@ describe('valute extra del viaggio', () => {
     expect(cleanRates([1, 2])).toEqual({})
   })
 })
+
+import { percentuale } from './money'
+
+describe('percentuale del budget', () => {
+  it('si tronca, non si arrotonda: con 30 € che mancano non è 100%', () => {
+    expect(percentuale(4970, 5000)).toBe(99) // 99,4%
+    expect(percentuale(4999.99, 5000)).toBe(99) // 99,99998%
+    expect(percentuale(5000, 5000)).toBe(100)
+    expect(percentuale(5300, 5000)).toBe(106)
+  })
+  it('non sbaglia di uno con la virgola mobile', () => {
+    expect(percentuale(0.58, 1)).toBe(58) // 0,58 × 100 = 57,99… in virgola mobile
+    expect(percentuale(0.29, 1)).toBe(29)
+    expect(percentuale(1.15, 1)).toBe(115)
+  })
+  it('zero e totale mancante', () => {
+    expect(percentuale(0, 5000)).toBe(0)
+    expect(percentuale(100, 0)).toBe(0)
+  })
+})

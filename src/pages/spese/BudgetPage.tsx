@@ -5,7 +5,7 @@
 // viaggio (la somma di quelli messi, «2 persone su 3»), con «La mia parte» il mio budget e la mia parte delle spese.
 // Chi può modificare il viaggio scrive anche il budget di chi non ha l'account.
 import { useMemo, useState } from 'react'
-import { formatMoney, parseAmount, round2 } from '../../lib/money'
+import { formatMoney, parseAmount, percentuale, round2 } from '../../lib/money'
 import { iconaSezione, ricevuta, statoBudget } from '../../lib/ricevuta'
 import { riassunto } from '../../lib/spese'
 import { budgetAltrui, budgetAPersona, budgetDi, budgetTotale } from '../../lib/budgetPersona'
@@ -68,7 +68,7 @@ export function BudgetPage() {
     void save(n)
   }
 
-  const pct = limit ? Math.round((speso / limit) * 100) : 0
+  const pct = limit ? percentuale(speso, limit) : 0
   const over = limit ? round2(speso - limit) : 0
   // tutte le categorie, anche vuote: il previsto si mette qui (anche prima di spendere)
   const cats = dati.categorie
@@ -171,7 +171,7 @@ export function BudgetPage() {
           </div>
           <section className="fa-card xl k-BudgetCat" style={{ overflow: 'hidden', padding: '8px 0' }}>
             {cats.map((c, i) => {
-              const ratio = c.planned > 0 ? c.spent / c.planned : 0
+              const pctCat = c.planned > 0 ? percentuale(c.spent, c.planned) : 0
               const stato = statoBudget(c)
               const color = stato === 'over' ? 'var(--danger)' : 'var(--azzurro)'
               const aperta = aperto === c.key
@@ -183,8 +183,8 @@ export function BudgetPage() {
                       <span className="fa-b">{nomeCategoria(c.label)}</span>
                       <span className="fa-amt">{formatMoney(c.spent, cur)}</span>
                     </div>
-                    <div className="fa-pbar" role="progressbar" aria-label={`${nomeCategoria(c.label)}, ${Math.round(ratio * 100)}%`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round(ratio * 100))}>
-                      <i style={{ width: `${Math.min(100, Math.round(ratio * 100))}%`, background: color }} />
+                    <div className="fa-pbar" role="progressbar" aria-label={`${nomeCategoria(c.label)}, ${pctCat}%`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, pctCat)}>
+                      <i style={{ width: `${Math.min(100, pctCat)}%`, background: color }} />
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
                       <span className="fa-c">{c.planned > 0 ? tt('Previsto {v0}', { v0: formatMoney(c.planned, cur) }) : tt('Nessun previsto')}</span>

@@ -3,6 +3,7 @@ import { describeError } from './db'
 import { useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js'
+import { attendi } from './attesa'
 import { cancellaDatiLocali } from './datiLocali'
 import { CHIAVE_SESSIONE, isSupabaseConfigured, supabase } from './supabase'
 import { t } from '../i18n'
@@ -164,7 +165,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async setProfileName(name) {
       const nuovo = name.trim().slice(0, 40)
       if (supabase && session) {
-        const { error } = await supabase.auth.updateUser({ data: { display_name: nuovo, profile_name: null } })
+        const { error } = await attendi(() => supabase!.auth.updateUser({ data: { display_name: nuovo, profile_name: null } }))
         if (error) return translateError(error.message)
       }
       // sul telefono si tiene sempre una copia: serve in demo, con i dati salvati e se il servizio non risponde
@@ -179,7 +180,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     async signIn(email, password) {
       if (!supabase) return t('Supabase non è configurato.')
-      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+      const { error } = await attendi(() => supabase!.auth.signInWithPassword({ email: email.trim(), password }))
       if (error) return translateError(error.message)
       // subito dopo l'accesso si sceglie il viaggio (riaprendo l'app senza uscire, invece, si torna dov'eri)
       try {

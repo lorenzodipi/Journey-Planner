@@ -2,7 +2,7 @@
 import { budgetTotale } from './budgetPersona'
 import { formatShort } from './dates'
 import { mioAvanzamento } from './checklist'
-import { currencySymbol, formatMoney, round2, tripCurrencies } from './money'
+import { currencySymbol, formatMoney, percentuale, round2, tripCurrencies } from './money'
 import type { Trip } from '../types'
 import { t as tt } from '../i18n'
 
@@ -60,7 +60,7 @@ export function riepilogoChecklist(trip: Pick<Trip, 'checklist'>): string {
 /** «66% di 5.000,00 €», oppure quanto speso se non c'è un budget. */
 export function riepilogoBudget(speso: number, limit: number | undefined, base: string): string {
   if (!limit) return speso > 0 ? tt('Speso {v0} · nessun limite', { v0: formatMoney(speso, base) }) : tt('Imposta un limite di spesa')
-  return tt('{v0}% di {v1}', { v0: Math.round((speso / limit) * 100), v1: formatMoney(limit, base) })
+  return tt('{v0}% di {v1}', { v0: percentuale(speso, limit), v1: formatMoney(limit, base) })
 }
 
 /** «1 € = 164 ¥»: quanta valuta locale vale 1 unità di quella di casa. */

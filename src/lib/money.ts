@@ -15,6 +15,15 @@ export interface BudgetLine {
 
 export const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
 
+/**
+ * Percentuale intera di `parte` su `totale`, **troncata**, mai arrotondata: se mancano ancora 30 € non si legge «100%».
+ * Si calcola in centesimi (interi) per non sbagliare di uno con la virgola mobile (es. 0,58 × 100 = 57,99…).
+ */
+export const percentuale = (parte: number, totale: number): number => {
+  const t = Math.round(totale * 100)
+  return t > 0 ? Math.max(0, Math.floor((Math.round(parte * 100) * 100) / t)) : 0
+}
+
 /** Importo a carico di ogni persona. */
 export function perPerson(amount: number, scope: Scope, persons: number): number {
   return round2(scope === 'per_person' ? amount : amount / persons)

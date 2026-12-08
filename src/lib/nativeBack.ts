@@ -2,6 +2,7 @@
 // il gesto non fa nulla o chiude l'app. Si importa SOLO dentro `if (__NATIVE__)`.
 import { App } from '@capacitor/app'
 import { topDialog } from '../ui/dialogStack'
+import { paginaBloccata } from './attesa'
 import { genitore, percorsoAttuale, tornaSu } from './indietro'
 
 const isHome = () => {
@@ -47,6 +48,8 @@ export function goBack(): boolean {
 
 export function setupNativeBack(): void {
   void App.addListener('backButton', () => {
+    // pagina bloccata da un'attesa del server (BarraAttesa): indietro non fa niente, finisce da sola
+    if (paginaBloccata()) return
     // già su "Oggi": esce dall'app
     if (!goBack()) void App.exitApp()
   })

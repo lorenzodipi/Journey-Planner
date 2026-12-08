@@ -618,13 +618,14 @@ sup{margin-left:0}
 /* Meno colori nei moduli: chip non scelte un gradino sopra la superficie (anche dentro i fogli), conferme senza tinta */
 [data-theme="dark"] .fa-chip:not(.on){background:#262F40}
 [data-theme="dark"] .fa-help.ok{background:rgba(255,255,255,.06);color:var(--ink-muted)}
-/* Barra d'attesa in cima (BarraAttesa): sottile, azzurra, compare dopo 150ms e sparisce subito */
-.fa-blocca{position:fixed;inset:0;z-index:1999;cursor:progress;touch-action:none}
-.fa-attesa{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);height:3px;z-index:2000;overflow:hidden;pointer-events:none;opacity:0;transition:opacity 150ms ease-out}
-.fa-attesa.on{opacity:1;transition-delay:150ms}
-.fa-attesa i{position:absolute;top:0;bottom:0;left:0;width:40%;border-radius:0 2px 2px 0;background:var(--azzurro-solid);animation:fa-attesa 1.1s cubic-bezier(.65,0,.35,1) infinite}
-@keyframes fa-attesa{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
-@media (prefers-reduced-motion:reduce){.fa-attesa i{width:100%;animation:fa-attesa-r 1.6s ease-in-out infinite alternate}@keyframes fa-attesa-r{from{opacity:.35}to{opacity:1}}}
+/* Attesa del server (BarraAttesa): <dialog> modale a tutta pagina, sopra anche ai fogli. Subito inerte, visibile dopo 150ms */
+dialog.fa-attesa{position:fixed;inset:0;max-width:none;max-height:none;width:100%;height:100%;margin:0;padding:0;border:0;background:transparent;box-sizing:border-box;overflow:hidden;cursor:progress;touch-action:none;outline:none}
+dialog.fa-attesa[open]{display:grid;place-items:center}
+dialog.fa-attesa::backdrop{background:transparent;transition:background-color 150ms ease-out}
+dialog.fa-attesa.on::backdrop{background:var(--scrim)}
+dialog.fa-attesa .fa-spin{opacity:0;padding:24px;border-radius:24px;box-sizing:content-box;background:var(--surface-card);box-shadow:0 24px 48px -16px rgba(0,0,0,.35);transition:opacity 150ms ease-out}
+dialog.fa-attesa.on .fa-spin{opacity:1}
+[data-theme="dark"] dialog.fa-attesa .fa-spin{box-shadow:0 0 0 1px var(--hairline),0 24px 48px -16px rgba(0,0,0,.6)}
 /* Modale al centro (Modale): conferme definitive ed esiti da leggere */
 dialog.fa-mod{max-width:none;max-height:none;width:100%;height:100%;margin:0;padding:16px;border:0;background:transparent;color:var(--ink);box-sizing:border-box;place-items:center}
 dialog.fa-mod[open]{display:grid}
