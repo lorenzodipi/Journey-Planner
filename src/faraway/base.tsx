@@ -1,8 +1,8 @@
 // Componenti di base del design system Faraway: Button con color/size/iconLeading/onPress, Input, Toggle,
 // Badge, Avatar, sopra React Aria Components, con l'aspetto del mock (classi .fa-* di faraway.css).
 import type { ReactNode } from 'react'
-import { useEffect, useId, useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal, flushSync } from 'react-dom'
 import { Button as AriaButton, Dialog as AriaDialog, DialogTrigger as AriaDialogTrigger, Link as AriaLink, Menu as AriaMenu, MenuItem as AriaMenuItem, MenuTrigger as AriaMenuTrigger, OverlayArrow as AriaOverlayArrow, Popover as AriaPopover, Switch as AriaSwitch, Radio as AriaRadio, RadioGroup as AriaRadioGroup } from 'react-aria-components'
 import { cx } from './cx'
 import { apriSelettore } from '../lib/picker'
@@ -79,18 +79,60 @@ export function PulsanteIcona({ icon: name, label, onPress, primary, className, 
 }
 
 /**
- * «i» in fondo alla riga di un titolo: apre un riquadro con la spiegazione (react-aria: Esc, focus, lettore di schermo).
- * Dentro un foglio il riquadro nasce nel foglio, che è nello strato in alto: altrimenti resterebbe sotto e inerte.
+ * Velo dei popover: finché un popover è aperto, tutta la pagina è coperta da uno strato che non lascia toccare niente
+ * (tocchi, scorrimento): il popover resta aperto e si chiude **solo** toccando lo sfondo (o con Esc). Nasce nello stesso
+ * contenitore del popover (dentro il foglio, che è nello strato in alto del browser: altrimenti resterebbe sotto e inerte).
+ */
+function Velo({ onChiudi, dentro }: { onChiudi: () => void; dentro?: Element }) {
+  return createPortal(<div className="fa-velo" aria-hidden="true" onClick={onChiudi} />, dentro ?? document.body)
+}
+
+/**
+ * Stato di un popover che si chiude solo per scelta di chi usa l'app: lo sfondo (`Velo`), Esc o la voce scelta. Le chiusure
+ * «automatiche» di react-aria (scorrimento di un contenitore, perdita del focus, ridisegno) vengono ignorate. I popover sono
+ * `isNonModal`: quelli modali rendono inerte tutto ciò che sta fuori da loro, anche il `Velo`, e il tocco cadrebbe sul foglio.
+ */
+function usePopoverFermo(btn: React.RefObject<HTMLElement | null>) {
+  const [aperto, setAperto] = useState(false)
+  const [dentro, setDentro] = useState<Element | undefined>(undefined)
+  // il contenitore (il foglio, se c'è) si sceglie prima dell'apertura: così il popover nasce subito al suo posto e non si rimonta
+  useLayoutEffect(() => setDentro(btn.current?.closest('dialog') ?? undefined), [btn])
+  // Esc chiude (react-aria la gestisce a modo suo, ma qui le chiusure di react-aria sono ignorate)
+  useEffect(() => {
+    if (!aperto) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      e.preventDefault() // senza questo Esc chiuderebbe anche il foglio dietro
+      e.stopPropagation()
+      setAperto(false)
+    }
+    document.addEventListener('keydown', onKey, true)
+    return () => document.removeEventListener('keydown', onKey, true)
+  }, [aperto])
+  return {
+    aperto,
+    dentro,
+    chiudi: () => setAperto(false),
+    onOpenChange: (o: boolean) => {
+      if (o) setAperto(true)
+    },
+  }
+}
+
+/**
+ * «i» in fondo alla riga di un titolo: apre un riquadro con la spiegazione (react-aria: focus, lettore di schermo).
+ * Resta aperto finché non si tocca lo sfondo (`Velo`) o si preme Esc.
  */
 export function Info({ label, children }: { label: string; children: ReactNode }) {
   const btn = useRef<HTMLButtonElement>(null)
-  const [dentro, setDentro] = useState<Element | undefined>(undefined)
+  const p = usePopoverFermo(btn)
   return (
-    <AriaDialogTrigger onOpenChange={(o) => o && setDentro(btn.current?.closest('dialog') ?? undefined)}>
+    <AriaDialogTrigger isOpen={p.aperto} onOpenChange={p.onOpenChange}>
       <AriaButton ref={btn} className="fa-info" aria-label={label}>
         <Sv name="info" size={22} />
       </AriaButton>
-      <AriaPopover className="fa-pop fa-infopop" placement="bottom end" offset={8} UNSTABLE_portalContainer={dentro}>
+      {p.aperto ? <Velo onChiudi={p.chiudi} dentro={p.dentro} /> : null}
+      <AriaPopover className="fa-pop fa-infopop" placement="bottom end" offset={8} UNSTABLE_portalContainer={p.dentro} isNonModal>
         <AriaOverlayArrow className="fa-poparr">
           <span className="dia" aria-hidden="true" />
         </AriaOverlayArrow>
@@ -102,19 +144,29 @@ export function Info({ label, children }: { label: string; children: ReactNode }
   )
 }
 
-/** Tre puntini verticali che aprono un popover con poche azioni (tastiera e lettore di schermo con react-aria). */
+/** Tre puntini verticali che aprono un popover con poche azioni (tastiera e lettore di schermo con react-aria). Si chiude scegliendo una voce, toccando lo sfondo o con Esc. */
 export function MenuAzioni({ label, azioni }: { label: string; azioni: { id: string; label: string; onPress: () => void }[] }) {
+  const btn = useRef<HTMLButtonElement>(null)
+  const p = usePopoverFermo(btn)
   return (
-    <AriaMenuTrigger>
-      <AriaButton className="fa-dots" aria-label={label}>
+    <AriaMenuTrigger isOpen={p.aperto} onOpenChange={p.onOpenChange}>
+      <AriaButton ref={btn} className="fa-dots" aria-label={label}>
         <Sv name="dotsv" size={20} />
       </AriaButton>
-      <AriaPopover className="fa-pop" placement="bottom" offset={12}>
+      {p.aperto ? <Velo onChiudi={p.chiudi} dentro={p.dentro} /> : null}
+      <AriaPopover className="fa-pop" placement="bottom" offset={12} UNSTABLE_portalContainer={p.dentro} isNonModal>
         <AriaOverlayArrow className="fa-poparr">
           {/* quadrato ruotato a cavallo del bordo del pannello: stesso fondo e stesso bordo, quindi un pezzo unico */}
           <span className="dia" aria-hidden="true" />
         </AriaOverlayArrow>
-        <AriaMenu className="fa-popm" aria-label={label} onAction={(k) => azioni.find((a) => a.id === k)?.onPress()}>
+        <AriaMenu
+          className="fa-popm"
+          aria-label={label}
+          onAction={(k) => {
+            p.chiudi()
+            azioni.find((a) => a.id === k)?.onPress()
+          }}
+        >
           {azioni.map((a) => (
             <AriaMenuItem key={a.id} id={a.id} className="fa-popi">
               {a.label}

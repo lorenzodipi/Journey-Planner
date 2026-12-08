@@ -468,6 +468,8 @@ sup{margin-left:0}
 .fa-dots[data-focus-visible]{outline:3px solid var(--focus);outline-offset:-2px}
 .fa-pop{min-width:160px;padding:8px;border-radius:var(--radius-lg,16px);background:var(--surface-card);color:var(--ink);border:1px solid var(--border-strong);box-shadow:0 8px 24px rgb(0 0 0 / .18)}
 .fa-pop{outline:none}
+/* velo dei popover (Velo): copre tutta la pagina, non lascia toccare niente; toccarlo chiude il popover */
+.fa-velo{position:fixed;inset:0;z-index:99998;touch-action:none;cursor:default;background:transparent}
 .fa-popm{outline:none;display:grid;gap:0}
 .fa-popi{display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;font:600 16px/24px var(--font-sans);cursor:pointer;outline:none}
 .fa-popi[data-focused],.fa-popi[data-hovered]{background:var(--surface-high)}
