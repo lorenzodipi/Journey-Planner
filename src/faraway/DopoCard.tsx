@@ -1,11 +1,13 @@
 // «Com'è andata» (Oggi dopo il viaggio): le card. La scelta di quali mostrare e dove sta in `src/lib/dopoViaggio.ts`.
 // Larghe: una per riga. Strette: sempre a coppie, in `.fa-dp-coppia`. Stile in app.css («Com'è andata»).
-import type { ReactNode } from 'react'
+import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { Link } from 'wouter'
 import { distanza } from '../lib/formati'
 import { LOCALE, t as tt, elenco, nomeCategoria } from '../i18n'
 import type { CittaDati, Dati } from '../lib/dopoViaggio'
 import { Ic } from '../ui/Sprite'
+
+const MappaCitta = lazy(() => import('./MappaCitta'))
 
 /** Colori dei dischi, in ordine: le città e le voci delle card prendono il successivo. */
 export const DISCHI = ['viola', 'corallo', 'turchese', 'azzurro', 'menta', 'glicine', 'rosa', 'cielo'] as const
@@ -30,7 +32,7 @@ function Titolo({ children, destra, pill }: { children: ReactNode; destra?: Reac
 
 /* ------------------------------------------------------------------ larghe */
 
-/** Mappa con le sole città: i pin sono nei posti veri, l'etichetta si sposta di lato e in verticale per non coprirne un'altra. */
+/** Mappa con le città: sotto la mappa vera (`MappaCitta`), i pin sono proiettati sulle città; senza rete il disegno di prima. I pin sono nei posti veri, l'etichetta si sposta di lato e in verticale per non coprirne un'altra. */
 export function CardCitta({ dati }: { dati: NonNullable<Dati['larghe']['citta']> }) {
   const c = dati.citta
   const mediaLat = c.reduce((s, x) => s + x.lat, 0) / c.length
@@ -41,7 +43,10 @@ export function CardCitta({ dati }: { dati: NonNullable<Dati['larghe']['citta']>
   const rx = range(xs)
   const ry = range(ys)
   // margine 14% (orizzontale e verticale): il pin e la sua etichetta restano dentro il riquadro
-  const pos = c.map((_, i) => ({ x: 14 + ((xs[i] - rx.min) / rx.span) * 72, y: 16 + ((ys[i] - ry.min) / ry.span) * 66 }))
+  const schema = c.map((_, i) => ({ x: 14 + ((xs[i] - rx.min) / rx.span) * 72, y: 16 + ((ys[i] - ry.min) / ry.span) * 66 }))
+  // con la mappa pronta, le posizioni vere delle città nel riquadro
+  const [proiettate, setProiettate] = useState<{ x: number; y: number }[] | null>(null)
+  const pos = proiettate && proiettate.length === c.length ? proiettate : schema
   // le etichette stanno a destra del pin, a sinistra se il pin è nella metà destra; in verticale distano almeno 14%
   const ordine = pos.map((_, i) => i).sort((a, b) => pos[a].y - pos[b].y)
   const yEtichetta: number[] = []
@@ -57,7 +62,10 @@ export function CardCitta({ dati }: { dati: NonNullable<Dati['larghe']['citta']>
   return (
     <section className="dp-c" aria-label={tt('Città toccate')}>
       <Titolo destra={c.length === 2 ? tt('{km} tra le due', { km: distanza(dati.metri) }) : tt('{n} città · {km}', { n: c.length, km: distanza(dati.metri) })}>{tt('Le città del viaggio')}</Titolo>
-      <div className="dp-mappa" role="img" aria-label={tt('Mappa: {elenco}', { elenco: elenco(c.map((x, i) => (numerati ? `${i + 1} ${x.nome}` : x.nome))) })}>
+      <div className={`dp-mappa${proiettate ? ' carta' : ''}`} role="img" aria-label={tt('Mappa: {elenco}', { elenco: elenco(c.map((x, i) => (numerati ? `${i + 1} ${x.nome}` : x.nome))) })}>
+        <Suspense fallback={null}>
+          <MappaCitta punti={c} onPosizioni={setProiettate} />
+        </Suspense>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <polyline points={pos.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke="var(--ink-muted)" strokeWidth="1.5" strokeDasharray="1 5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
         </svg>

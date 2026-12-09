@@ -191,9 +191,13 @@ export function datiDopo(trip: Trip, opzioni: { checklist?: boolean } = {}): Dat
   const paesi = paesiDi(trip)
   if (paesi.length >= 2) strette.paesi = { codici: paesi.map((p) => (p.country || p.name.slice(0, 2)).toUpperCase()), valute: new Set(paesi.map((p) => p.currency).filter(Boolean)).size }
 
-  // tappe fatte: almeno 5 tappe e qualcuna fatta
-  const pianificate = items.filter(attiva).length
-  if (pianificate >= 5 && fatte.length >= 1) strette.tappe = { fatte: fatte.length, pianificate, pct: Math.round((fatte.length / pianificate) * 100) }
+  // tappe fatte: almeno 5 tappe e qualcuna fatta. Le saltate contano tra le pianificate (non sono state fatte), tranne
+  // quelle rifatte in un altro giorno (stesso luogo o stesso nome di una tappa fatta); le annullate non contano.
+  // La percentuale si tronca: con una tappa saltata non si legge «100%».
+  const chiave = (i: DayItem) => (i.placeId ? `p:${i.placeId}` : `t:${norm(i.title)}`)
+  const fatteChiavi = new Set(fatte.flatMap((i) => [chiave(i), `t:${norm(i.title)}`]))
+  const pianificate = items.filter((i) => i.status !== 'cancelled' && !(i.status === 'skipped' && (fatteChiavi.has(chiave(i)) || fatteChiavi.has(`t:${norm(i.title)}`)))).length
+  if (pianificate >= 5 && fatte.length >= 1) strette.tappe = { fatte: fatte.length, pianificate, pct: Math.floor((fatte.length / pianificate) * 100) }
 
   // giorno più pieno: almeno 3 giorni con tappe
   const conTappe = trip.days.filter((d) => d.items.filter(attiva).length > 0)

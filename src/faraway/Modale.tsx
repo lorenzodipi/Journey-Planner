@@ -4,7 +4,8 @@
 import type { ReactNode } from 'react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { stampOpen } from '../ui/dialogStack'
-import { Pulsante } from './base'
+import { Pulsante, PulsanteIcona } from './base'
+import { t } from '../i18n'
 import { cx } from './cx'
 import { useBloccaSotto } from './bloccaSotto'
 import { Sv } from './icons'
@@ -14,8 +15,10 @@ interface ModaleProps {
   open: boolean
   title: string
   children: ReactNode
-  /** Pulsanti in fondo, uno sotto l'altro. */
-  actions: ReactNode
+  /** Pulsanti in fondo, uno sotto l'altro (assenti nei modali che si chiudono solo con la X). */
+  actions?: ReactNode
+  /** X in alto a destra per chiudere (es. il popup di una spilla). */
+  chiudi?: boolean
   onClose: () => void
   /** Disco sopra il titolo (es. spunta per un esito andato bene). */
   icon?: { name: SvName; tone: 'ok' | 'danger' }
@@ -23,7 +26,7 @@ interface ModaleProps {
   alert?: boolean
 }
 
-export function Modale({ open, title, children, actions, onClose, icon, alert }: ModaleProps) {
+export function Modale({ open, title, children, actions, onClose, icon, alert, chiudi }: ModaleProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const bodyId = useId()
@@ -57,7 +60,8 @@ export function Modale({ open, title, children, actions, onClose, icon, alert }:
       }}
     >
       {open ? (
-        <div className="box">
+        <div className={cx('box', chiudi && 'conx')}>
+          {chiudi ? <PulsanteIcona icon="close" label={t('Chiudi')} onPress={onClose} className="x" /> : null}
           {icon ? (
             <span className={cx('dk', icon.tone)} aria-hidden="true">
               <Sv name={icon.name} size={24} />
@@ -69,7 +73,7 @@ export function Modale({ open, title, children, actions, onClose, icon, alert }:
           <div id={bodyId} className="tx">
             {children}
           </div>
-          <div className="ac">{actions}</div>
+          {actions ? <div className="ac">{actions}</div> : null}
         </div>
       ) : null}
     </dialog>

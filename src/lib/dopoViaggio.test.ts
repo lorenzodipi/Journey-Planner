@@ -133,6 +133,9 @@ describe('datiDopo: ogni card ha la sua condizione', () => {
     const t = datiDopo(viaggio({ days: [d(2, '2026-11-21'), d(3, '2026-11-22'), d(1, '2026-11-23', 'todo')] as never }))
     expect(t.strette.tappe).toEqual({ fatte: 5, pianificate: 6, pct: 83 })
     expect(t.strette.pieno).toEqual({ date: '2026-11-22', n: 3, citta: 'X' })
+    // le saltate contano tra le pianificate, tranne quelle rifatte in un altro giorno (stesso luogo); le annullate no
+    const sal = datiDopo(viaggio({ days: [{ id: 'a', date: '2026-11-21', city: 'X', items: [tappa('a1', 'p1', 'skipped'), tappa('a2', 'p2', 'skipped'), tappa('a3', undefined, 'cancelled')] }, d(5, '2026-11-22'), { id: 'c', date: '2026-11-23', city: 'X', items: [tappa('c1', 'p1')] }] as never }))
+    expect(sal.strette.tappe).toEqual({ fatte: 6, pianificate: 7, pct: 85 })
     expect(datiDopo(viaggio({ days: [d(2, '2026-11-21'), d(3, '2026-11-22')] as never })).strette.pieno).toBeUndefined()
     const voce = (done: boolean) => ({ done }) as never
     expect(datiDopo(viaggio({ checklist: [voce(true), voce(false), voce(true), voce(true)] })).strette.checklist).toBeUndefined()

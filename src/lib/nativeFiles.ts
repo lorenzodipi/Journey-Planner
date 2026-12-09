@@ -100,6 +100,16 @@ export async function shareTextFile(fileName: string, content: string): Promise<
   await Share.share({ title: fileName, url: uri, dialogTitle: t('Salva o invia il file') })
 }
 
+/** Condivide un'immagine (es. il riepilogo del viaggio) con il foglio di condivisione del telefono; senza immagine solo il testo. */
+export async function shareImage(fileName: string, blob: Blob | null, text: string): Promise<void> {
+  if (!blob) {
+    await Share.share({ text, dialogTitle: t('Condividi il riepilogo') })
+    return
+  }
+  const uri = await writeTemp(fileName, blob, false)
+  await Share.share({ text, files: [uri], dialogTitle: t('Condividi il riepilogo') })
+}
+
 /** Pulizia dei file temporanei (aperture e condivisioni precedenti). */
 export async function clearTemp(): Promise<void> {
   await Filesystem.rmdir({ path: 'tmp', directory: Directory.Cache, recursive: true }).catch(() => undefined)

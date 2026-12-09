@@ -1,6 +1,6 @@
 // Oggi dopo il viaggio, «Com'è andata» (#30): la card viola con i giorni e le città, poi sei posti con le card che hanno
 // i dati veri del viaggio. Quali e dove: `src/lib/dopoViaggio.ts`. Niente soldi qui: stanno in Spese.
-import { useMemo, useRef } from 'react'
+import { useMemo } from 'react'
 import { condividiRiepilogo } from '../faraway/condividiRiepilogo'
 import { CardChecklist, CardCitta, CardDaVedere, CardDormito, CardMossi, CardPaesi, CardPieno, CardTappe, CardVisto, CardVolo, disco } from '../faraway/DopoCard'
 import { Offline } from '../faraway/Offline'
@@ -23,7 +23,6 @@ export function OggiDopo({ trip, today }: { trip: Trip; now?: Date; today: strin
   const dati = useMemo(() => datiDopo(trip, { checklist: !soloLettura(trip) }), [trip])
   const righe = useMemo(() => righeDopo(dati), [dati])
   const groups = useMemo(() => groupDays(trip, today), [trip, today])
-  const viola = useRef<HTMLElement>(null)
   const tutti = useTrips().trips
   const uid = useAuth().session?.user.id
   // le spille prese o salite di livello con questo viaggio (si contano dal giorno dopo la fine)
@@ -42,7 +41,9 @@ export function OggiDopo({ trip, today }: { trip: Trip; now?: Date; today: strin
   }
   const conCitta = dati.citta.length > 0
 
-  const condividi = () => void condividiRiepilogo(viola.current, tt('{nDays} giorni in {destination} con Faraway', { nDays: dati.giorni, destination: trip.destination }))
+  // nell'immagine tutto il riepilogo: intestazione (senza il pulsante), tutte le card e le spille del viaggio
+  const condividi = () =>
+    void condividiRiepilogo([document.querySelector<HTMLElement>('.k-Copertina'), ...visibili(document.querySelector<HTMLElement>('.fa-dp')), document.querySelector<HTMLElement>('.dp-spille')], tt('{nDays} giorni in {destination} con Faraway', { nDays: dati.giorni, destination: trip.destination }))
 
   return (
     <Schermata
@@ -66,7 +67,7 @@ export function OggiDopo({ trip, today }: { trip: Trip; now?: Date; today: strin
       <h1 className="sr-only">{tt('Com’è andata, {destination}', { destination: trip.destination })}</h1>
       <Offline />
       <Affianca uguali className="fa-dp">
-        <section ref={viola} className="dp-c lav" aria-label={tt('Giorni e città')}>
+        <section className="dp-c lav" aria-label={tt('Giorni e città')}>
           <div className="dp-big">
             <b>{dati.giorni}</b>
             <span>
@@ -110,6 +111,12 @@ export function OggiDopo({ trip, today }: { trip: Trip; now?: Date; today: strin
       </Pulsante>
     </Schermata>
   )
+}
+
+/** Sul telefono le colonne affiancate sono `display: contents` (non hanno una scatola): al loro posto le card che contengono. */
+function visibili(el: HTMLElement | null): HTMLElement[] {
+  if (!el) return []
+  return getComputedStyle(el).display === 'contents' ? [...el.children].flatMap((c) => visibili(c as HTMLElement)) : [el]
 }
 
 function Larga({ id, dati, trip, coloreCitta }: { id: string; dati: Dati; trip: Trip; coloreCitta: (c: string, i: number) => string }) {

@@ -1,11 +1,21 @@
-// «Condividi il riepilogo»: l'immagine della card viola con il testo; se il telefono non condivide file la scarica.
+// «Condividi il riepilogo»: l'immagine di tutto il riepilogo (intestazione, card e spille) con il testo.
+// Nell'app (Android/iOS) c'è il foglio di condivisione del telefono (@capacitor/share): la Web Share API e il download
+// con <a download> dentro la WebView non fanno niente. Sul web: Web Share con il file, altrimenti si scarica l'immagine.
 import { t as tt } from '../i18n'
 import { showToast } from '../state/toast'
 import { nodeToPng } from './condividiImmagine'
 
-export async function condividiRiepilogo(el: HTMLElement | null, text: string): Promise<void> {
+const annullata = (e: unknown) => /cancel|abort|annull/i.test(String((e as { message?: string })?.message ?? e)) || (e as { name?: string })?.name === 'AbortError'
+
+/** `parti`: gli elementi da mettere nell'immagine, uno sotto l'altro (intestazione, tutte le card, le spille). */
+export async function condividiRiepilogo(parti: (HTMLElement | null)[], text: string): Promise<void> {
+  // se l'immagine non viene (WebView che non disegna il riquadro), si condivide almeno il testo
+  const blob = await nodeToPng(parti).catch(() => null)
   try {
-    const blob = el ? await nodeToPng(el) : null
+    if (__NATIVE__) {
+      await (await import('../lib/nativeFiles')).shareImage('faraway-viaggio.png', blob, text)
+      return
+    }
     const file = blob ? new File([blob], 'faraway-viaggio.png', { type: 'image/png' }) : null
     if (file && navigator.canShare?.({ files: [file] })) {
       await navigator.share({ files: [file], text })
@@ -16,7 +26,8 @@ export async function condividiRiepilogo(el: HTMLElement | null, text: string): 
       a.click()
       showToast(tt('Immagine scaricata'))
     } else if (navigator.share) await navigator.share({ text })
-  } catch {
-    // condivisione annullata
+    else showToast(tt('Non riesco a condividere il riepilogo'))
+  } catch (e) {
+    if (!annullata(e)) showToast(tt('Non riesco a condividere il riepilogo'))
   }
 }

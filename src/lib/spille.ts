@@ -271,6 +271,58 @@ export function misure(trips: readonly Trip[], oggi: string, uid?: string): Misu
 export type Metallo = 'bronzo' | 'argento' | 'oro'
 const METALLI: Metallo[] = ['bronzo', 'argento', 'oro']
 
+/** Cosa vuol dire ogni spilla (il popup che si apre toccandola). */
+const DESCRIZIONI: Record<string, () => string> = {
+  curioso: () => tt('Hai cominciato a vedere il mondo: conta i paesi diversi dei tuoi viaggi conclusi.'),
+  giramondo: () => tt('Per chi ha il passaporto pieno di timbri: tanti paesi diversi visitati nei viaggi conclusi.'),
+  esploratore: () => tt('Conta i luoghi che hai segnato come visitati, nell’elenco dei luoghi o nelle tappe fatte.'),
+  collezionista: () => tt('Centinaia di luoghi visitati: una collezione di posti che pochi possono vantare.'),
+  cittadino: () => tt('Conta le città diverse in cui hai passato almeno un giorno dei tuoi viaggi.'),
+  fedelissimo: () => tt('Sei tornato in un paese che avevi già visto in un viaggio precedente: ti è rimasto nel cuore.'),
+  siparte: () => tt('Il tuo primo viaggio concluso con Faraway. Il primo di tanti.'),
+  passaporto: () => tt('Conta i viaggi che hai concluso: ogni viaggio finito è un timbro in più.'),
+  chiavi: () => tt('Conta gli alloggi diversi in cui hai dormito: hotel, ryokan, appartamenti.'),
+  pellegrino: () => tt('Templi e santuari visitati, riconosciuti dall’icona della categoria del luogo.'),
+  museo: () => tt('Musei visitati, riconosciuti dall’icona della categoria del luogo.'),
+  onsen: () => tt('Onsen e terme visitati: un bagno caldo dopo tanti passi.'),
+  vedetta: () => tt('Panorami e punti di vista visitati: la città vista dall’alto.'),
+  verde: () => tt('Parchi, giardini e luoghi nella natura visitati.'),
+  castellano: () => tt('Castelli visitati, riconosciuti dall’icona della categoria del luogo.'),
+  flaneur: () => tt('Quartieri esplorati a passo lento, senza fretta.'),
+  shopping: () => tt('Negozi visitati: le mani tornano sempre piene.'),
+  mercato: () => tt('Mercati, alimentari e supermercati visitati.'),
+  lunapark: () => tt('Luoghi di svago visitati: parchi a tema, giochi, divertimento.'),
+  buongustaio: () => tt('Ristoranti, locali e tappe di cibo fatte durante i viaggi.'),
+  gourmet: () => tt('Tantissime tappe di cibo: ormai sei un vero intenditore.'),
+  caffe: () => tt('Caffè, bar e pasticcerie visitati: una pausa non si nega a nessuno.'),
+  pendolare: () => tt('Tratti fatti in treno o in metro, tra trasporti e tappe raggiunte su rotaia.'),
+  flyer: () => tt('Conta i voli dei tuoi viaggi conclusi.'),
+  jetlag: () => tt('Hai preso un volo con almeno 6 ore di differenza di fuso orario.'),
+  piedi: () => tt('Tratti tra una tappa e l’altra fatti a piedi.'),
+  marinaio: () => tt('Hai fatto una traversata in traghetto: c’è un trasporto in traghetto in un viaggio concluso.'),
+  pianificatore: () => tt('In un viaggio almeno il 70% dei giorni aveva 3 tappe o più: i giorni di volo non rovinano niente.'),
+  perfetta: () => tt('Un giorno con almeno 4 tappe, tutte fatte: nessuna saltata.'),
+  maratoneta: () => tt('Un giorno con 10 tappe fatte. Le gambe ringraziano.'),
+  testardo: () => tt('Hai rimandato almeno 5 tappe a un altro giorno e poi le hai fatte davvero.'),
+  conti: () => tt('Un viaggio in gruppo con delle spese, finito senza debiti né crediti da sistemare.'),
+  contabile: () => tt('Conta le spese che ti riguardano, scritte nei tuoi viaggi.'),
+  salvadanaio: () => tt('Un viaggio finito spendendo meno del budget che ti eri dato.'),
+  cambiavalute: () => tt('Conta le valute locali diverse dei tuoi viaggi.'),
+  archivista: () => tt('Conta i documenti che hai caricato: biglietti, prenotazioni, assicurazioni.'),
+  valigia: () => tt('Una checklist di almeno 5 voci, tutte spuntate prima di partire.'),
+  compagnia: () => tt('Un viaggio con almeno 3 viaggiatori: più si è, più ci si diverte.'),
+  capogruppo: () => tt('Conta i viaggi che hai creato tu e condiviso con altri viaggiatori.'),
+  mattiniero: () => tt('Una tappa fatta prima delle 6 del mattino: l’alba vale la sveglia.'),
+  nottambulo: () => tt('Una tappa fatta dopo le 23: la città di notte è un’altra.'),
+  nomade: () => tt('Un viaggio lungo almeno 14 giorni.'),
+  lampo: () => tt('Un viaggio di 3 giorni o meno: pochi giorni, tanti ricordi.'),
+  stagioni: () => tt('Hai viaggiato in primavera, estate, autunno e inverno (con le stagioni giuste anche sotto l’equatore).'),
+  capodanno: () => tt('Eri in viaggio il 1° gennaio: anno nuovo, posto nuovo.'),
+}
+
+/** La descrizione di una spilla, per il popup. */
+export const descrizioneSpilla = (id: string): string => DESCRIZIONI[id]?.() ?? ''
+
 export interface Spilla {
   id: string
   gruppo: GruppoSpille
