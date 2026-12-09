@@ -8,12 +8,12 @@ import { transportToForm, type TransportInput } from '../../lib/logistics'
 import { MODE_NOME } from '../../lib/trasporti'
 import { isCompleteZoned, instantToZoned, zonedToInstant } from '../../lib/zoned'
 import { useMe } from '../../state/me'
-import { compilati, durataTesto } from '../../lib/moduli'
+import { compilati, costoTotale, durataTesto } from '../../lib/moduli'
 import { showToast } from '../../state/toast'
 import { useTrips } from '../../state/trip'
 import type { Transport, TransportMode, Trip } from '../../types'
 import { Campo, Interruttore, Pulsante } from '../../faraway/base'
-import { AltriDettagli, Gruppo, IlCostoE, Micro, PerChi, Percorso, Riquadri, SegmentiFacoltativi } from '../../faraway/Moduli'
+import { AltriDettagli, Gruppo, Micro, PerChi, Percorso, Riquadri, SegmentiFacoltativi } from '../../faraway/Moduli'
 import { CampoCosto } from '../../faraway/CampoImporto'
 import { totaleVoce, usePagamentoVoce } from '../spese/pagamentoVoce'
 import { Foglio } from '../../faraway/Foglio'
@@ -56,9 +56,10 @@ export function TrasportoSheet({ trip, transport: t, date, focus, open, onClose 
   const [at, setAt] = useState(times.arriveTime)
   const [stops, setStops] = useState(t?.stops === undefined ? 'nd' : String(Math.min(t.stops, 3)))
   const [who, setWho] = useState<string[]>(t?.forTravelers?.length ? t.forTravelers : all)
-  const [cost, setCost] = useState(amountToText(t?.cost))
+  // il costo è sempre totale: una voce salvata «a persona» si apre già moltiplicata per le persone
+  const [cost, setCost] = useState(() => amountToText(costoTotale(t?.cost, t?.scope ?? 'per_person', t?.forTravelers?.length ? t.forTravelers.length : all.length)))
   const [currency, setCurrency] = useState(t?.currency ?? trip.localCurrency ?? trip.baseCurrency)
-  const [scope, setScope] = useState<'per_person' | 'total'>(t?.scope ?? 'per_person')
+  const scope = 'total' as const
   const [paid, setPaid] = useState(t?.bought ?? false)
   const [refCode, setRefCode] = useState(t?.refCode ?? '')
   const [operator, setOperator] = useState(t?.operator ?? '')
@@ -109,7 +110,6 @@ export function TrasportoSheet({ trip, transport: t, date, focus, open, onClose 
     onClose()
   }
 
-  const amountNow = parseAmount(cost)
   const durata = isCompleteZoned(dd, dt) && isCompleteZoned(ad, at) ? durataTesto((Date.parse(zonedToInstant(ad, at, trip.timezone)) - Date.parse(zonedToInstant(dd, dt, trip.timezone))) / 60_000) : ''
   const altri = compilati([terminal, platform, checkin.date || checkin.time])
 
@@ -178,7 +178,6 @@ export function TrasportoSheet({ trip, transport: t, date, focus, open, onClose 
         <Gruppo titolo={tt('Costo')}>
           <PerChi trip={trip} meId={me?.id} value={people} onChange={setWho} />
           <CampoCosto trip={trip} label={tt('Costo')} cost={cost} currency={currency} onChange={(c, v) => (setCost(c), setCurrency(v))} error={errors.cost} autoFocus={focus === 'prezzo'} />
-          <IlCostoE value={scope} onChange={setScope} amount={amountNow} persone={people.length} currency={currency} />
           <Interruttore label={tt('Pagato')} hint={paid ? tt('Con un costo, il trasporto diventa una spesa.') : tt('Non pagato')} isSelected={paid} onChange={setPaid} />
           {paid && cost.trim() ? pag.vista(errors.paidBy) : null}
         </Gruppo>

@@ -6,7 +6,7 @@ import { Fragment, useState } from 'react'
 import { isIata, timezoneForAirport } from '../../lib/airports'
 import { layover, legDuration } from '../../lib/flights'
 import { passeggeriVolo } from '../../lib/cartaImbarco'
-import { compilati, durataTesto } from '../../lib/moduli'
+import { compilati, costoTotale, durataTesto } from '../../lib/moduli'
 import { legToForm, type FlightInput, type LegInput } from '../../lib/logistics'
 import { amountToText, parseAmount } from '../../lib/money'
 import { defaultDepartureTz } from '../../lib/origin'
@@ -17,7 +17,7 @@ import { showToast } from '../../state/toast'
 import { useTrips } from '../../state/trip'
 import type { Flight, Trip } from '../../types'
 import { Campo, Interruttore, Pulsante } from '../../faraway/base'
-import { AltriDettagli, Gruppo, IlCostoE, Micro, PerChi, Percorso } from '../../faraway/Moduli'
+import { AltriDettagli, Gruppo, Micro, PerChi, Percorso } from '../../faraway/Moduli'
 import { CampoCosto } from '../../faraway/CampoImporto'
 import { CampoAeroporto } from '../../faraway/CampoAeroporto'
 import { CampoFuso } from '../../faraway/CampoFuso'
@@ -58,9 +58,10 @@ export function VoloSheet({ trip, flight, open, onClose }: Props) {
   const [title, setTitle] = useState(flight?.title ?? '')
   const [airline, setAirline] = useState(flight?.airline ?? '')
   const [bookingRef, setBookingRef] = useState(flight?.bookingRef ?? '')
-  const [cost, setCost] = useState(amountToText(flight?.cost))
+  // il costo è sempre totale: una voce salvata «a persona» si apre già moltiplicata per le persone
+  const [cost, setCost] = useState(() => amountToText(costoTotale(flight?.cost, flight?.scope ?? 'per_person', flight?.forTravelers?.length ? flight.forTravelers.length : all.length)))
   const [currency, setCurrency] = useState(flight?.currency ?? trip.baseCurrency)
-  const [scope, setScope] = useState<'per_person' | 'total'>(flight?.scope ?? 'per_person')
+  const scope = 'total' as const
   const [paid, setPaid] = useState(flight?.paid ?? false)
   const [who, setWho] = useState<string[]>(flight?.forTravelers?.length ? flight.forTravelers : all)
   // chi viaggia: a parte dalla divisione del costo (si può pagare il volo di un'altra persona)
@@ -141,7 +142,6 @@ export function VoloSheet({ trip, flight, open, onClose }: Props) {
   }
 
   const nome = (id: string) => trip.travelers.find((p) => p.id === id)?.name.split(/\s+/)[0] ?? '—'
-  const amountNow = parseAmount(cost)
   /** Istanti di partenza e arrivo di una tratta, se date, ore e fusi bastano a calcolarli. */
   const istanti = (l: LegDraft) =>
     isCompleteZoned(l.departDate, l.departTime) && isCompleteZoned(l.arriveDate, l.arriveTime) && isValidTimezone(l.fromTz) && isValidTimezone(l.toTz)
@@ -288,7 +288,6 @@ export function VoloSheet({ trip, flight, open, onClose }: Props) {
         <Gruppo titolo={tt('Costo')}>
           <PerChi trip={trip} meId={me?.id} value={people} onChange={setWho} />
           <CampoCosto trip={trip} label={tt('Costo')} cost={cost} currency={currency} onChange={(c, v) => (setCost(c), setCurrency(v))} error={errors.cost} />
-          <IlCostoE value={scope} onChange={setScope} amount={amountNow} persone={people.length} currency={currency} />
           <Interruttore label={tt('Pagato')} hint={paid ? tt('Con un costo, il volo diventa una spesa.') : tt('Non pagato')} isSelected={paid} onChange={setPaid} />
           {paid && cost.trim() ? pag.vista(errors.paidBy) : null}
         </Gruppo>

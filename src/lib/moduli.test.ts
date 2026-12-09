@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { alterna, alternaPersona, compilati, spiegaCosto, durataTesto, modoPerChi, nottiTesto, selezionePerModo } from './moduli'
+import { alterna, alternaPersona, compilati, costoTotale, durataTesto, modoPerChi, nottiTesto, selezionePerModo } from './moduli'
 
 describe('durataTesto', () => {
   it('scrive minuti e ore', () => {
@@ -57,15 +57,13 @@ describe('Per chi', () => {
   })
 })
 
-describe('spiegaCosto', () => {
-  it('a persona dice il totale, in totale dice la quota', () => {
-    expect(spiegaCosto('per_person', 50, 2, 'EUR')).toMatch(/^Ogni persona paga 50,00\s€: in tutto fanno 100,00\s€ per 2 persone\.$/)
-    expect(spiegaCosto('total', 100, 2, 'EUR')).toMatch(/^In tutto 100,00\s€, diviso tra 2 persone: ognuno paga 50,00\s€\.$/)
-  })
-  it('senza importo dice cosa scrivere, con una persona tace', () => {
-    expect(spiegaCosto('per_person', null, 2, 'EUR')).toBe('Scrivi nel costo quanto paga una persona.')
-    expect(spiegaCosto('total', 0, 3, 'EUR')).toBe('Scrivi nel costo quanto costa per tutto il gruppo.')
-    expect(spiegaCosto('total', 80, 1, 'EUR')).toBe('')
+describe('costoTotale', () => {
+  it('a persona diventa totale, il totale resta com’è', () => {
+    expect(costoTotale(50, 'per_person', 2)).toBe(100)
+    expect(costoTotale(12.35, 'per_person', 3)).toBe(37.05)
+    expect(costoTotale(100, 'total', 2)).toBe(100)
+    expect(costoTotale(null, 'per_person', 2)).toBe(null)
+    expect(costoTotale(undefined, undefined, 2)).toBe(undefined)
   })
 })
 

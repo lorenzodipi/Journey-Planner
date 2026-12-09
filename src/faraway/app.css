@@ -506,6 +506,8 @@ sup{margin-left:0}
 .fa-icone-g{display:flex;flex-wrap:wrap;gap:8px}
 .fa-icona{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;cursor:pointer;outline:none;transition:box-shadow 100ms cubic-bezier(.23,1,.32,1)}
 .fa-icona svg{display:block}
+/* il disco riempie tutta la casella da 44px (le regole dei fogli portavano le icone a 20px): tra disco e anello di scelta restano 2px */
+.fa-icone-g .fa-icona svg.ic{width:44px;height:44px}
 .fa-icona[data-selected]{box-shadow:0 0 0 2px var(--canvas),0 0 0 4px var(--azzurro-ink)}
 .fa-icona[data-focus-visible]{outline:3px solid var(--focus);outline-offset:4px}
 @media (hover:hover) and (pointer:fine){.fa-icona:not([data-selected]):hover{box-shadow:0 0 0 2px var(--canvas),0 0 0 4px var(--hairline)}}

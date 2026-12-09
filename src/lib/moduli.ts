@@ -1,6 +1,5 @@
 // Logica dei fogli (docs/linee-guida/03-modali-e-moduli.md): durate del percorso, notti, «Per chi» a riquadri,
-// conseguenza di «Il costo è» e conteggio dei campi di «Altri dettagli».
-import { formatMoney } from './money'
+// costo sempre totale e conteggio dei campi di «Altri dettagli».
 import { t } from '../i18n'
 
 /** «45 min», «3 h», «3 h 29 min», «26 h 5 min». Vuoto se la durata non ha senso (zero, negativa, non un numero). */
@@ -49,19 +48,13 @@ export function alternaPersona(sel: readonly string[], id: string, all: readonly
   return all.filter((x) => x === id || sel.includes(x))
 }
 
-/** Sotto i riquadri di «Il costo è»: quanto fa l'altra lettura dello stesso numero. */
 /**
- * Frase sotto «Il costo è» che dice in chiaro cosa vuol dire il numero scritto: con «A persona» il totale, con
- * «Totale» la quota di ognuno. Senza importo dice cosa scrivere. Vuota con una persona sola.
+ * Il costo di trasporti, voli e prenotazioni si scrive sempre **totale** (poi si sceglie come dividerlo tra le persone).
+ * Le voci salvate prima «a persona» si aprono già con il totale (costo × persone), così al salvataggio diventano totali.
  */
-export function spiegaCosto(scope: 'per_person' | 'total', amount: number | null, persone: number, currency: string): string {
-  if (persone < 2) return ''
-  if (amount === null || !(amount > 0)) return scope === 'per_person' ? t('Scrivi nel costo quanto paga una persona.') : t('Scrivi nel costo quanto costa per tutto il gruppo.')
-  const totale = formatMoney(Math.round((scope === 'per_person' ? amount * persone : amount) * 100) / 100, currency)
-  const quota = formatMoney(Math.round((scope === 'per_person' ? amount : amount / persone) * 100) / 100, currency)
-  return scope === 'per_person'
-    ? t('Ogni persona paga {quota}: in tutto fanno {totale} per {n} persone.', { quota, totale, n: persone })
-    : t('In tutto {totale}, diviso tra {n} persone: ognuno paga {quota}.', { quota, totale, n: persone })
+export function costoTotale(cost: number | null | undefined, scope: 'per_person' | 'total' | undefined, persone: number): number | null | undefined {
+  if (cost == null || scope !== 'per_person') return cost
+  return Math.round(cost * Math.max(1, persone) * 100) / 100
 }
 
 /** Quanti campi di «Altri dettagli» sono compilati (testi non vuoti, numeri, liste non vuote, `true`). */

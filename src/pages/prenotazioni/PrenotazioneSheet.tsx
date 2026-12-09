@@ -9,7 +9,7 @@ import { amountToText, parseAmount } from '../../lib/money'
 import { oraPrenotazione, STATO_LABEL, tappeDi, tappeInAltroGiorno, tappePerScelta } from '../../lib/prenotazioni'
 import { safeUrl, type BookingInput } from '../../lib/planningData'
 import { useMe } from '../../state/me'
-import { compilati } from '../../lib/moduli'
+import { compilati, costoTotale } from '../../lib/moduli'
 import { showToast } from '../../state/toast'
 import { useTrips } from '../../state/trip'
 import { schema } from '../../lib/schema'
@@ -17,7 +17,7 @@ import type { Booking, BookingStatus, BookingType, TimeKind, Trip } from '../../
 import { formatShort } from '../../lib/dates'
 import { Campo, Chip, Interruttore, Pulsante } from '../../faraway/base'
 import { CampoCosto } from '../../faraway/CampoImporto'
-import { AltriDettagli, Contatore, Gruppo, IlCostoE, PerChi, Riquadri } from '../../faraway/Moduli'
+import { AltriDettagli, Contatore, Gruppo, PerChi, Riquadri } from '../../faraway/Moduli'
 import { totaleVoce, usePagamentoVoce } from '../spese/pagamentoVoce'
 import { Foglio, useConferma } from '../../faraway/Foglio'
 import { Sv } from '../../faraway/icons'
@@ -63,9 +63,10 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
   const [until, setUntil] = useState(b?.validTo ? dateInZone(b.validTo, tz) : '')
   const [code, setCode] = useState(b?.code ?? '')
   const [url, setUrl] = useState(b?.url ?? '')
-  const [cost, setCost] = useState(amountToText(b?.cost))
+  // il costo è sempre totale: una voce salvata «a persona» si apre già moltiplicata per le persone
+  const [cost, setCost] = useState(() => amountToText(costoTotale(b?.cost, b?.scope ?? 'total', b?.forTravelers?.length ? b.forTravelers.length : all.length)))
   const [currency, setCurrency] = useState(b?.currency ?? trip.localCurrency ?? trip.baseCurrency)
-  const [scope, setScope] = useState<'per_person' | 'total'>(b?.scope ?? 'total')
+  const scope = 'total' as const
   const [who, setWho] = useState<string[]>(b?.forTravelers?.length ? b.forTravelers : all)
   const [file, setFile] = useState<File | null>(null)
   const [removeFile, setRemoveFile] = useState(false)
@@ -138,7 +139,6 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
     onClose()
   }
 
-  const amountNow = parseAmount(cost)
   const altri = compilati([contact, policy])
   const [piuGiorni, setPiuGiorni] = useState(!!until)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -213,7 +213,6 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
         <Gruppo titolo={tt('Costo')}>
           <PerChi trip={trip} meId={me?.id} value={people} onChange={setWho} />
           <CampoCosto trip={trip} label={tt('Costo')} cost={cost} currency={currency} onChange={(c, v) => (setCost(c), setCurrency(v))} error={errors.cost} />
-          <IlCostoE value={scope} onChange={setScope} amount={amountNow} persone={people.length} currency={currency} />
           {cost.trim() ? (
             pag.vista(errors.paidBy)
           ) : (
