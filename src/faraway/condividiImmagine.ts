@@ -28,7 +28,8 @@ function copia(node: HTMLElement): HTMLElement {
       c.remove() // canvas non leggibile: meglio senza che vuoto
     }
   })
-  clone.querySelectorAll('button').forEach((b) => b.remove())
+  // via i pulsanti (condividi, chiudi…), non le spille toccabili: quelle sono contenuto
+  clone.querySelectorAll('button:not(.fa-spilla-b)').forEach((b) => b.remove())
   // nella copia l'elemento sta nel flusso, anche se sulla pagina è fisso in alto
   clone.style.position = 'static'
   clone.style.margin = '0'
@@ -58,19 +59,24 @@ export async function nodeToPng(nodi: HTMLElement | (HTMLElement | null)[]): Pro
     c.style.flex = 'none'
     box.appendChild(c)
   })
+  // nitida: il contenuto si ingrandisce dentro l'SVG (transform), così il browser lo disegna già grande; disegnare
+  // un SVG piccolo su un canvas grande (WebKit) lo sgrana. Al massimo 3x e sotto il limite dei canvas di iOS (~16 Mpx).
+  const scale = Math.max(1, Math.min(3, Math.floor(Math.sqrt(16_000_000 / (w * h)) * 10) / 10))
+  const W = Math.ceil(w * scale)
+  const H = Math.ceil(h * scale)
+  box.style.transform = `scale(${scale})`
+  box.style.transformOrigin = '0 0'
   const sprite = document.querySelector('svg defs')?.outerHTML ?? ''
   const xml = new XMLSerializer().serializeToString(box)
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><svg width="0" height="0">${sprite}</svg><foreignObject width="100%" height="100%">${xml}</foreignObject></svg>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><svg width="0" height="0">${sprite}</svg><foreignObject width="${W}" height="${H}">${xml}</foreignObject></svg>`
   const img = new Image()
   img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
   await img.decode()
-  const scale = 2
   const canvas = document.createElement('canvas')
-  canvas.width = w * scale
-  canvas.height = h * scale
+  canvas.width = W
+  canvas.height = H
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
-  ctx.scale(scale, scale)
   ctx.drawImage(img, 0, 0)
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'))
 }

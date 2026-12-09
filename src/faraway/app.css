@@ -641,6 +641,8 @@ dialog.fa-mod[open] .box{animation:fa-mod-in 200ms cubic-bezier(.23,1,.32,1)}
 /* modale con la X (popup delle spille): la X in alto a destra, il titolo non ci passa sotto */
 dialog.fa-mod .box.conx{position:relative;padding-top:24px}
 dialog.fa-mod .box.conx>.x{position:absolute;top:8px;right:8px}
+/* la X da sola, senza cerchio né bordo (resta l'area di tocco da 44px) */
+[data-theme] dialog.fa-mod .box.conx>.fa-ib.x,[data-theme] dialog.fa-mod .box.conx>.fa-ib.x[data-hovered],[data-theme] dialog.fa-mod .box.conx>.fa-ib.x[data-pressed]{background:none;border-color:transparent;box-shadow:none}
 dialog.fa-mod .box.conx>.tt{padding-inline:40px}
 dialog.fa-mod .dk{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;margin-bottom:16px}
 dialog.fa-mod .dk.ok{background:var(--acqua-soft);color:var(--acqua-ink)}
@@ -950,7 +952,9 @@ dialog.fa-mod:focus{outline:none}
 .dp-chips li{display:inline-flex;align-items:center;min-height:32px;box-sizing:border-box;max-width:100%;padding:6px 12px;border-radius:9999px;background:var(--surface-card);color:var(--ink);font:400 13px/18px var(--font-sans);overflow-wrap:anywhere}
 .dp-lnk{display:inline-flex;align-items:center;justify-self:start;min-height:44px;margin-block:-8px;color:var(--on-tinta-accent);font:600 14px/20px var(--font-sans);text-decoration:underline;text-underline-offset:3px}
 .dp-voli{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.dp-voli li{display:flex;align-items:center;gap:8px;min-width:0;font:600 14px/20px var(--font-sans)}
+.dp-voli li{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;min-width:0;font:600 14px/20px var(--font-sans)}
+.dp-voli li>div{display:flex;align-items:center;gap:8px;min-width:0}
+.dp-voli li>div:last-child{text-align:right}
 .dp-voli li span{min-width:0;overflow-wrap:anywhere}
 .dp-voli li i{flex:1 1 12px;min-width:12px;border-top:2px dotted var(--on-tinta-muted);opacity:.6}
 .dp-voli .ic{flex:none}
@@ -1120,3 +1124,5 @@ dialog.fa-mod:focus{outline:none}
 .fa-spilla-pop .st.argento{background:#e3e7ec;color:#353b44}
 .fa-spilla-pop .st.oro{background:#fbe9a6;color:#5a3a00}
 .fa-spilla-pop .r{font:400 13px/18px var(--font-sans);color:var(--ink-muted)}
+.fa-spilla-pop .avanti{display:grid;gap:8px;width:100%;max-width:240px;justify-items:center;margin-top:4px}
+.fa-spilla-pop .avanti .fa-pbar{width:100%}

@@ -19,6 +19,8 @@ export function ImmagineSpilla({ s, size = 60 }: { s: Spilla; size?: number }) {
   )
 }
 
+const PROSSIMO = ['bronzo', 'argento', 'oro'] as const
+
 function stato(s: Spilla): string {
   if (s.livello === 0) return tt('Da prendere')
   if (!s.livelli) return tt('Presa')
@@ -121,7 +123,13 @@ export function PopupSpilla({ s, onClose }: { s: Spilla | null; onClose: () => v
           <p>{descrizioneSpilla(s.id)}</p>
           <span className={`st${s.metallo ? ` ${s.metallo}` : ''}`}>{stato(s)}</span>
           {s.livelli ? <span className="r">{s.regola}</span> : null}
-          {s.livelli && s.mancano ? <span className="r">{s.mancano}</span> : null}
+          {/* verso il livello dopo: barra e «2 su 10 per il livello argento» */}
+          {s.livelli && s.have !== undefined && s.need !== undefined ? (
+            <div className="avanti">
+              <Barra value={s.have} max={s.need} label={tt('{titolo}: {have} su {need}', { titolo: s.titolo, have: s.have, need: s.need })} />
+              <span className="r">{tt('{have} su {need} per il livello {metallo}', { have: s.have, need: s.need, metallo: nomeMetallo(PROSSIMO[Math.min(s.livello, 2) as 0 | 1 | 2]).toLocaleLowerCase() })}</span>
+            </div>
+          ) : null}
         </div>
       ) : null}
     </Modale>

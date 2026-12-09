@@ -140,11 +140,16 @@ export function CardVolo({ dati, destinazione }: { dati: NonNullable<Dati['largh
       <ul className="dp-voli">
         {mostrati.map((v, i) => (
           <li key={i}>
-            <span>{v.da}</span>
-            <i aria-hidden="true" />
+            {/* due metà uguali: l'aereo sta sempre al centro, uguale in ogni riga */}
+            <div>
+              <span>{v.da}</span>
+              <i aria-hidden="true" />
+            </div>
             <Ic name="i-tra-plane" size={20} className={i % 2 === 1 ? 'ritorno' : undefined} />
-            <i aria-hidden="true" />
-            <span>{v.a}</span>
+            <div>
+              <i aria-hidden="true" />
+              <span>{v.a}</span>
+            </div>
           </li>
         ))}
       </ul>
