@@ -1,8 +1,9 @@
-import type { Category, ChecklistItem, Expense, ExpenseShare, Trip } from '../types'
+import type { Category, ChecklistItem, DatiRimborso, Expense, ExpenseShare, Trip } from '../types'
 import { piuRecentiPrima } from './ordineSpese'
 import { doneCount } from './checklist'
 import { checklistColumns, type ChecklistInput } from './planningData'
 import { expenseColumns, type ExpenseInput } from './moneyData'
+import { colonneRimborso, conRimborso } from './rimborsoSpesa'
 import type { Entry, Local, Op } from './outbox'
 import { t as tt } from '../i18n'
 
@@ -24,6 +25,10 @@ function apply(trips: Trip[], l: Local): Trip[] {
         expenses: upsertById(t.expenses, l.expense).sort(piuRecentiPrima),
         expenseCategories: l.category ? upsertById(t.expenseCategories, l.category) : t.expenseCategories,
       }))
+    case 'expense.refund': {
+      const here = new Set(l.ids)
+      return patchTrip(trips, null, (t) => ({ ...t, expenses: t.expenses.map((e) => (here.has(e.id) ? conRimborso(e, l.refund) : e)) }))
+    }
     case 'expense.deleted':
       return l.deleted ? patchTrip(trips, null, (t) => ({ ...t, expenses: t.expenses.filter((e) => e.id !== l.id) })) : trips
     case 'checklist.save':
@@ -144,8 +149,18 @@ export function expenseEntry(
       // più paganti: una riga per pagante; con uno solo si cancellano le righe rimaste (solo se ce n'erano)
       ...(payers.length > 1 || existing?.payers?.length ? [{ k: 'expensePayers', tripId: trip.id, expenseId: id, payers: payers.length > 1 ? payers.map((x) => ({ travelerId: x.travelerId, amount: x.amount })) : [] } as Op] : []),
     ],
-    local: { t: 'expense.save', tripId: trip.id, expense, ...(isNew && category ? { category } : category?.archived ? { category: { ...category, archived: false } } : {}) },
+    // un rimborso già impostato resta: la spesa cambiata vale di nuovo al netto (le colonne del rimborso non si toccano)
+    local: { t: 'expense.save', tripId: trip.id, expense: existing?.refund ? conRimborso(expense, existing.refund) : expense, ...(isNew && category ? { category } : category?.archived ? { category: { ...category, archived: false } } : {}) },
     label: tt('Spesa «{label}»', { label: expense.label }),
+  }
+}
+
+/** Rimborso (o niente rimborso, con `null`) su una o più spese: una sola scrittura per tutte. */
+export function rimborsoEntry(ids: string[], refund: DatiRimborso | null): { ops: Op[]; local: Local; label: string } {
+  return {
+    ops: [ids.length === 1 ? { k: 'update', table: 'expenses', id: ids[0], patch: colonneRimborso(refund) } : { k: 'updateMany', table: 'expenses', ids, patch: colonneRimborso(refund) }],
+    local: { t: 'expense.refund', ids, refund },
+    label: ids.length === 1 ? tt('Rimborso della spesa') : tt('Rimborso di {v0} spese', { v0: ids.length }),
   }
 }
 

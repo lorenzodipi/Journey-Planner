@@ -28,6 +28,7 @@ import { dateInZone } from '../../lib/flights'
 import { fxOf } from '../../lib/budget'
 import { iconaSpesa } from '../../lib/ricevuta'
 import { speseDellaTappa, totaleSpese } from '../../lib/speseTappa'
+import { lordo } from '../../lib/rimborsoSpesa'
 import { Ic } from '../../ui/Sprite'
 import type { Expense } from '../../types'
 
@@ -55,7 +56,8 @@ export function TappaSheet({ trip, day, item, open, onClose, dayNumber }: Props)
   const place0 = item?.placeId ? trip.places.find((p) => p.id === item.placeId) : undefined
   // con una spesa collegata «Costo» la modifica; con più spese (collegate dal foglio spesa) si vede l'elenco, che si modifica in Spese
   const spese = item ? speseDellaTappa(trip, item.id) : []
-  const linked = spese.length === 1 ? spese[0] : undefined
+  // con un rimborso (0063) il costo si modifica sullo scontrino: il rimborso resta e si ricalcola
+  const linked = spese.length === 1 ? lordo(spese[0]) : undefined
   const piuSpese = spese.length > 1
   const me = useMe(trip)
 

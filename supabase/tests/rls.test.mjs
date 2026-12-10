@@ -1181,6 +1181,24 @@ await asUser(null, 'postgres')
   await asUser(A)
 }
 
+// rimborso su una spesa (0063): percentuale fino a 100 o importo fisso, mai negativo
+{
+  await asUser(null, 'postgres')
+  await runMigration('0063_rimborso_spese.sql')
+  await runMigration('0063_rimborso_spese.sql') // si può rilanciare
+  const tr = (await db.query(`select id from trips limit 1`)).rows[0].id
+  const sp = (await db.query(`insert into expenses (trip_id,label,amount,currency) values ($1,'Negozio',11800,'JPY') returning id`, [tr])).rows[0].id
+  await db.query(`update expenses set refund_mode='percent', refund_value=10, refund_note='Tax free' where id=$1`, [sp])
+  check('0063 il rimborso in percentuale si salva', Number((await db.query(`select refund_value from expenses where id=$1`, [sp])).rows[0].refund_value) === 10)
+  await throws('0063 una percentuale sopra 100 non passa', () => db.query(`update expenses set refund_value=120 where id=$1`, [sp]))
+  await throws('0063 un rimborso negativo non passa', () => db.query(`update expenses set refund_mode='fixed', refund_value=-5 where id=$1`, [sp]))
+  await throws('0063 un modo sconosciuto non passa', () => db.query(`update expenses set refund_mode='boh' where id=$1`, [sp]))
+  await db.query(`update expenses set refund_mode=null, refund_value=null, refund_note=null where id=$1`, [sp])
+  check('0063 il rimborso si toglie', (await db.query(`select refund_mode from expenses where id=$1`, [sp])).rows[0].refund_mode === null)
+  await db.query(`delete from expenses where id=$1`, [sp])
+  await asUser(A)
+}
+
 // service_role (script di import): solo le tabelle concesse, nessuna cancellazione
 await asUser(null, 'service_role')
 const svcTrip = (await db.query(`select id from trips limit 1`)).rows

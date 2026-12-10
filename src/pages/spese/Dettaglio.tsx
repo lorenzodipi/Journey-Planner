@@ -1,9 +1,10 @@
 // Dettaglio spese (mock Fa-27, #34): Di tutti | Mie, pillole per categoria, gruppi per giorno d'acquisto con il totale,
-// righe che si aprono in linea (pagata da, divisione, categoria, Modifica / Elimina). Le spese che non mi
-// riguardano non compaiono in nessuna lista (ma contano nei totali della pagina Spese).
+// righe che si aprono in linea (pagata da, divisione, rimborso, categoria, Rimborso / Elimina / Modifica). Le spese che non mi
+// riguardano non compaiono in nessuna lista (ma contano nei totali della pagina Spese). L'icona del rimborso nella barra
+// apre la selezione: si scelgono più spese (anche con ricerca e filtri) e «+ Rimborso» dà a tutte lo stesso rimborso (0063).
 import { corrispondeSpesa, importiDellaSpesa } from '../../lib/cercaImporto'
 import { piuRecenteIstante, poiInseritaPrima } from '../../lib/ordineSpese'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'wouter'
 import { formatMoney, round2 } from '../../lib/money'
 import { expenseBalance, payersOf, puoModificareSpesa, SPLIT_LABEL } from '../../lib/ripartizione'
@@ -17,6 +18,7 @@ import { showToast } from '../../state/toast'
 import { useTrip, useTrips } from '../../state/trip'
 import { Ic } from '../../ui/Sprite'
 import { Campo, Chip, PulsanteIcona, Segmenti } from '../../faraway/base'
+import { RimborsoSheet } from './RimborsoSheet'
 import { cx } from '../../faraway/cx'
 import { Foglio, useConferma } from '../../faraway/Foglio'
 import { CalendarioIntervallo, type Intervallo } from '../../faraway/CalendarioIntervallo'
@@ -48,6 +50,10 @@ export function Dettaglio() {
   const [text, setText] = useState('')
   const [sheet, setSheet] = useState<{ expense?: SpesaVista } | null>(null)
   const open = useUnaAperta()
+  /** Selezione per il rimborso su più spese (`null`: fuori dalla selezione). */
+  const [sel, setSel] = useState<Set<string> | null>(null)
+  /** Foglio «Rimborso» aperto su queste spese. */
+  const [rimborso, setRimborso] = useState<string[] | null>(null)
   const r = riassunto(trip, me?.id)
   const today = tripToday(trip)
   const cur = trip.baseCurrency
@@ -81,6 +87,32 @@ export function Dettaglio() {
     return [...m.entries()].sort((a, b) => b[0].localeCompare(a[0]))
   }, [shown, trip.timezone])
 
+  // nella selezione si scelgono solo le spese che si possono modificare (le stesse di «Modifica»)
+  const sceglibile = (e: SpesaVista) => !e.derived && puoModificareSpesa(e, me?.userId, me?.id)
+  const sceglibili = shown.filter(sceglibile)
+  const scelte = sel ? r.spese.filter((e) => sel.has(e.id)) : []
+  const tutteScelte = sceglibili.length > 0 && sceglibili.every((e) => sel?.has(e.id))
+  const esciSelezione = () => setSel(null)
+  const toggleSel = (id: string) =>
+    setSel((prima) => {
+      const dopo = new Set(prima)
+      if (dopo.has(id)) dopo.delete(id)
+      else dopo.add(id)
+      return dopo
+    })
+  // il tasto «indietro» esce dalla selezione (come in Luoghi)
+  useEffect(() => {
+    if (!sel) return
+    const root = document.documentElement
+    root.setAttribute('data-card-open', '')
+    const close = () => setSel(null)
+    window.addEventListener('fa:close-card', close)
+    return () => {
+      root.removeAttribute('data-card-open')
+      window.removeEventListener('fa:close-card', close)
+    }
+  }, [sel])
+
   async function elimina(e: SpesaVista) {
     const tappa = e.source?.kind === 'day_item'
     // i pagamenti registrati su questa spesa smettono di contare (rimborsiValidi): meglio dirlo prima
@@ -100,13 +132,28 @@ export function Dettaglio() {
   return (
     <Schermata
       bar={
-        <BarraIndietro
-          title={tt('Dettaglio spese')}
-          back="/spese"
-          right={<PulsanteIcona icon={searchOpen ? 'close' : 'search'} label={searchOpen ? tt('Chiudi la ricerca') : tt('Cerca una spesa')} expanded={searchOpen} onPress={() => (setSearchOpen(!searchOpen), setText(''))} />}
-        />
+        sel ? (
+          <BarraIndietro
+            senzaIndietro
+            title={sel.size === 0 ? tt('Tocca le spese') : sel.size === 1 ? tt('1 selezionata') : tt('{v0} selezionate', { v0: sel.size })}
+            back="/spese"
+            right={<PulsanteIcona icon="close" label={tt('Chiudi la selezione')} onPress={esciSelezione} />}
+          />
+        ) : (
+          <BarraIndietro
+            title={tt('Dettaglio spese')}
+            back="/spese"
+            right={
+              <>
+                {r.spese.some(sceglibile) ? <PulsanteIcona icon="rimborso" label={tt('Rimborso su più spese')} onPress={() => (open.setOpen(null), setSel(new Set()))} /> : null}
+                <PulsanteIcona icon={searchOpen ? 'close' : 'search'} label={searchOpen ? tt('Chiudi la ricerca') : tt('Cerca una spesa')} expanded={searchOpen} onPress={() => (setSearchOpen(!searchOpen), setText(''))} />
+              </>
+            }
+          />
+        )
       }
-      fab={{ label: tt('Spesa'), aria: tt('Aggiungi una spesa'), onPress: () => setSheet({}) }}
+      tabs={!sel}
+      fab={sel ? (scelte.length > 0 ? { label: tt('Rimborso'), aria: tt('Aggiungi un rimborso alle spese scelte'), onPress: () => setRimborso(scelte.map((e) => e.id)) } : null) : { label: tt('Spesa'), aria: tt('Aggiungi una spesa'), onPress: () => setSheet({}) }}
       // nella testa: ricerca, «Di tutti | Mie» e filtri, così si nascondono e tornano con la barra
       fissa={
         <>
@@ -147,6 +194,7 @@ export function Dettaglio() {
         <>
           {sheet ? <SpesaSheet key={sheet.expense?.id ?? 'new'} trip={trip} expense={sheet.expense} open onClose={() => setSheet(null)} /> : null}
           {confirmNode}
+          {rimborso ? <RimborsoSheet trip={trip} spese={r.spese.filter((e) => rimborso.includes(e.id))} onClose={() => setRimborso(null)} onSalvato={esciSelezione} /> : null}
           {calendario ? (
             <Foglio
               open
@@ -182,6 +230,21 @@ export function Dettaglio() {
           <VuotoFiltro title={tt('Nessuna spesa trovata')} text={date ? tt('Prova con altre date, un\'altra categoria o un altro nome.') : tt('Prova con un\'altra categoria o un altro nome.')} action={tt('Mostra tutte le spese')} onAction={() => (setCat(null), setText(''), setDate(null))} />
         )
       ) : null}
+      {sel && sceglibili.length > 0 ? (
+        <button
+          type="button"
+          className="fa-card fa-selall"
+          role="checkbox"
+          aria-checked={tutteScelte ? true : sceglibili.some((e) => sel.has(e.id)) ? 'mixed' : false}
+          onClick={() => setSel(tutteScelte ? new Set() : new Set([...sel, ...sceglibili.map((e) => e.id)]))}
+        >
+          <span className={cx('fa-cbx', sceglibili.some((e) => sel.has(e.id)) && 'on')} aria-hidden="true">
+            {tutteScelte ? <Sv name="check" size={16} /> : sceglibili.some((e) => sel.has(e.id)) ? <Sv name="minus" size={16} /> : null}
+          </span>
+          <span className="t">{tutteScelte ? tt('Deseleziona tutte') : tt('Seleziona tutte')}</span>
+          <span className="fa-c">{tt('{length} su {length2}', { length: sceglibili.filter((e) => sel.has(e.id)).length, length2: sceglibili.length })}</span>
+        </button>
+      ) : null}
       <Affianca>
       {giorni.map(([ymd, list]) => (
         <section key={ymd} aria-label={giornoSpese(ymd, today)} style={{ display: 'grid', gap: 8 }}>
@@ -191,7 +254,10 @@ export function Dettaglio() {
           </div>
           <div className="fa-list">
             {list.map((e) => {
-              const isOpen = open.isOpen(e.id)
+              const isOpen = !sel && open.isOpen(e.id)
+              const puoi = sceglibile(e)
+              const scelta = !!sel?.has(e.id)
+              const rb = e.refund
               const amount = expenseBase(e, r.fx)
               const who = beneficiari(e, trip.travelers)
               const src = sorgente(e, trip)
@@ -208,8 +274,19 @@ export function Dettaglio() {
               const importo = amount === null ? formatMoney(e.amount, e.currency) : formatMoney(amount, cur)
               return (
                 <div key={e.id} className={cx('fa-xr', isOpen && 'open')}>
-                  <button type="button" className="fa-row" aria-expanded={isOpen} onClick={() => open.toggle(e.id)}>
-                    <Ic name={iconaSpesa(e)} size={44} />
+                  <button
+                    type="button"
+                    className="fa-row"
+                    {...(sel ? { role: 'checkbox', 'aria-checked': scelta, 'aria-disabled': !puoi || undefined } : { 'aria-expanded': isOpen })}
+                    onClick={() => (sel ? puoi && toggleSel(e.id) : open.toggle(e.id))}
+                  >
+                    {sel ? (
+                      <span className="fa-cksel" aria-hidden="true">
+                        {puoi ? <span className={cx('fa-cbx', scelta && 'on')}>{scelta ? <Sv name="check" size={16} /> : null}</span> : <Ic name={iconaSpesa(e)} size={44} />}
+                      </span>
+                    ) : (
+                      <Ic name={iconaSpesa(e)} size={44} />
+                    )}
                     <span style={{ minWidth: 0 }}>
                       <span className="t" style={{ display: 'block' }}>
                         {e.label}
@@ -231,7 +308,7 @@ export function Dettaglio() {
                       ) : (
                         <span className="amt">{importo}</span>
                       )}
-                      <Sv name="chev" size={20} className="chev" />
+                      {sel ? null : <Sv name="chev" size={20} className="chev" />}
                     </span>
                   </button>
                   {isOpen ? (
@@ -310,6 +387,15 @@ export function Dettaglio() {
                           </div>
                         </div>
                       ) : null}
+                      {rb ? (
+                        <div className="kv">
+                          <Sv name="rimborso" size={20} />
+                          <div>
+                            <div className="t">{tt('Rimborso −{v0}', { v0: formatMoney(rb.importo, e.currency) })}</div>
+                            <div className="s">{[rb.note, rb.mode === 'percent' ? `${String(rb.value).replace('.', ',')}%` : null, tt('scontrino {v0}', { v0: formatMoney(rb.lordo.amount, e.currency) })].filter(Boolean).join(' · ')}</div>
+                          </div>
+                        </div>
+                      ) : null}
                       <div className="kv">
                         <Sv name="info" size={20} />
                         <div>
@@ -335,16 +421,20 @@ export function Dettaglio() {
                         ) : !mio ? (
                           <span className="fa-help" style={{ flex: 1 }}>{tt('Solo chi l\'ha creata o pagata può modificarla.')}</span>
                         ) : (
-                          <>
-                            <button type="button" className="fa-btn sm out" onClick={() => setSheet({ expense: e })}>
-                              <Sv name="pencil" size={18} />
-                              {tt('Modifica')}
+                          <div className="tre">
+                            <button type="button" className="fa-btn sm out" onClick={() => setRimborso([e.id])}>
+                              <Sv name="rimborso" size={18} />
+                              {tt('Rimborso')}
                             </button>
                             <button type="button" className="fa-btn sm del" style={{ color: 'var(--danger)' }} onClick={() => void elimina(e)}>
                               <Sv name="trash" size={18} />
                               {tt('Elimina')}
                             </button>
-                          </>
+                            <button type="button" className="fa-btn sm out lungo" onClick={() => setSheet({ expense: e })}>
+                              <Sv name="pencil" size={18} />
+                              {tt('Modifica')}
+                            </button>
+                          </div>
                         )}
                       </div>
                     </div>

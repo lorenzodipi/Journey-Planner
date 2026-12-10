@@ -11,7 +11,7 @@ import { cancellaDatiLocali } from '../lib/datiLocali'
 import { flushQueue, loadQueue, saveQueue, type Entry, type Local, type Op } from '../lib/outbox'
 import { execOp } from '../lib/outboxExec'
 import { countChange, kindOfCategory } from '../lib/checklist'
-import { applyQueue, checklistEntry, deletedPatch, expenseEntry } from '../lib/outboxLocal'
+import { applyQueue, checklistEntry, deletedPatch, expenseEntry, rimborsoEntry } from '../lib/outboxLocal'
 import { showToast } from './toast'
 import { planMove } from '../lib/dragOrder'
 import { canSwap, changedPositions, orderItems, positionForNew, renumber } from '../lib/itemOrder'
@@ -29,7 +29,7 @@ import type { BookingInput, ChecklistInput } from '../lib/planningData'
 import type { BudgetInput, ExpenseInput } from '../lib/moneyData'
 import type { FlightInput, StayInput, TransportInput } from '../lib/logistics'
 import type { InvitedInput, ItemInput, PlaceInput, TravelerInput, TripInput, TripPeople } from '../lib/tripApi'
-import type { Booking, BudgetItem, DocKind, Visibilita, ChecklistItem, DayItem, Expense, ExpensePayer, ExpenseShare, Flight, ItemStatus, MezzoTratto, PlacePref, PlaceStatus, ReceivedInvite, SplitMode, Trip, Stay, TicketCode, TicketKind } from '../types'
+import type { Booking, BudgetItem, DocKind, Visibilita, ChecklistItem, DatiRimborso, DayItem, Expense, ExpensePayer, ExpenseShare, Flight, ItemStatus, MezzoTratto, PlacePref, PlaceStatus, ReceivedInvite, SplitMode, Trip, Stay, TicketCode, TicketKind } from '../types'
 import { schema } from '../lib/schema'
 import { t as tt } from '../i18n'
 
@@ -201,6 +201,8 @@ interface TripsValue {
   setBudgetItemDeleted: (id: string, deleted: boolean) => Result
   createExpense: (tripId: string, input: ExpenseInput) => Result
   updateExpense: (tripId: string, expense: Expense, input: ExpenseInput) => Result
+  /** Rimborso su una o più spese (0063); `null` lo toglie. Si salva in sottofondo, come le spese. */
+  setExpenseRefund: (ids: string[], refund: DatiRimborso | null) => Result
   setExpenseDeleted: (id: string, deleted: boolean) => Result
   setFxRate: (tripId: string, rate: number | null) => Result
   /** Cambio della valuta locale e delle valute extra del viaggio, insieme. */
@@ -886,6 +888,11 @@ export function TripProvider({ children }: { children: ReactNode }) {
       const trip = trips.find((x) => x.id === tripId)
       if (!trip) return Promise.resolve(tt('Viaggio non trovato.'))
       const e = expenseEntry(trip, input, expense)
+      return queued(e.label, e.ops, e.local)
+    },
+    setExpenseRefund: (ids, refund) => {
+      if (ids.length === 0) return Promise.resolve(null)
+      const e = rimborsoEntry(ids, refund)
       return queued(e.label, e.ops, e.local)
     },
     setExpenseDeleted: (id, deleted) =>

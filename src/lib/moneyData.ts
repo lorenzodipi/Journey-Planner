@@ -1,6 +1,7 @@
 import type { BudgetItem, Day, Expense, ExpenseFile, Rimborso, RimborsoConfermato, ExpensePayer, ExpenseShare, Scope, ExpenseSourceKind, SplitMode } from '../types'
 import { piuRecentiPrima } from './ordineSpese'
 import { zonedToInstant } from './zoned'
+import { conRimborso, rimborsoDaRiga } from './rimborsoSpesa'
 import { LINGUA } from '../i18n'
 
 // Budget e spese: righe del database <-> tipi dell'app, e colonne da salvare dai moduli.
@@ -51,6 +52,10 @@ export interface ExpenseRow {
   fx_at?: string | null
   fx_manual?: boolean | null
   fx_set_by?: string | null
+  /** 0063 */
+  refund_mode?: string | null
+  refund_value?: number | string | null
+  refund_note?: string | null
 }
 
 export interface ExpenseShareRow {
@@ -173,7 +178,8 @@ export function mapExpenses(
 ): Expense[] {
   return rows
     .filter((r) => r.trip_id === tripId)
-    .map((r) => ({
+    .map((r) => {
+      const e: Expense = {
       id: r.id,
       label: r.label,
       ...categoryOf(r, labels),
@@ -211,7 +217,11 @@ export function mapExpenses(
           }
         : {}),
       ...(r.source_kind && r.source_id ? { source: { kind: r.source_kind, id: r.source_id } } : {}),
-    }))
+      }
+      // con un rimborso (0063) la spesa vale al netto nei conti; lo scontrino resta in `refund.lordo`
+      const rimborso = rimborsoDaRiga(r)
+      return rimborso ? conRimborso(e, rimborso) : e
+    })
     .sort(piuRecentiPrima) // le più recenti in alto
 }
 

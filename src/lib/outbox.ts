@@ -1,4 +1,4 @@
-import type { Category, ChecklistItem, ChecklistKind, Expense, PlaceStatus, ItemStatus } from '../types'
+import type { Category, ChecklistItem, ChecklistKind, DatiRimborso, Expense, PlaceStatus, ItemStatus } from '../types'
 
 // Coda delle modifiche fatte senza rete (o con rete instabile).
 // Ogni voce contiene le scritture da inviare (`ops`) e come si vede la modifica nell'app
@@ -26,6 +26,8 @@ export type Local =
   /** `category`: la categoria creata insieme alla spesa (se il nome non esisteva ancora) */
   | { t: 'expense.save'; tripId: string; expense: Expense; category?: Category }
   | { t: 'expense.deleted'; id: string; deleted: boolean }
+  /** rimborso su una o più spese (0063); `null` lo toglie */
+  | { t: 'expense.refund'; ids: string[]; refund: DatiRimborso | null }
   | { t: 'checklist.save'; tripId: string; item: ChecklistItem }
   | { t: 'checklist.done'; id: string; done: boolean }
   | { t: 'checklist.count'; id: string; count: number; done: boolean }

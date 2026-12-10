@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { demoTrip } from '../demo/demoTrip'
 import { flushQueue, isTransient, type Entry, type Op } from './outbox'
-import { applyQueue, checklistEntry, expenseEntry } from './outboxLocal'
+import { applyQueue, checklistEntry, expenseEntry, rimborsoEntry } from './outboxLocal'
 import type { ExpenseInput } from './moneyData'
 import type { Trip } from '../types'
 
@@ -96,6 +96,26 @@ describe('coda offline: vista locale', () => {
     const once = applyQueue([trip], q)
     const twice = applyQueue(once, q)
     expect(twice[0].expenses).toHaveLength(1)
+  })
+
+  it('rimborso in coda: la spesa vale al netto, una modifica lo tiene, si toglie', () => {
+    const created = expenseEntry(trip, input)
+    const base = applyQueue([trip], [entry('1', created.ops, created.local)])
+    const id = base[0].expenses[0].id
+    const r = rimborsoEntry([id], { mode: 'percent', value: 10, note: 'Tax free' })
+    expect(r.ops[0]).toMatchObject({ k: 'update', table: 'expenses', id, patch: { refund_mode: 'percent', refund_value: 10, refund_note: 'Tax free' } })
+    const conR = applyQueue(base, [entry('2', r.ops, r.local)])
+    expect(conR[0].expenses[0].amount).toBe(1080)
+    // si rilegge due volte senza togliere il rimborso due volte
+    expect(applyQueue(conR, [entry('2', r.ops, r.local)])[0].expenses[0].amount).toBe(1080)
+    const edit = expenseEntry(conR[0], { ...input, amount: 2000 }, conR[0].expenses[0])
+    expect(edit.ops[0]).toMatchObject({ k: 'update', patch: { amount: 2000 } })
+    expect((edit.ops[0] as { patch: Record<string, unknown> }).patch).not.toHaveProperty('refund_mode')
+    const edited = applyQueue(conR, [entry('3', edit.ops, edit.local)])
+    expect(edited[0].expenses[0].amount).toBe(1800)
+    const via = rimborsoEntry([id, 'altra'], null)
+    expect(via.ops[0]).toMatchObject({ k: 'updateMany', ids: [id, 'altra'], patch: { refund_mode: null, refund_value: null, refund_note: null } })
+    expect(applyQueue(edited, [entry('4', via.ops, via.local)])[0].expenses[0].amount).toBe(2000)
   })
 
   it('modifica ed eliminazione in coda', () => {

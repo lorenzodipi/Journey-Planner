@@ -116,6 +116,13 @@ dialog.fa-dlg[open]>.fa-sheet{animation:fa-up 220ms cubic-bezier(.32,.72,0,1)}
 /* Luoghi (#33): selezione multipla, mappa a tutto schermo, pin e gruppi, orari */
 .fa-cbx{width:24px;height:24px;border-radius:6px;border:1.5px solid var(--border-strong);background:var(--surface-card);display:grid;place-items:center;flex:none;box-sizing:border-box;color:var(--on-azzurro-solid)}
 .fa-cbx.on{background:var(--azzurro-solid);border-color:var(--azzurro-solid)}
+/* Dettaglio spese: casella della selezione al posto dell'icona (stesso posto da 44px), spese che non si possono scegliere più tenui;
+   nella spesa aperta Rimborso ed Elimina sulla prima riga, Modifica sotto a tutta larghezza (0063) */
+.fa-cksel{width:44px;height:44px;display:grid;place-items:center;flex:none}
+.fa-row[aria-disabled="true"]{opacity:.55;cursor:default}
+.fa-xd .acts .tre{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7.5em),1fr));gap:8px;font-size:14px}
+.fa-xd .acts .tre .fa-btn{white-space:normal;text-align:center;padding:4px 8px}
+.fa-xd .acts .tre .lungo{grid-column:1/-1}
 .fa-cbx svg,.fa-cbx .ic{width:16px;height:16px}
 .k-Luoghi .tg .fa-cbx{margin:0 8px}
 .k-Luoghi .pl.fa-sel{border-color:var(--azzurro-ink);box-shadow:0 0 0 1px var(--azzurro-ink)}

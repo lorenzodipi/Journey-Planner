@@ -27,6 +27,7 @@ import { Riquadri } from '../../faraway/Moduli'
 import { Sv } from '../../faraway/icons'
 import { Importo, scriviImporto } from '../../faraway/CampoImporto'
 import { inQuanti } from './testi'
+import { lordo } from '../../lib/rimborsoSpesa'
 import { CambioRiga, defaultVals, DivisioneEditor, PagantiEditor, payersFromRows, RicevuteEditor, sharesFrom, type PayRow } from './SpesaAvanzata'
 import { nomeCategoria, t as tt } from '../../i18n'
 
@@ -50,7 +51,9 @@ interface Props {
   category?: string
 }
 
-export function SpesaSheet({ trip, expense, open, onClose, category: cat0 }: Props) {
+export function SpesaSheet({ trip, expense: netta, open, onClose, category: cat0 }: Props) {
+  // con un rimborso (0063) si modifica lo scontrino: il rimborso resta e si ricalcola sul nuovo importo
+  const expense = netta ? lordo(netta) : undefined
   const t = useTrips()
   const me = useMe(trip)
   const base = trip.baseCurrency

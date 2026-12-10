@@ -374,6 +374,28 @@ export interface Expense {
   files?: ExpenseFile[]
   /** Spesa nata da un'altra voce (tappa con costo, alloggio, volo, trasporto, prenotazione pagati). */
   source?: { kind: ExpenseSourceKind; id: string }
+  /**
+   * Rimborso sulla spesa (0063, es. il tax free). Con il rimborso `amount`, `payers` e le quote fisse sono già al netto:
+   * lo scontrino e la divisione di partenza stanno in `refund.lordo` (vedi `lib/rimborsoSpesa`).
+   */
+  refund?: RimborsoSpesa
+}
+
+/** Come si calcola il rimborso di una spesa: percentuale dello scontrino o importo fisso nella valuta della spesa. */
+export type ModoRimborso = 'percent' | 'fixed'
+
+export interface DatiRimborso {
+  mode: ModoRimborso
+  /** percentuale (0–100) o importo nella valuta della spesa */
+  value: number
+  note?: string
+}
+
+export interface RimborsoSpesa extends DatiRimborso {
+  /** quanto torna, nella valuta della spesa */
+  importo: number
+  /** la spesa prima del rimborso */
+  lordo: { amount: number; payers?: ExpensePayer[]; shares: ExpenseShare[] }
 }
 
 /** Stato di un rimborso (#51). */
