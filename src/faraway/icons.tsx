@@ -48,12 +48,13 @@ const PATHS = {
   bag: <path d="M6 8h12l1.2 11H4.8zM9 8V6.5a3 3 0 0 1 6 0V8" />,
   copy: <><rect x="8" y="8" width="11" height="11" rx="2.5" /><path d="M5 15V7a2 2 0 0 1 2-2h8" /></>,
   link: <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />,
-  // rimborso (0063): una moneta con la freccia che torna indietro
+  // rimborso (0063): una mano aperta con la moneta sopra
   rimborso: (
     <>
-      <path d="M3 12a9 9 0 1 0 2.64-6.36L3 8" />
-      <path d="M3 3v5h5" />
-      <circle cx="12" cy="12" r="3" />
+      <path d="M3 13v7" />
+      <path d="M3 14.5h2.8l3.4 1.6c.6.3 1.2.4 1.8.4h3.3a1.7 1.7 0 0 0 0-3.4H11" />
+      <path d="M9.6 19.4l.9.3c.5.1 1 .1 1.5 0l6.2-2.2c.9-.3 1.7-.9 2.2-1.7a1.7 1.7 0 0 0-2.4-2.3l-3 1.7" />
+      <circle cx="14" cy="6.2" r="3.2" />
     </>
   ),
   refresh: <path d="M19 12a7 7 0 1 1-2-4.9M19 4v4h-4" />,
