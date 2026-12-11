@@ -122,7 +122,9 @@ export function App() {
   // nella scelta del viaggio non c'è il resto dell'app, ma il profilo (icona in alto a destra) si apre lo stesso
   const sceltaViaggio = (onChosen: () => void) => (
     <Switch>
-      <Route path="/altro/account" component={ProfiloPage} />
+      <Route path="/altro/account">
+        <ProfiloPage senzaSchede />
+      </Route>
       <Route>
         <ViaggiPage onChosen={onChosen} />
       </Route>
@@ -196,7 +198,9 @@ export function App() {
             <Redirect to="/altro" replace />
           </Route>
           <Route path="/altro/impostazioni" component={ImpostazioniPage} />
-          <Route path="/altro/account" component={ProfiloPage} />
+          <Route path="/altro/account">
+            <ProfiloPage />
+          </Route>
           <Route>
             <main className="screen legacy">
               <EmptyState title={tt('Pagina non trovata')} text={tt('Torna alla scheda Oggi dalla barra in basso.')} />

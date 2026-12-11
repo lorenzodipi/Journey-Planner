@@ -13,7 +13,11 @@ import { GrigliaSpille } from '../../faraway/Spilla'
 import { Affianca, BarraIndietro, Colonna, Schermata } from '../../faraway/shell'
 import { t as tt } from '../../i18n'
 
-export function ProfiloPage() {
+/** `senzaSchede`: aperto dalla scelta del viaggio, dove non si è dentro un viaggio e la barra delle schede (Oggi, Giorni…) non ha senso. */
+export function ProfiloPage({ senzaSchede: fuori = false }: { senzaSchede?: boolean } = {}) {
+  // anche con un viaggio aperto, se il profilo si apre da «Tutti i viaggi» (che non ha la barra) non la mostra nemmeno lui
+  const daViaggi = (history.state as { from?: string } | null)?.from === '/viaggi'
+  const senzaSchede = fuori || daViaggi
   const t = useTrips()
   const auth = useAuth()
   const trip = t.active
@@ -58,6 +62,7 @@ export function ProfiloPage() {
 
   return (
     <Schermata
+      tabs={!senzaSchede}
       bar={<BarraIndietro title={tt('Profilo')} back="/altro" />}
       overlay={
         <>
