@@ -1,6 +1,6 @@
 // Funzione «google» (Supabase Edge Function, Deno): l'unico punto da cui l'app parla con Google Maps Platform.
 // La chiave sta solo qui, come segreto della funzione: GOOGLE_SERVER_KEY (Places API (New) e Weather API).
-// Rinnovo delle coordinate: GOOGLE_CRON_SECRET, mandato da pg_cron (migrazione 0065).
+// Rinnovo delle coordinate: segreto in public.google_segreti (migrazione 0065), mandato da pg_cron nell'header x-cron-secret.
 //
 // Azioni (POST, JSON { azione, … }):
 //  - link        { url }                    → un link di Google Maps (anche corto) → il luogo
@@ -265,23 +265,31 @@ async function rinnova(): Promise<{ rinnovati: number; cancellati: number }> {
   let cancellati = 0
   for (const tabella of ['places', 'stays'] as const) {
     const { data } = await db.from(tabella).select('id, google_place_id, google_coords_at').not('google_place_id', 'is', null).lt('google_coords_at', limite).is('deleted_at', null).limit(500)
-    for (const r of data ?? []) {
-      let p: PlaceGoogle | null = null
-      try {
-        p = (await places(`/places/${encodeURIComponent(r.google_place_id)}`, { campi: 'id,location' })) as PlaceGoogle | null
-      } catch {
-        p = null
-      }
-      const lat = p?.location?.latitude
-      const lng = p?.location?.longitude
-      if (typeof lat === 'number' && typeof lng === 'number') {
-        await db.from(tabella).update({ lat, lng, google_coords_at: new Date().toISOString(), ...(p?.id && p.id !== r.google_place_id ? { google_place_id: p.id } : {}) }).eq('id', r.id)
-        rinnovati++
-      } else if (new Date(r.google_coords_at).getTime() < scaduto) {
-        // oltre i 30 giorni le coordinate di Google vanno cancellate
-        await db.from(tabella).update({ lat: null, lng: null, google_coords_at: new Date().toISOString() }).eq('id', r.id)
-        cancellati++
-      }
+    const righe = data ?? []
+    // a gruppi di 8 in parallelo, per restare nel tempo massimo della funzione
+    for (let i = 0; i < righe.length; i += 8) {
+      const esiti = await Promise.all(righe.slice(i, i + 8).map(async (r) => {
+        let p: PlaceGoogle | null = null
+        try {
+          p = (await places(`/places/${encodeURIComponent(r.google_place_id)}`, { campi: 'id,location' })) as PlaceGoogle | null
+        } catch {
+          p = null
+        }
+        const lat = p?.location?.latitude
+        const lng = p?.location?.longitude
+        if (typeof lat === 'number' && typeof lng === 'number') {
+          await db.from(tabella).update({ lat, lng, google_coords_at: new Date().toISOString(), ...(p?.id && p.id !== r.google_place_id ? { google_place_id: p.id } : {}) }).eq('id', r.id)
+          return 'rinnovato'
+        }
+        if (new Date(r.google_coords_at).getTime() < scaduto) {
+          // oltre i 30 giorni le coordinate di Google vanno cancellate (resta il place_id, che si può tenere)
+          await db.from(tabella).update({ lat: null, lng: null, google_coords_at: null }).eq('id', r.id)
+          return 'cancellato'
+        }
+        return 'riprova'
+      }))
+      rinnovati += esiti.filter((e) => e === 'rinnovato').length
+      cancellati += esiti.filter((e) => e === 'cancellato').length
     }
   }
   await db.from('google_cache').delete().lt('expires_at', new Date().toISOString())
@@ -304,7 +312,8 @@ Deno.serve(async (req) => {
   }
 
   if (corpo.azione === 'rinnova') {
-    const segreto = Deno.env.get('GOOGLE_CRON_SECRET')
+    const { data: riga } = await admin().from('google_segreti').select('valore').eq('nome', 'cron').maybeSingle()
+    const segreto = riga?.valore as string | undefined
     if (!segreto || req.headers.get('x-cron-secret') !== segreto) return json({ codice: 'accesso' }, 401)
     return json(await rinnova())
   }

@@ -1218,6 +1218,23 @@ await asUser(null, 'postgres')
   await throws('0064 google_conta non si chiama dall\'app', () => db.query(`select public.google_conta('${A}', 100)`))
 }
 
+// Google (0065): segreto del rinnovo generato nel database, leggibile solo dalla funzione (service_role)
+{
+  await asUser(null, 'postgres')
+  await runMigration('0065_google_rinnovo.sql')
+  const s1 = (await db.query(`select valore from google_segreti where nome='cron'`)).rows[0].valore
+  await runMigration('0065_google_rinnovo.sql') // si può rilanciare
+  const s2 = (await db.query(`select valore from google_segreti where nome='cron'`)).rows[0].valore
+  check('0065 il segreto è lungo e casuale', /^[0-9a-f]{64}$/.test(s1))
+  check('0065 rilanciando il segreto non cambia', s1 === s2)
+  await asUser(null, 'service_role')
+  check('0065 la funzione legge il segreto', (await db.query(`select valore from google_segreti where nome='cron'`)).rows[0].valore === s1)
+  await asUser(null, 'anon')
+  await throws('0065 il segreto non si legge senza accesso', () => db.query(`select valore from google_segreti`))
+  await asUser(A)
+  await throws('0065 il segreto non si legge dall\'app', () => db.query(`select valore from google_segreti`))
+}
+
 // service_role (script di import): solo le tabelle concesse, nessuna cancellazione
 await asUser(null, 'service_role')
 const svcTrip = (await db.query(`select id from trips limit 1`)).rows
