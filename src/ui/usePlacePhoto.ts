@@ -1,59 +1,50 @@
 import { useEffect, useState } from 'react'
-import { cacheFresh, findPhoto, photoKey, readCache, writeCache, type PlacePhoto } from '../lib/placePhoto'
+import { fotoLuogo, type FotoGoogle } from '../lib/google'
 import type { Place } from '../types'
 
-export type PhotoState = { status: 'loading' } | { status: 'ready'; photo: PlacePhoto } | { status: 'none' }
+export type PhotoState = { status: 'loading' } | { status: 'ready'; photo: FotoGoogle } | { status: 'none' }
 
-// una sola richiesta in volo per luogo, anche se il pin viene toccato più volte
-const inflight = new Map<string, Promise<PlacePhoto | null>>()
+// Le foto di Google non si salvano (condizioni di Google): restano solo in memoria finché l'app è aperta,
+// così toccare di nuovo lo stesso pin non rifà la richiesta. Una sola richiesta in volo per luogo.
+const inMemoria = new Map<string, FotoGoogle | null>()
+const inVolo = new Map<string, Promise<FotoGoogle | null>>()
 
 /**
- * Foto del luogo da Wikipedia, cercata alla selezione e poi in cache (trovata o «non trovata»).
- * Offline o in errore resta `none`, senza messaggi: si vede l'icona.
+ * Foto del luogo da Google Maps, solo per i luoghi presi da Google (place_id), con il nome di chi l'ha scattata.
+ * Prima veniva da Wikipedia, che spesso dava foto di altri posti vicini. Offline o in errore resta `none`: si vede l'icona.
  */
-export function usePlacePhoto(place: Pick<Place, 'id' | 'name' | 'nameLocal' | 'lat' | 'lng'>, extraLangs: string[] = []): PhotoState {
-  const key = photoKey(place)
-  const langs = ['it', 'en', ...extraLangs.filter((l) => l !== 'it' && l !== 'en')]
-  const [state, setState] = useState<PhotoState>({ status: 'loading' })
+export function usePlacePhoto(place: Pick<Place, 'id' | 'googlePlaceId'>): PhotoState {
+  const id = place.googlePlaceId
+  const [state, setState] = useState<PhotoState>(() => {
+    if (!id) return { status: 'none' }
+    const f = inMemoria.get(id)
+    return f === undefined ? { status: 'loading' } : f ? { status: 'ready', photo: f } : { status: 'none' }
+  })
 
   useEffect(() => {
     let active = true
-    if (place.lat == null || place.lng == null) {
-      setState({ status: 'none' })
-      return
-    }
-    const cached = readCache(place.id)
-    if (cached && cacheFresh(cached, key, Date.now())) {
-      setState(cached.photo ? { status: 'ready', photo: cached.photo } : { status: 'none' })
-      return
-    }
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      setState({ status: 'none' })
-      return
-    }
+    if (!id) return setState({ status: 'none' })
+    const salvata = inMemoria.get(id)
+    if (salvata !== undefined) return setState(salvata ? { status: 'ready', photo: salvata } : { status: 'none' })
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return setState({ status: 'none' })
     setState({ status: 'loading' })
-    const id = `${place.id}|${key}`
-    let run = inflight.get(id)
+    let run = inVolo.get(id)
     if (!run) {
-      run = findPhoto(place, langs).then((photo) => {
-        writeCache(place.id, { key, at: Date.now(), photo })
-        return photo
-      })
-      inflight.set(id, run)
-      void run.then(
-        () => inflight.delete(id),
-        () => inflight.delete(id),
+      run = fotoLuogo(id).then(
+        (f) => {
+          inMemoria.set(id, f)
+          return f
+        },
+        () => null,
       )
+      inVolo.set(id, run)
+      void run.finally(() => inVolo.delete(id))
     }
-    run.then(
-      (photo) => active && setState(photo ? { status: 'ready', photo } : { status: 'none' }),
-      () => active && setState({ status: 'none' }),
-    )
+    void run.then((f) => active && setState(f ? { status: 'ready', photo: f } : { status: 'none' }))
     return () => {
       active = false
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [place.id, key, langs.join(',')])
+  }, [id])
 
   return state
 }

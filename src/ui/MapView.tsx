@@ -401,64 +401,6 @@ export function MapView({ pins, center, selectedId, onSelect, bare, cluster, onC
   return <div ref={el} className={bare ? 'fa-mapgl' : 'h-full w-full'} role="application" aria-label={t('Mappa dei luoghi')} />
 }
 
-interface PinPickerProps {
-  lat: number | null
-  lng: number | null
-  center: { lat: number; lng: number }
-  onMove: (lat: number, lng: number) => void
-}
-
-/** Piccola mappa con un pin trascinabile (o un tocco sulla mappa) per correggere la posizione di un luogo. */
-export function PinPicker({ lat, lng, center, onMove }: PinPickerProps) {
-  const el = useRef<HTMLDivElement>(null)
-  const marker = useRef<Marker | null>(null)
-  const map = useRef<MLMap | null>(null)
-  const onMoveRef = useRef(onMove)
-  onMoveRef.current = onMove
-
-  useEffect(() => {
-    if (!el.current) return
-    const start = lat != null && lng != null ? { lat, lng } : center
-    const m = newMap(el.current, start, lat != null ? 16 : 11, false)
-    map.current = m
-    const mk = new Marker({
-      element: pinElement({ name: t('Posizione'), color: '#3d86ff' }, true),
-      anchor: 'center',
-      draggable: true,
-    })
-      .setLngLat([start.lng, start.lat])
-      .addTo(m)
-    marker.current = mk
-    mk.on('dragend', () => {
-      const p = mk.getLngLat()
-      onMoveRef.current(Number(p.lat.toFixed(6)), Number(p.lng.toFixed(6)))
-    })
-    m.on('click', (e) => {
-      mk.setLngLat(e.lngLat)
-      onMoveRef.current(Number(e.lngLat.lat.toFixed(6)), Number(e.lngLat.lng.toFixed(6)))
-    })
-    return () => {
-      mk.remove()
-      m.remove()
-      marker.current = null
-      map.current = null
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  // se le coordinate cambiano da fuori (ricerca, link), il pin le segue
-  useEffect(() => {
-    if (lat == null || lng == null || !marker.current || !map.current) return
-    const cur = marker.current.getLngLat()
-    if (Math.abs(cur.lat - lat) > 1e-7 || Math.abs(cur.lng - lng) > 1e-7) {
-      marker.current.setLngLat([lng, lat])
-      map.current.jumpTo({ center: [lng, lat], zoom: Math.max(map.current.getZoom(), 15) })
-    }
-  }, [lat, lng])
-
-  return <div ref={el} className="h-56 w-full overflow-hidden rounded-2xl" role="application" aria-label={t('Sposta il pin')} />
-}
-
 // ---------- mappa del giorno ----------
 
 export interface DayMapStop {

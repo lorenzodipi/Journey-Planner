@@ -1,6 +1,8 @@
-// Fogli «Nuovo luogo» e «Modifica luogo» (#33), a gruppi: Trova il luogo (OpenStreetMap o link di Google Maps), Il luogo
+// Fogli «Nuovo luogo» e «Modifica luogo» (#33), a gruppi: Trova il luogo (ricerca o link di Google Maps), Il luogo
 // (nome, nome locale, città, categoria a riquadri, stato, sito), La visita (preferenza, durata a scelte rapide, orari, note),
-// Posizione (indirizzo e pin), Nel viaggio (visite e prenotazioni), Altri dettagli (latitudine e longitudine).
+// Posizione (indirizzo), Nel viaggio (visite e prenotazioni), Altri dettagli (latitudine e longitudine).
+// Da Google si prendono solo place_id e coordinate; nome, indirizzo e città di Google si mostrano nel riquadro
+// «Su Google Maps» da copiare a mano (condizioni di Google, src/lib/google.ts).
 import { describeError } from '../../lib/db'
 import { SceltaIcona } from '../../faraway/SceltaIcona'
 import { glifoCategoria, iconaDalNome } from '../../lib/categoryIcon'
@@ -10,8 +12,8 @@ import { useConflitto } from '../../faraway/useConflitto'
 import { ora } from '../../lib/formati'
 import { useEffect, useRef, useState } from 'react'
 import { formatDuration, parseDuration } from '../../lib/duration'
-import { reverseGeocode, searchPlaces, type GeoResult } from '../../lib/geocode'
-import { parseMapsUrl } from '../../lib/mapsUrl'
+import { dettagliLuogo, luogoDalLink, nuovaSessione, sembraLinkMaps, suggerisci, type LuogoGoogle, type Suggerimento } from '../../lib/google'
+import { RiquadroGoogle } from '../../faraway/RiquadroGoogle'
 import { cleanSpec, type OpeningSpec } from '../../lib/opening'
 import { accountCategories, type PlaceInput } from '../../lib/tripApi'
 import { categorieUnite, possibiliDoppioni, prenotazioniDelLuogo, testoDoppione, visiteDelLuogo } from '../../lib/luoghiExtra'
@@ -29,8 +31,6 @@ import { Sv } from '../../faraway/icons'
 import { OrariEditor } from './OrariEditor'
 import { useInCorso } from '../../faraway/Attesa'
 import { nomeCategoria, t as tt } from '../../i18n'
-
-type PinPickerComponent = typeof import('../../ui/MapView').PinPicker
 
 const toNumber = (text: string): number | null => {
   const t = text.trim().replace(',', '.')
@@ -86,24 +86,32 @@ export function LuogoSheet({ trip, place, open, onClose, focusPosition }: Props)
   const [tentativi, setTentativi] = useState(0)
 
   const [query, setQuery] = useState('')
-  const [results, setResults] = useState<GeoResult[] | null>(null)
+  const [results, setResults] = useState<Suggerimento[] | null>(null)
   const [searching, setSearching] = useState(false)
   const [searchError, setSearchError] = useState<string | null>(null)
   const [linkHint, setLinkHint] = useState<{ ok: boolean; text: string } | null>(null)
-  const [showMap, setShowMap] = useState(false)
-  const [Picker, setPicker] = useState<PinPickerComponent | null>(null)
+  const [leggoLink, setLeggoLink] = useState(false)
+  /** Il luogo come lo dà Google: si mostra soltanto (nome e indirizzo non si salvano). */
+  const [daGoogle, setDaGoogle] = useState<LuogoGoogle | null>(null)
+  /** place_id e momento delle coordinate di Google scelte in questo foglio: `undefined` = non toccare. */
+  const [google, setGoogle] = useState<{ placeId: string; coordsAt: string; lat: number; lng: number } | undefined>(undefined)
+  const sessione = useRef(nuovaSessione())
+  const ultimoLink = useRef('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const posRef = useRef<HTMLDivElement>(null)
 
+  // in modifica, un luogo di Google mostra i suoi dati aggiornati (solo con la rete: non si salvano)
   useEffect(() => {
-    if (!showMap) return
+    if (!open || !place?.googlePlaceId) return
     let active = true
-    import('../../ui/MapView').then((m) => active && setPicker(() => m.PinPicker))
+    dettagliLuogo(place.googlePlaceId)
+      .then((l) => active && setDaGoogle(l))
+      .catch(() => undefined)
     return () => {
       active = false
     }
-  }, [showMap])
+  }, [open, place?.googlePlaceId])
 
   useEffect(() => {
     if (open && focusPosition) window.setTimeout(() => posRef.current?.scrollIntoView({ block: 'start' }), 200)
@@ -141,7 +149,7 @@ export function LuogoSheet({ trip, place, open, onClose, focusPosition }: Props)
     setSearching(true)
     setSearchError(null)
     try {
-      setResults(await searchPlaces(query, trip.center))
+      setResults(await suggerisci(query, sessione.current, trip.center))
     } catch (e) {
       setResults(null)
       setSearchError(e ? describeError(e) : tt('Ricerca non riuscita. Controlla la connessione.'))
@@ -150,38 +158,54 @@ export function LuogoSheet({ trip, place, open, onClose, focusPosition }: Props)
     }
   }
 
-  function pick(r: GeoResult) {
-    setName(r.name)
-    if (r.nameLocal) setNameLocal(r.nameLocal)
-    if (r.city) setCity(r.city)
-    setAddress(r.address)
-    setLat(String(r.lat))
-    setLng(String(r.lng))
-    setResults(null)
-    setQuery('')
+  /** Posizione e place_id dal luogo di Google; il resto resta nel riquadro, da copiare. */
+  function usa(l: LuogoGoogle) {
+    setDaGoogle(l)
+    if (l.lat != null && l.lng != null) {
+      setLat(String(l.lat))
+      setLng(String(l.lng))
+    }
+    if (l.placeId && l.lat != null && l.lng != null) {
+      setGoogle({ placeId: l.placeId, coordsAt: new Date().toISOString(), lat: l.lat, lng: l.lng })
+      if (!mapsUrl.trim()) setMapsUrl(`https://www.google.com/maps/place/?q=place_id:${l.placeId}`)
+    }
   }
 
-  function onLink(value: string) {
+  async function pick(r: Suggerimento) {
+    setSearching(true)
+    setSearchError(null)
+    try {
+      usa(await dettagliLuogo(r.placeId, sessione.current))
+      setResults(null)
+      setQuery('')
+    } catch (e) {
+      setSearchError(describeError(e))
+    } finally {
+      // la ricerca si chiude con i dettagli: la prossima è una sessione nuova
+      sessione.current = nuovaSessione()
+      setSearching(false)
+    }
+  }
+
+  async function onLink(value: string) {
     setMapsUrl(value)
-    if (!value.trim()) return setLinkHint(null)
-    const info = parseMapsUrl(value)
-    if (info) {
-      setLat(String(info.lat))
-      setLng(String(info.lng))
-      if (!name.trim() && info.name) setName(info.name)
-      setLinkHint({ ok: true, text: tt('Posizione letta dal link') })
-      // città e indirizzo dalle coordinate (solo i campi ancora vuoti)
-      if (!city.trim() || !address.trim()) {
-        reverseGeocode(info.lat, info.lng)
-          .then((r) => {
-            if (!city.trim() && r.city) setCity(r.city)
-            if (!address.trim() && r.address) setAddress(r.address)
-            if (r.city || r.address) setLinkHint({ ok: true, text: tt('Posizione, città e indirizzo letti dal link: controlla che siano giusti.') })
-          })
-          .catch(() => undefined)
-      }
-    } else {
-      setLinkHint({ ok: false, text: tt('Non trovo la posizione in questo link. I link corti (maps.app.goo.gl) non si leggono: aprilo e incolla quello lungo dalla barra del browser, oppure cerca il luogo qui sopra.') })
+    const testo = value.trim()
+    if (!testo) return setLinkHint(null)
+    if (!sembraLinkMaps(testo)) return setLinkHint({ ok: false, text: tt('Questo non sembra un link di Google Maps.') })
+    if (ultimoLink.current === testo) return
+    ultimoLink.current = testo
+    setLeggoLink(true)
+    setLinkHint(null)
+    try {
+      const l = await luogoDalLink(testo)
+      if (ultimoLink.current !== testo) return
+      usa(l)
+      setLinkHint(l.lat != null ? { ok: true, text: tt('Posizione letta dal link') } : { ok: false, text: tt('Non trovo la posizione in questo link: cerca il luogo qui sopra.') })
+    } catch (e) {
+      ultimoLink.current = ''
+      setLinkHint({ ok: false, text: describeError(e) })
+    } finally {
+      setLeggoLink(false)
     }
   }
 
@@ -220,6 +244,8 @@ export function LuogoSheet({ trip, place, open, onClose, focusPosition }: Props)
       openingSpec: cleaned === null && !place?.openingSpec ? undefined : cleaned,
       lat: latN,
       lng: lngN,
+      // coordinate cambiate a mano dopo la scelta: non sono più quelle di Google (il server non le rinnova)
+      ...(google && latN === google.lat && lngN === google.lng ? { google: { placeId: google.placeId, coordsAt: google.coordsAt } } : {}),
     }
     const message = place ? await t.updatePlace(place.id, trip.id, input) : await t.createPlace(trip.id, input)
     setBusy(false)
@@ -249,7 +275,7 @@ export function LuogoSheet({ trip, place, open, onClose, focusPosition }: Props)
         <Gruppo titolo={tt('Trova il luogo')}>
           <div style={{ display: 'grid', gap: 8 }}>
             <Campo
-              label={tt('Cerca su OpenStreetMap')}
+              label={tt('Cerca su Google Maps')}
               icon="search"
               type="search"
               value={query}
@@ -277,16 +303,16 @@ export function LuogoSheet({ trip, place, open, onClose, focusPosition }: Props)
             {results && results.length === 0 ? <span className="fa-help">{tt('Nessun risultato: prova con un altro nome o aggiungi la città.')}</span> : null}
             {results && results.length > 0 ? (
               <ul className="fa-list" aria-label={tt('Risultati')}>
-                {results.map((r, i) => (
-                  <li key={i}>
-                    <button type="button" className="fa-row" style={{ minHeight: 52, gridTemplateColumns: '20px minmax(0,1fr) auto', width: '100%' }} onClick={() => pick(r)}>
+                {results.map((r) => (
+                  <li key={r.placeId}>
+                    <button type="button" className="fa-row" style={{ minHeight: 52, gridTemplateColumns: '20px minmax(0,1fr) auto', width: '100%' }} onClick={() => void pick(r)}>
                       <Sv name="pin" size={20} />
                       <span style={{ minWidth: 0 }}>
                         <span className="t" style={{ display: 'block' }}>
-                          {r.name}
+                          {r.testo}
                         </span>
                         <span className="s" style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {r.address}
+                          {r.dettaglio}
                         </span>
                       </span>
                       <span />
@@ -295,17 +321,19 @@ export function LuogoSheet({ trip, place, open, onClose, focusPosition }: Props)
                 ))}
               </ul>
             ) : null}
+            {results ? <span className="fa-help">{tt('Risultati da Google Maps')}</span> : null}
           </div>
           <Campo
             label={tt('Oppure incolla un link di Google Maps')}
             icon="link"
             value={mapsUrl}
-            onChange={onLink}
-            placeholder={tt('es. google.com/maps/…')}
+            onChange={(v) => void onLink(v)}
+            placeholder={tt('es. maps.app.goo.gl/…')}
             autoComplete="off"
             positive={linkHint?.ok ? linkHint.text : undefined}
-            hint={linkHint ? (linkHint.ok ? undefined : linkHint.text) : tt('Compilo da solo nome, città, indirizzo e posizione.')}
+            hint={leggoLink ? tt('Leggo il link…') : linkHint ? (linkHint.ok ? undefined : linkHint.text) : tt('Anche il link corto che copi dall’app di Google Maps.')}
           />
+          {daGoogle ? <RiquadroGoogle luogo={daGoogle} /> : null}
         </Gruppo>
 
         <Gruppo titolo={tt('Il luogo')}>
@@ -371,31 +399,7 @@ export function LuogoSheet({ trip, place, open, onClose, focusPosition }: Props)
         <div ref={posRef} style={{ scrollMarginTop: 16, display: 'grid' }}>
           <Gruppo titolo={tt('Posizione')}>
             <Campo label={tt('Indirizzo')} icon="pin" value={address} onChange={setAddress} placeholder={tt('Via e numero')} />
-            {showMap ? (
-              <div style={{ display: 'grid', gap: 8 }}>
-                {Picker ? (
-                  <div style={{ borderRadius: 12, overflow: 'hidden', border: '1px solid var(--hairline)' }}>
-                    <Picker
-                      lat={toNumber(lat)}
-                      lng={toNumber(lng)}
-                      center={trip.center}
-                      onMove={(a, b) => {
-                        setLat(String(a))
-                        setLng(String(b))
-                      }}
-                    />
-                  </div>
-                ) : (
-                  <Loader size={24} label={tt('Caricamento della mappa')} />
-                )}
-                <span className="fa-help">{tt('Trascina il pin o tocca la mappa per correggere la posizione.')}</span>
-              </div>
-            ) : (
-              <button type="button" className="fa-btn out" style={{ minHeight: 44, fontSize: 14 }} onClick={() => setShowMap(true)}>
-                <Sv name="pin" size={20} />
-                {tt('Aggiusta il pin sulla mappa')}
-              </button>
-            )}
+            <span className="fa-help">{lat.trim() && lng.trim() ? tt('La posizione sulla mappa c’è già.') : tt('Per la posizione sulla mappa cerca il luogo o incolla un link di Google Maps.')}</span>
           </Gruppo>
         </div>
 

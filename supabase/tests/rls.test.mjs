@@ -1199,6 +1199,25 @@ await asUser(null, 'postgres')
   await asUser(A)
 }
 
+// Google (0064): place_id e data delle coordinate; coordinate cambiate a mano non sono più di Google; cache e conteggio solo per la funzione
+{
+  await asUser(null, 'postgres')
+  await runMigration('0064_google.sql')
+  await runMigration('0064_google.sql') // si può rilanciare
+  const tr = (await db.query(`select id from trips limit 1`)).rows[0].id
+  const pl = (await db.query(`insert into places (trip_id,name,lat,lng,google_place_id,google_coords_at) values ($1,'Luogo',35,139,'ChIJx',now()) returning id`, [tr])).rows[0].id
+  await db.query(`update places set lat=35.1, lng=139.1, google_coords_at=now() where id=$1`, [pl])
+  check('0064 il rinnovo tiene la data delle coordinate', (await db.query(`select google_coords_at from places where id=$1`, [pl])).rows[0].google_coords_at !== null)
+  await db.query(`update places set lat=35.2 where id=$1`, [pl])
+  check('0064 coordinate cambiate a mano: non più di Google', (await db.query(`select google_coords_at from places where id=$1`, [pl])).rows[0].google_coords_at === null)
+  check('0064 google_conta conta e rispetta il limite', (await db.query(`select public.google_conta('${A}', 1) a, public.google_conta('${A}', 1) b`)).rows[0].b === false)
+  await db.query(`delete from places where id=$1`, [pl])
+  await asUser(A)
+  await throws('0064 la cache di Google non si legge dall\'app', () => db.query(`select 1 from google_cache`))
+  await throws('0064 il conteggio non si legge dall\'app', () => db.query(`select 1 from google_usage`))
+  await throws('0064 google_conta non si chiama dall\'app', () => db.query(`select public.google_conta('${A}', 100)`))
+}
+
 // service_role (script di import): solo le tabelle concesse, nessuna cancellazione
 await asUser(null, 'service_role')
 const svcTrip = (await db.query(`select id from trips limit 1`)).rows

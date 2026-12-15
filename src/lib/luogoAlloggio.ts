@@ -8,9 +8,17 @@ export const CATEGORIA_ALLOGGIO = 'Alloggio'
 
 type DatiAlloggio = Pick<Stay, 'name' | 'city' | 'address' | 'mapsUrl'>
 
+/** Posizione letta dal link con Google (anche corto): place_id e coordinate, che il server rinnova. */
+export interface PosizioneGoogle {
+  placeId: string
+  lat: number
+  lng: number
+  coordsAt: string
+}
+
 /** Il luogo dell'alloggio, se il link di Maps dà una posizione; altrimenti `null`. */
-export function luogoDaAlloggio(s: DatiAlloggio, esistente?: Place): PlaceInput | null {
-  const info = s.mapsUrl ? parseMapsUrl(s.mapsUrl) : null
+export function luogoDaAlloggio(s: DatiAlloggio, esistente?: Place, pos?: PosizioneGoogle): PlaceInput | null {
+  const info = pos ?? (s.mapsUrl ? parseMapsUrl(s.mapsUrl) : null)
   if (!info || !s.name.trim()) return null
   return {
     name: s.name.trim(),
@@ -24,6 +32,7 @@ export function luogoDaAlloggio(s: DatiAlloggio, esistente?: Place): PlaceInput 
     openingHours: esistente?.openingHours ?? '',
     lat: info.lat,
     lng: info.lng,
+    ...(pos ? { google: { placeId: pos.placeId, coordsAt: pos.coordsAt } } : {}),
   }
 }
 

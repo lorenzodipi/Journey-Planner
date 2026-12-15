@@ -88,7 +88,7 @@ Durante il viaggio, se la firma scade, l'app non si apre finché non si rinnova 
 ## Da provare sul telefono vero (prima del 13/11)
 
 - login, apertura senza rete, aggiunta di una tappa offline e sincronizzazione al ritorno della rete
-- mappa (tessere), ricerca luogo (Nominatim), percorsi a piedi, meteo: sono servizi esterni chiamati dall'app
+- mappa (tessere), ricerca luogo (Google Maps, tramite la funzione `google` di Supabase), percorsi a piedi, meteo: sono servizi esterni chiamati dall'app
   nativa con origine `https://localhost` (Android) / `capacitor://localhost` (iOS); se uno non risponde ma sul sito sì, è un problema di CORS da sistemare
 - aprire un PDF di prenotazione, anche in modalità aereo con "Disponibile offline"
 - esportazione backup, area sicura in alto/in basso (tacca, barra gesti), tastiera sui campi in basso

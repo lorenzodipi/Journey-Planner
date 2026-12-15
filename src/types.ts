@@ -88,6 +88,8 @@ export interface Place {
   currency?: string
   lat: number | null
   lng: number | null
+  /** Luogo di Google Maps (0064): si tiene per sempre; nome e indirizzo di Google invece non si salvano. */
+  googlePlaceId?: string
 }
 
 export interface DayItem {

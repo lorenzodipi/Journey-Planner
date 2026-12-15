@@ -1,5 +1,5 @@
 // Cerca la posizione dei luoghi che non hanno coordinate (es. importati da un file Google senza punti).
-// Usa la ricerca di OpenStreetMap già presente nell'app (searchPlaces: una richiesta al secondo).
+// Usa la ricerca di Google Maps (searchPlaces, funzione «google»): place_id e coordinate.
 // Per ogni luogo prova più ricerche, dalla più precisa alla più generica, e accetta solo risultati
 // vicini a dove ci si aspetta il luogo: così «Gion» di Kyoto non finisce in un altro paese.
 
@@ -86,7 +86,7 @@ export class CityCenters {
 }
 
 /** Cerca la posizione di un luogo; null se nessuna ricerca dà un risultato plausibile. */
-export async function locatePlace(p: Searchable, search: Searcher, centers: CityCenters, tripCenter: LatLng): Promise<LatLng | null> {
+export async function locatePlace(p: Searchable, search: Searcher, centers: CityCenters, tripCenter: LatLng): Promise<(LatLng & { placeId?: string }) | null> {
   const cityCenter = centers.get(p.city)
   const near = cityCenter ?? tripCenter
   const maxKm = cityCenter ? CITY_RADIUS_KM : TRIP_RADIUS_KM
@@ -95,7 +95,7 @@ export async function locatePlace(p: Searchable, search: Searcher, centers: City
     if (found) {
       const at = { lat: Number(found.lat.toFixed(6)), lng: Number(found.lng.toFixed(6)) }
       centers.add(p.city, at)
-      return at
+      return found.placeId ? { ...at, placeId: found.placeId } : at
     }
   }
   return null
@@ -106,6 +106,8 @@ export interface Found {
   name: string
   lat: number
   lng: number
+  /** Luogo di Google Maps (le coordinate allora si rinnovano sul server). */
+  googlePlaceId?: string
 }
 
 export interface FindProgress {
@@ -168,7 +170,7 @@ export async function findPositions(o: FindOptions): Promise<FindResult> {
     onProgress?.({ total: queue.length, done, found: result.found + buffer.length, current: p.name })
     try {
       const at = await locatePlace(p, search, centers, tripCenter)
-      if (at) buffer.push({ id: p.id, name: p.name, ...at })
+      if (at) buffer.push({ id: p.id, name: p.name, lat: at.lat, lng: at.lng, ...(at.placeId ? { googlePlaceId: at.placeId } : {}) })
       else result.notFound.push({ id: p.id, name: p.name })
     } catch (e) {
       const m = e instanceof Error ? e.message : ''

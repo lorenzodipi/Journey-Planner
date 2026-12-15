@@ -14,8 +14,10 @@ import { useTrips } from '../../state/trip'
 import type { CameraAlloggio, Stay, Trip } from '../../types'
 import { camereDi } from '../../lib/alloggi'
 import { luogoDaAlloggio, luogoEsistente } from '../../lib/luogoAlloggio'
-import { parseMapsUrl } from '../../lib/mapsUrl'
-import { reverseGeocode } from '../../lib/geocode'
+import { luogoDalLink, sembraLinkMaps, type LuogoGoogle } from '../../lib/google'
+import { describeError } from '../../lib/db'
+import { RiquadroGoogle } from '../../faraway/RiquadroGoogle'
+import type { PosizioneGoogle } from '../../lib/luogoAlloggio'
 import { Campo, Chip, Interruttore, Pulsante } from '../../faraway/base'
 import { CampoCosto } from '../../faraway/CampoImporto'
 import { AltriDettagli, Contatore, Gruppo, Micro, PerChi, Percorso } from '../../faraway/Moduli'
@@ -54,25 +56,24 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
   const [address, setAddress] = useState(s?.address ?? '')
   const [mapsUrl, setMapsUrl] = useState(s?.mapsUrl ?? '')
   const [mapsInfo, setMapsInfo] = useState('')
-  // incollando un link di Google Maps compilo nome, città e indirizzo (solo i campi ancora vuoti)
+  /** Il luogo come lo dà Google: si mostra da copiare (nome e indirizzo non si salvano). */
+  const [daGoogle, setDaGoogle] = useState<LuogoGoogle | null>(null)
+  const [pos, setPos] = useState<PosizioneGoogle | undefined>(undefined)
+  // incollando un link di Google Maps (anche corto) si legge la posizione; nome, città e indirizzo si copiano dal riquadro
   async function leggiLink(v: string) {
     setMapsUrl(v)
     setMapsInfo('')
     const text = v.trim()
     if (!text) return
-    if (/^https?:\/\/(maps\.app\.goo\.gl|goo\.gl)\//i.test(text)) return setMapsInfo(t('Link corto: apri il link, copia quello completo dalla barra del browser e incollalo qui per compilare i campi.'))
-    const info = parseMapsUrl(text)
-    if (!info) return
-    if (info.name && !name.trim()) setName(info.name)
-    if (city.trim() && address.trim()) return setMapsInfo(t('Link letto.'))
-    setMapsInfo(t('Leggo l’indirizzo…'))
+    if (!sembraLinkMaps(text)) return setMapsInfo(t('Questo non sembra un link di Google Maps.'))
+    setMapsInfo(t('Leggo il link…'))
     try {
-      const r = await reverseGeocode(info.lat, info.lng)
-      if (!city.trim() && r.city) setCity(r.city)
-      if (!address.trim() && r.address) setAddress(r.address)
-      setMapsInfo(r.address || r.city ? t('Campi compilati dal link: controlla che siano giusti.') : t('Link letto, ma non trovo l’indirizzo: scrivilo a mano.'))
-    } catch {
-      setMapsInfo(t('Link letto, ma non riesco a leggere l’indirizzo ora: scrivilo a mano.'))
+      const l = await luogoDalLink(text)
+      setDaGoogle(l)
+      if (l.placeId && l.lat != null && l.lng != null) setPos({ placeId: l.placeId, lat: l.lat, lng: l.lng, coordsAt: new Date().toISOString() })
+      setMapsInfo(l.lat != null ? t('Posizione letta dal link') : t('Link letto, ma non trovo la posizione.'))
+    } catch (e) {
+      setMapsInfo(describeError(e))
     }
   }
   const [nuovaCamera, setNuovaCamera] = useState<string | null>(null)
@@ -151,7 +152,7 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
     if (message) return setErrors({ form: message })
     // con il link di Maps l'alloggio diventa anche un luogo (categoria Alloggio): si vede in Luoghi e si aggiunge a un giorno
     const esistente = luogoEsistente(trip.places, s?.name, name)
-    const luogo = luogoDaAlloggio({ name, city, address, mapsUrl }, esistente)
+    const luogo = luogoDaAlloggio({ name, city, address, mapsUrl }, esistente, pos)
     if (luogo) await (esistente ? tr.updatePlace(esistente.id, trip.id, luogo) : tr.createPlace(trip.id, luogo))
     showToast(s ? t('Alloggio aggiornato') : t('Alloggio salvato'))
     onClose()
@@ -203,7 +204,7 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
             onChange={(v) => void leggiLink(v)}
             placeholder={t('Incolla il link')}
             autoComplete="off"
-            hint={mapsInfo || t('Incollalo e compilo da solo nome, città e indirizzo.')}
+            hint={mapsInfo || t('Anche il link corto che copi dall’app di Google Maps.')}
             trailing={
               puoiIncollare && !mapsUrl.trim() ? (
                 <button type="button" className="fa-btn soft sm" style={{ minHeight: 36, padding: '0 16px' }} onClick={() => void incolla()}>
@@ -212,6 +213,7 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
               ) : undefined
             }
           />
+          {daGoogle ? <RiquadroGoogle luogo={daGoogle} /> : null}
           <Campo label={t('Nome')} value={name} onChange={setName} placeholder={t('es. Hotel del centro')} error={errors.name} />
           <div className="fa-2c">
             <Campo label={t('Città')} icon="pin" value={city} onChange={setCity} placeholder={t('Città')} />

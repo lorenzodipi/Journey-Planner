@@ -155,6 +155,7 @@ interface PlaceRow {
   visit_minutes?: number | null
   website?: string | null
   archived_at?: string | null
+  google_place_id?: string | null
 }
 interface ItemRow {
   id: string
@@ -338,6 +339,7 @@ function mapTrip(row: TripRow, extras: Extras, people: PersonRow[] = [], myId?: 
       website: p.website?.trim() || undefined,
       lat: p.lat,
       lng: p.lng,
+      ...(p.google_place_id ? { googlePlaceId: p.google_place_id } : {}),
     }))
     .sort((a, b) => a.name.localeCompare(b.name, LINGUA))
   const places: Place[] = allPlaces.filter((p) => !p.archived).map(({ archived: _a, ...p }) => p)
@@ -995,6 +997,8 @@ export interface PlaceInput {
   website?: string
   lat: number | null
   lng: number | null
+  /** Luogo e coordinate presi da Google Maps (0064). `undefined` = non toccare le colonne, `null` = non più di Google. */
+  google?: { placeId: string; coordsAt: string } | null
 }
 
 /** Trova la categoria per nome (senza badare alle maiuscole) o la crea. */
@@ -1048,6 +1052,7 @@ function placeColumns(input: PlaceInput, categoryId: string | null) {
     ...(input.visitMinutes !== undefined ? { visit_minutes: input.visitMinutes } : {}),
     ...(input.openingSpec !== undefined ? { opening_spec: input.openingSpec } : {}),
     ...(input.website !== undefined ? { website: input.website.trim() || null } : {}),
+    ...(input.google !== undefined ? { google_place_id: input.google?.placeId ?? null, google_coords_at: input.google?.coordsAt ?? null } : {}),
   }
 }
 
@@ -1196,10 +1201,22 @@ export async function importPlaces(
 /** Imposta la posizione di più luoghi insieme (una richiesta ogni 100): usata quando le coordinate si cercano dopo l'import. */
 export async function setPlacePositions(
   tripId: string,
-  updates: { id: string; name: string; lat: number; lng: number }[],
+  updates: { id: string; name: string; lat: number; lng: number; googlePlaceId?: string }[],
   current: { id: string; name: string; mapsUrl?: string; lat: number | null; lng: number | null }[],
 ): Promise<void> {
-  await importPlaces(tripId, { updates: updates.map((u) => ({ id: u.id, name: u.name, patch: { lat: u.lat, lng: u.lng } })), fresh: [] }, [], current)
+  const daGoogle = updates.filter((u) => u.googlePlaceId)
+  const altri = updates.filter((u) => !u.googlePlaceId)
+  if (altri.length > 0) await importPlaces(tripId, { updates: altri.map((u) => ({ id: u.id, name: u.name, patch: { lat: u.lat, lng: u.lng } })), fresh: [] }, [], current)
+  // posizioni trovate su Google (0064): con il place_id e la data, così il server le rinnova prima dei 30 giorni
+  const adesso = new Date().toISOString()
+  for (let i = 0; i < daGoogle.length; i += UPSERT_CHUNK) {
+    const rows = daGoogle.slice(i, i + UPSERT_CHUNK).map((u) => {
+      const now = current.find((p) => p.id === u.id)
+      return { id: u.id, trip_id: tripId, name: u.name, maps_url: now?.mapsUrl ?? null, lat: u.lat, lng: u.lng, google_place_id: u.googlePlaceId, google_coords_at: adesso }
+    })
+    const { error } = await client().from('places').upsert(rows, { onConflict: 'id' })
+    if (error) throw error
+  }
 }
 
 /** Annulla un import: toglie i luoghi aggiunti e rimette link e posizione di prima. */

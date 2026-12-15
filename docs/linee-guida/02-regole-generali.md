@@ -69,6 +69,17 @@
 - Il primo caricamento dell'app (`SchermataCaricamento`) mostra **solo l'indicatore** al centro: niente testata né barra delle schede, perché l'app non sa ancora se aprirà un viaggio o «Tutti i viaggi».
 - Quello che arriva dalla rete dopo (il meteo, l'anteprima di un file) mostra uno **scheletro** con la stessa forma e altezza del contenuto (`.fa-sk`, `MeteoScheletro`), così quando arriva non sposta nulla. Lo scheletro compare solo se c'è una risposta da aspettare (rete presente, niente copia sul telefono) e sparisce anche se la richiesta fallisce o non risponde. Le rotelle (`Loader`) restano per le azioni dell'utente (ricerca, mappa).
 
+## Google Maps
+
+Tutto ciò che arriva da Google Maps Platform passa dalla funzione `google` di Supabase (`supabase/functions/google`, client in `src/lib/google.ts`): la chiave del server sta nei segreti di Supabase (`GOOGLE_SERVER_KEY`), mai su Git né in chat. Ogni persona ha un limite giornaliero di chiamate (`google_conta`, 0064); in demo la ricerca non c'è.
+
+Regole di Google da rispettare (Termini di Maps Platform):
+- **Si salvano solo `google_place_id` (per sempre) e le coordinate** (al massimo 30 giorni): la funzione le rinnova ogni 25 giorni con l'azione `rinnova` e le cancella se non riesce oltre i 29. `google_coords_at` dice quando sono state prese da Google; se la persona cambia le coordinate a mano il trigger `coordinate_proprie` lo azzera e non sono più di Google.
+- **Nome, indirizzo e città li scrive chi usa l'app.** Quelli di Google si mostrano nel riquadro «Su Google Maps» (`RiquadroGoogle`), con un pulsante per copiare ciascuno; non si compilano da soli nei campi e non si salvano.
+- **Niente risultati di Google sul telefono**: né ricerche, né link letti, né foto (la foto del luogo si chiede ogni volta, resta solo in memoria e porta il nome dell'autore con il suo link e «Google Maps»).
+- Il pin non si sposta a mano: la posizione viene dalla ricerca o da un link di Google Maps (anche corto, `maps.app.goo.gl`).
+- I luoghi già salvati prima restano come sono.
+
 ## Offline
 
 - Le modifiche frequenti si salvano sul telefono e partono quando torna la rete. Ogni schermata dice se i dati sono aggiornati.

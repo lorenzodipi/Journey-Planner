@@ -131,7 +131,7 @@ interface TripsValue {
   /** Il viaggio com'è adesso (non quello dell'ultimo disegno): serve ai lavori lunghi in background. */
   getTrip: (id: string) => Trip | undefined
   /** Imposta la posizione di luoghi che non ne hanno (salta quelli che nel frattempo l'hanno ricevuta). */
-  setPlacePositions: (tripId: string, updates: { id: string; name: string; lat: number; lng: number }[]) => Result
+  setPlacePositions: (tripId: string, updates: { id: string; name: string; lat: number; lng: number; googlePlaceId?: string }[]) => Result
   createItem: (tripId: string, dayId: string, input: ItemInput, id?: string) => Result
   updateItem: (id: string, input: ItemInput) => Result
   /** «Slitta»: nuovi orari per più tappe insieme (anche per «Annulla»). */

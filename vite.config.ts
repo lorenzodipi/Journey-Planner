@@ -48,16 +48,6 @@ export default defineConfig(({ mode }) => {
         cleanupOutdatedCaches: true,
         // le tessere di mappa già viste restano disponibili offline (nessun download in blocco)
         runtimeCaching: [
-          // le foto dei luoghi già viste (miniature Wikimedia) restano disponibili offline
-          {
-            urlPattern: /^https:\/\/upload\.wikimedia\.org\/.*/,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'place-photos',
-              expiration: { maxEntries: 150, maxAgeSeconds: 60 * 60 * 24 * 30 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
           // le copertine dei paesi già viste (Tutti i viaggi) restano disponibili offline, senza scaricarle tutte
           {
             urlPattern: ({ url }) => /\/assets\/[A-Z]{2}-[^/]*\.webp$/.test(url.pathname),

@@ -8,7 +8,6 @@ import { useLocation, useSearch } from 'wouter'
 import { countActive, EMPTY_FILTERS, filterPlaces, type PlaceFilters } from '../lib/placeFilter'
 import { LUOGHI_VIEW, viewPlaces } from '../lib/placeView'
 import { conStato, STATI_LUOGO, STATO_LUOGO, tappaDelLuogo } from '../lib/luoghi'
-import { isJapanTrip } from '../lib/tripLocale'
 import { usePlaceFilters } from '../state/placeFilters'
 import { usePlaceView } from '../state/placeView'
 import { showToast } from '../state/toast'
@@ -423,9 +422,9 @@ function Elenco({ setVista, conMappa }: { setVista: (v: Vista) => void; conMappa
 
 /* ------------------------------------------------------------------ Mappa */
 
-/** La foto di Wikipedia del luogo (#20) nel disco della card della Mappa, se c'è; sotto resta il disco. */
-function FotoLuogo({ trip, place }: { trip: Trip; place: Place }) {
-  const photo = usePlacePhoto(place, isJapanTrip(trip) ? ['ja'] : [])
+/** La foto di Google Maps del luogo (#20) nel disco della card della Mappa, se c'è; sotto resta il disco. */
+function FotoLuogo({ place }: { trip: Trip; place: Place }) {
+  const photo = usePlacePhoto(place)
   const url = photo.status === 'ready' ? photo.photo.url : null
   const [bad, setBad] = useState<string | null>(null)
   return (
@@ -436,15 +435,25 @@ function FotoLuogo({ trip, place }: { trip: Trip; place: Place }) {
   )
 }
 
-function CreditoFoto({ trip, place }: { trip: Trip; place: Place }) {
-  const photo = usePlacePhoto(place, isJapanTrip(trip) ? ['ja'] : [])
+/** Chi ha scattato la foto, con il link al suo profilo: lo chiedono le condizioni di Google. */
+function CreditoFoto({ place }: { trip: Trip; place: Place }) {
+  const photo = usePlacePhoto(place)
   if (photo.status !== 'ready') return null
+  const { autore, autoreUrl } = photo.photo
   return (
     <p className="fa-c" style={{ marginTop: 16 }}>
       {tt('Foto:{v0}', { v0: ' ' })}
-      <a href={photo.photo.page} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>
-        {tt('Wikimedia Commons')}
-      </a>{tt('{v0}(da «{title}»)', { v0: ' ', title: photo.photo.title })}
+      {autore ? (
+        autoreUrl ? (
+          <a href={autoreUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>
+            {autore}
+          </a>
+        ) : (
+          autore
+        )
+      ) : null}
+      {autore ? ' · ' : ''}
+      {tt('Google Maps')}
     </p>
   )
 }

@@ -22,7 +22,7 @@ export interface PositionJob {
 /** Quello che serve dello stato dei viaggi (così il lavoro non dipende dai componenti). */
 export interface JobHost {
   getTrip: (id: string) => Trip | undefined
-  setPlacePositions: (tripId: string, updates: { id: string; name: string; lat: number; lng: number }[]) => Promise<string | null>
+  setPlacePositions: (tripId: string, updates: { id: string; name: string; lat: number; lng: number; googlePlaceId?: string }[]) => Promise<string | null>
 }
 
 let job: PositionJob | null = null
