@@ -236,6 +236,8 @@ html{scroll-padding-top:var(--head-h,0px)}
 .fa-map{position:relative;flex:1;min-height:520px;overflow:hidden;border-top:1px solid var(--hairline)}
 .fa-mapctl{position:absolute;right:16px;top:16px;z-index:4;display:grid;gap:8px}
 .fa-mapctl .fa-ib{background:var(--surface-card);box-shadow:var(--shadow-card)}
+/* «Mappa satellitare» attivo */
+.fa-mapctl .fa-ib[aria-pressed=true]{background:var(--azzurro-solid);color:var(--on-azzurro-solid)}
 .fa-mapcard{position:absolute;left:12px;right:12px;bottom:12px;z-index:5}
 .fa-mapcard.open{bottom:12px}
 .fa-map{--road:var(--surface-card)}

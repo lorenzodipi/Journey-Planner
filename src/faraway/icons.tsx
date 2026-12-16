@@ -25,6 +25,8 @@ const PATHS = {
   trash: <path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" />,
   share: <path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" />,
   eye: <><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.8" /></>,
+  // «Mappa satellitare»: due fogli impilati
+  satellite: <><path d="M12 4 3.5 8.5 12 13l8.5-4.5z" /><path d="M3.5 12.5 12 17l8.5-4.5M3.5 16 12 20.5 20.5 16" /></>,
   espandi: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
   riduci: <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />,
   eyeoff: <><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.8" /><path d="M4 4l16 16" /></>,

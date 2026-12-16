@@ -1,16 +1,13 @@
 // Mappa vera sotto «Le città del viaggio» (riepilogo di fine viaggio). Ferma, senza gesti: la pagina scorre sopra.
-// Si carica solo quando serve (MapLibre è pesante). Quando la mappa è pronta passa a chi la usa la posizione di ogni città
-// in percentuale del riquadro, così pin e linea stanno proprio sopra le città. Senza rete resta il disegno di sempre.
-import { AttributionControl, LngLatBounds, Map as MLMap, setWorkerUrl } from 'maplibre-gl'
-import 'maplibre-gl/dist/maplibre-gl.css'
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
+// Si carica solo quando serve. Quando la mappa è pronta passa a chi la usa la posizione di ogni città in percentuale del
+// riquadro, così pin e linea stanno proprio sopra le città. Senza rete (o senza chiave) resta il disegno di sempre.
+// Nell'immagine di «Condividi il riepilogo» la mappa di Google non entra mai: lì c'è solo il disegno (condividiImmagine.ts).
 import { useEffect, useRef } from 'react'
-
-setWorkerUrl(workerUrl)
-
-const STILE = 'https://tiles.openfreemap.org/styles/bright'
+import { creaMappa, useGoogleMaps, useTemaMappa } from '../lib/googleMaps'
 
 export default function MappaCitta({ punti, onPosizioni }: { punti: { lat: number; lng: number }[]; onPosizioni: (p: { x: number; y: number }[] | null) => void }) {
+  const stato = useGoogleMaps()
+  const tema = useTemaMappa()
   const el = useRef<HTMLDivElement>(null)
   const onPos = useRef(onPosizioni)
   onPos.current = onPosizioni
@@ -18,45 +15,59 @@ export default function MappaCitta({ punti, onPosizioni }: { punti: { lat: numbe
 
   useEffect(() => {
     const box = el.current
-    if (!box || punti.length === 0) return
-    let m: MLMap
-    try {
-      m = new MLMap({
-        container: box,
-        style: STILE,
-        interactive: false,
-        attributionControl: false,
-        // per «Condividi il riepilogo»: l'immagine copia la mappa dal canvas
-        canvasContextAttributes: { preserveDrawingBuffer: true },
-        fadeDuration: 0,
-      })
-    } catch {
-      return // niente WebGL: resta il disegno
+    if (stato !== 'pronta' || !box || punti.length === 0) return
+    const m = creaMappa(box, { center: punti[0], zoom: 5, tema, tipo: 'mappa', interattiva: false })
+    // posizione di ogni città nel riquadro, in percentuale: dalla proiezione di Google e dagli angoli visibili
+    const posizioni = () => {
+      const w = box.clientWidth
+      const h = box.clientHeight
+      const proiezione = m.getProjection()
+      const limiti = m.getBounds()
+      const zoom = m.getZoom()
+      if (!w || !h || !proiezione || !limiti || zoom == null) return
+      const nord = limiti.getNorthEast().lat()
+      const ovest = limiti.getSouthWest().lng()
+      const angolo = proiezione.fromLatLngToPoint({ lat: nord, lng: ovest })
+      if (!angolo) return
+      const scala = 2 ** zoom
+      onPos.current(
+        punti.map((p) => {
+          const q = proiezione.fromLatLngToPoint(p)
+          let dx = (q?.x ?? 0) - angolo.x
+          if (dx < 0) dx += 1 // il riquadro attraversa la linea del cambio di data
+          return { x: ((dx * scala) / w) * 100, y: ((((q?.y ?? 0) - angolo.y) * scala) / h) * 100 }
+        }),
+      )
     }
-    m.addControl(new AttributionControl({ compact: true }), 'bottom-right')
     const inquadra = () => {
       const w = box.clientWidth
       const h = box.clientHeight
       if (!w || !h) return
-      const b = new LngLatBounds()
-      for (const p of punti) b.extend([p.lng, p.lat])
+      const b = new google.maps.LatLngBounds()
+      for (const p of punti) b.extend(p)
       // spazio intorno: i pin e (con poche città) le etichette accanto restano dentro il riquadro
       const lato = punti.length >= 5 ? 32 : Math.round(w * 0.24)
-      m.fitBounds(b, { padding: { top: 32, bottom: 32, left: lato, right: lato }, maxZoom: 9, animate: false })
-      onPos.current(punti.map((p) => {
-        const q = m.project([p.lng, p.lat])
-        return { x: (q.x / w) * 100, y: (q.y / h) * 100 }
-      }))
+      m.setOptions({ maxZoom: 9 })
+      m.fitBounds(b, { top: 32, bottom: 32, left: lato, right: lato })
     }
-    m.on('load', inquadra)
-    m.on('resize', () => m.loaded() && inquadra())
-    m.on('error', () => undefined)
+    m.addListener('idle', posizioni)
+    inquadra()
+    let ultima = `${box.clientWidth}x${box.clientHeight}`
+    const osserva = new ResizeObserver(() => {
+      const ora = `${box.clientWidth}x${box.clientHeight}`
+      if (ora === ultima) return
+      ultima = ora
+      inquadra()
+    })
+    osserva.observe(box)
     return () => {
+      osserva.disconnect()
       onPos.current(null)
-      m.remove()
+      google.maps.event.clearInstanceListeners(m)
+      box.replaceChildren()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chiave])
+  }, [stato, tema, chiave])
 
   return <div ref={el} className="dp-carta" aria-hidden="true" />
 }

@@ -224,31 +224,34 @@ fieldset {
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
-/* Mappa (MapLibre): pin piccoli e puliti, controlli più grandi da toccare */
-.jp-pin {
+/* Mappa (Google Maps): riquadro, messaggio al suo posto, pin numerati del giorno e punto «La mia posizione» */
+.jp-mapa {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--surface-high, #eeeeea);
+}
+.jp-mapa-g {
+  position: absolute;
+  inset: 0;
+}
+.jp-mapa-msg {
+  position: absolute;
+  inset: 0;
   display: grid;
   place-items: center;
+  padding: 24px;
+  text-align: center;
+}
+.jp-me {
   box-sizing: border-box;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  cursor: pointer;
-  border: 2.5px solid #fff;
+  width: 18px;
+  height: 18px;
+  border: 3px solid #fff;
   border-radius: 9999px;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
-  transition: width 0.15s, height 0.15s;
-}
-.jp-pin svg {
-  width: 62%;
-  height: 62%;
-  pointer-events: none;
-  filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.45));
-}
-.jp-pin-selected {
-  width: 38px;
-  height: 38px;
-  border-width: 3.5px;
-  box-shadow: 0 0 0 3px rgb(0 0 0 / 0.25), 0 2px 8px rgb(0 0 0 / 0.4);
+  background: #3d86ff;
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.4);
 }
 .jp-num {
   box-sizing: border-box;
@@ -312,35 +315,6 @@ fieldset {
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
   transform: rotate(45deg);
 }
-.maplibregl-map {
-  font: inherit;
-  background: #eeeeea;
-}
-/* mappa a tutto schermo: i comandi stanno sotto la ricerca e i filtri */
-.map-full .maplibregl-ctrl-top-right {
-  top: calc(7.5rem + env(safe-area-inset-top));
-}
-.maplibregl-ctrl-group button {
-  width: 40px;
-  height: 40px;
-}
-.maplibregl-ctrl-group button.jp-style-toggle {
-  width: auto;
-  min-width: 40px;
-  padding: 0 10px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #222;
-}
-.maplibregl-ctrl-attrib {
-  font-size: 10px;
-  background: rgb(255 255 255 / 0.72) !important;
-  color: #333;
-}
-.maplibregl-ctrl-attrib a {
-  color: inherit;
-}
-
 /* barra di navigazione nascosta (selezione multipla): vedi useHideNav */
 :root[data-hide-nav] nav.tabbar {
   display: none;

@@ -1,170 +1,53 @@
-import {
-  AttributionControl,
-  LngLatBounds,
-  Map as MLMap,
-  Marker,
-  GeolocateControl,
-  NavigationControl,
-  setWorkerUrl,
-  type GeoJSONSource,
-  type IControl,
-} from 'maplibre-gl'
-import 'maplibre-gl/dist/maplibre-gl.css'
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
-import { useEffect, useRef, type MutableRefObject } from 'react'
-import { pinIconSvg, type PinIcon } from '../lib/categoryIcon'
-import { isTap, type TapDown } from '../lib/mapTap'
+import { useEffect, useRef, type MutableRefObject, type ReactNode } from 'react'
+import { Loader } from '../faraway/Loader'
+import { creaMappa, creaPin, creaPosizione, inquadra, messaggioMappa, togliPin, useGoogleMaps, useTemaMappa, useTipoMappa, type StatoMappa } from '../lib/googleMaps'
 import { t } from '../i18n'
-import { showToast } from '../state/toast'
 
-// Questo file (e MapLibre) viene caricato solo quando serve una mappa: l'avvio dell'app resta leggero.
-setWorkerUrl(workerUrl)
+// Questo file viene caricato solo quando serve una mappa: l'avvio dell'app resta leggero.
+// Le mappe sono quelle di Google Maps (chiara o scura come l'app, con il satellite a richiesta) e servono la rete.
 
-// Mappa vettoriale di OpenFreeMap: gratuita, senza chiave API, nitida a qualsiasi zoom.
-// Le etichette sono bilingui (nome latino + nome locale, es. "Shinjuku 新宿").
-// La mappa è sempre chiara (come nei disegni): carta color crema con strade bianche, anche con il telefono in tema scuro.
-const STYLES = {
-  light: 'https://tiles.openfreemap.org/styles/bright', // pulita, simile alla carta stradale
-  detail: 'https://tiles.openfreemap.org/styles/liberty', // più colorata e dettagliata
+type Pin = google.maps.marker.AdvancedMarkerElement
+
+/** Dove sta la mappa: il suo riquadro, e al suo posto un messaggio (o la rotellina) finché non è pronta. */
+function Riquadro({ stato, className, label, boxRef, children }: { stato: StatoMappa; className?: string; label: string; boxRef: MutableRefObject<HTMLDivElement | null>; children?: ReactNode }) {
+  return (
+    <div className={`jp-mapa${className ? ` ${className}` : ''}`} role="application" aria-label={label}>
+      <div ref={boxRef} className="jp-mapa-g" />
+      {stato === 'pronta' ? null : (
+        <p className="fa-m jp-mapa-msg" role="status">
+          {stato === 'carico' ? <Loader size={32} label={t('Caricamento della mappa')} /> : messaggioMappa(stato)}
+        </p>
+      )}
+      {children}
+    </div>
+  )
 }
 
-type StylePref = 'auto' | 'detail'
-const PREF_KEY = 'jp.mapStyle'
-
-function loadPref(): StylePref {
-  try {
-    return localStorage.getItem(PREF_KEY) === 'detail' ? 'detail' : 'auto'
-  } catch {
-    return 'auto'
-  }
+/** Posizione e zoom da ritrovare quando la mappa si ricrea (cambia il tema). */
+interface Vista {
+  center: { lat: number; lng: number }
+  zoom: number
 }
 
-function savePref(pref: StylePref): void {
-  try {
-    localStorage.setItem(PREF_KEY, pref)
-  } catch {
-    // ignorato
-  }
+function leggiVista(m: google.maps.Map): Vista | null {
+  const c = m.getCenter()
+  const zoom = m.getZoom()
+  return c && zoom != null ? { center: { lat: c.lat(), lng: c.lng() }, zoom } : null
 }
 
-function styleFor(pref: StylePref): string {
-  return pref === 'detail' ? STYLES.detail : STYLES.light
-}
-
-/** Pulsante sulla mappa per passare tra stile pulito e dettagliato. */
-class StyleToggle implements IControl {
-  private el = document.createElement('div')
-  private button = document.createElement('button')
-
-  constructor(
-    private pref: StylePref,
-    private onChange: (pref: StylePref) => void,
-  ) {}
-
-  onAdd(): HTMLElement {
-    this.el.className = 'maplibregl-ctrl maplibregl-ctrl-group'
-    this.button.type = 'button'
-    this.button.className = 'jp-style-toggle'
-    this.button.addEventListener('click', () => {
-      this.pref = this.pref === 'auto' ? 'detail' : 'auto'
-      savePref(this.pref)
-      this.render()
-      this.onChange(this.pref)
-    })
-    this.el.appendChild(this.button)
-    this.render()
-    return this.el
-  }
-
-  onRemove(): void {
-    this.el.remove()
-  }
-
-  private render() {
-    const detail = this.pref === 'detail'
-    this.button.textContent = detail ? t('Dettagli') : t('Pulita')
-    this.button.setAttribute('aria-label', detail ? t('Mappa dettagliata: tocca per passare alla mappa pulita') : t('Mappa pulita: tocca per passare alla mappa dettagliata'))
-  }
-}
-
-function newMap(el: HTMLElement, center: { lat: number; lng: number }, zoom: number, withToggle: boolean, cooperative = false, locate: boolean | GeolocateControl = false, nav = true): MLMap {
-  let pref = loadPref()
-  let current = styleFor(pref)
-  const map = new MLMap({
-    container: el,
-    style: current,
-    center: [center.lng, center.lat],
-    zoom,
-    maxZoom: 19,
-    attributionControl: false,
-    dragRotate: false,
-    pitchWithRotate: false,
-    maxPitch: 0,
-    // dentro una pagina che scorre: con un dito scorre la pagina, con due si muove la mappa
-    ...(cooperative
-      ? {
-          cooperativeGestures: true,
-          locale: {
-            'CooperativeGesturesHandler.WindowsHelpText': t('Usa Ctrl + scorrimento per ingrandire la mappa'),
-            'CooperativeGesturesHandler.MacHelpText': t('Usa ⌘ + scorrimento per ingrandire la mappa'),
-            'CooperativeGesturesHandler.MobileHelpText': t('Usa due dita per muovere la mappa'),
-          },
-        }
-      : {}),
-  })
-  map.touchZoomRotate.disableRotation()
-  if (nav) map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
-  if (locate) map.addControl(locate === true ? new GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: false }) : locate, 'top-right')
-  map.addControl(new AttributionControl({ compact: true }), 'bottom-left')
-
-  const apply = (style: string) => {
-    if (style === current) return
-    current = style
-    map.setStyle(style)
-  }
-  if (withToggle) {
-    map.addControl(
-      new StyleToggle(pref, (p) => {
-        pref = p
-        apply(styleFor(pref))
-      }),
-      'top-right',
-    )
-  }
-
-  // se lo stile scelto non si scarica, ripiego su quello pulito
-  map.on('error', (e) => {
-    const url = (e as unknown as { error?: { url?: string } }).error?.url ?? ''
-    if (url.includes('/styles/') && current !== STYLES.light) apply(STYLES.light)
-  })
-  return map
-}
-
-function pinElement(p: { name: string; color: string; icon?: PinIcon; symbol?: string; ring?: string }, selected: boolean): HTMLElement {
-  const el = document.createElement('button')
-  el.type = 'button'
-  el.className = 'jp-pin'
-  el.title = p.name
-  el.setAttribute('aria-label', p.name)
-  if (p.symbol) {
-    // disco del Design System (simbolo dello sprite, già colorato); l'anello colorato indica il giorno
-    el.classList.add('fw-pin')
-    el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#${p.symbol}"/></svg>`
-    if (p.ring) {
-      el.classList.add('fw-ring')
-      el.style.setProperty('--pin-ring', p.ring)
-    }
-  } else {
-    el.style.background = p.color
-    if (p.icon) el.innerHTML = pinIconSvg(p.icon)
-  }
-  setSelected(el, selected)
+function faPinElement(p: MapPin, selected: boolean): HTMLElement {
+  const el = document.createElement('div')
+  el.className = 'fa-pin'
+  el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#${p.symbol ?? 'i-cat-pin-w'}"/></svg>`
+  el.classList.toggle('on', selected)
   return el
 }
 
-function setSelected(el: HTMLElement, selected: boolean) {
-  el.classList.toggle('jp-pin-selected', selected)
-  el.style.zIndex = selected ? '10' : ''
+function clusterElement(n: number): HTMLElement {
+  const el = document.createElement('div')
+  el.className = 'fa-pinclu'
+  el.textContent = String(n)
+  return el
 }
 
 export interface MapPin {
@@ -173,28 +56,8 @@ export interface MapPin {
   lng: number
   name: string
   color: string
-  /** Icona della categoria, disegnata dentro il pallino. */
-  icon?: PinIcon
-  /** Simbolo dello sprite del Design System (es. `i-cat-temple`): se c'è, sostituisce colore e icona. */
+  /** Simbolo dello sprite del Design System (es. `i-cat-temple`): il disco del pin. */
   symbol?: string
-  /** Anello colorato attorno al disco (es. colore del giorno). */
-  ring?: string
-}
-
-const NIENTE_POSIZIONE = () => t('Non riesco a trovare dove sei. Controlla che la posizione sia attiva e riprova.')
-
-/** «La mia posizione»: il controllo di MapLibre (senza pulsante suo) che dice con un toast se manca il permesso o il segnale. */
-function controlloPosizione(): GeolocateControl {
-  const geo = new GeolocateControl({ positionOptions: { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }, trackUserLocation: false })
-  // senza permesso o senza segnale MapLibre non dice niente: lo diciamo noi
-  geo.on('error', (e: { code?: number }) =>
-    showToast(e?.code === 1 ? t('Per mostrare dove sei serve il permesso della posizione: attivalo nelle impostazioni del telefono per Faraway.') : NIENTE_POSIZIONE()),
-  )
-  return geo
-}
-
-function localizza(geo: GeolocateControl) {
-  if (!navigator.geolocation || !geo.trigger()) showToast(NIENTE_POSIZIONE())
 }
 
 /** Comandi della mappa per i pulsanti della pagina (design system: «La mia posizione», «Ingrandisci»). */
@@ -210,8 +73,6 @@ interface MapViewProps {
   selectedId: string | null
   /** `null` quando si tocca la mappa fuori dai pin. */
   onSelect: (id: string | null) => void
-  /** Stile del design system Faraway: niente controlli di MapLibre, pin a disco da 24px. */
-  bare?: boolean
   /** Raggruppa i pin troppo vicini in un pallino con il numero (mock Fa-21). */
   cluster?: boolean
   onCluster?: (ids: string[]) => void
@@ -220,115 +81,100 @@ interface MapViewProps {
 
 const CLUSTER_PX = 28
 
-function faPinElement(p: MapPin, selected: boolean): HTMLElement {
-  const el = document.createElement('button')
-  el.type = 'button'
-  el.className = 'fa-pin'
-  el.title = p.name
-  el.setAttribute('aria-label', p.name)
-  el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#${p.symbol ?? 'i-cat-pin-w'}"/></svg>`
-  el.classList.toggle('on', selected)
-  el.style.zIndex = selected ? '10' : ''
-  return el
-}
-
-function clusterElement(n: number): HTMLElement {
-  const el = document.createElement('button')
-  el.type = 'button'
-  el.className = 'fa-pinclu'
-  el.textContent = String(n)
-  el.setAttribute('aria-label', n === 1 ? t('1 luogo qui') : t('{n} luoghi qui', { n }))
-  return el
-}
-
-/** Mappa con un pin colorato per luogo. Si adatta ai pin visibili quando cambiano i filtri. */
-export function MapView({ pins, center, selectedId, onSelect, bare, cluster, onCluster, apiRef }: MapViewProps) {
-  const el = useRef<HTMLDivElement>(null)
-  const map = useRef<MLMap | null>(null)
-  const markers = useRef<Map<string, Marker>>(new Map())
+/** Mappa con un pin per luogo. Si adatta ai pin visibili quando cambiano i filtri. */
+export function MapView({ pins, center, selectedId, onSelect, cluster, onCluster, apiRef }: MapViewProps) {
+  const stato = useGoogleMaps()
+  const tema = useTemaMappa()
+  const [tipo] = useTipoMappa()
+  const el = useRef<HTMLDivElement | null>(null)
+  const map = useRef<google.maps.Map | null>(null)
+  const markers = useRef<Map<string, Pin>>(new Map())
+  const vista = useRef<Vista | null>(null)
   const onSelectRef = useRef(onSelect)
   onSelectRef.current = onSelect
   const pinsRef = useRef(pins)
   pinsRef.current = pins
   const selectedIdRef = useRef(selectedId)
   selectedIdRef.current = selectedId
+  const onClusterRef = useRef(onCluster)
+  onClusterRef.current = onCluster
   const fitted = useRef('')
   // la persona ha già spostato o zoomato la mappa: cambiando i pin (filtri, luogo tolto…) l'inquadratura non si rifà da sola
   const mossa = useRef(false)
-  const ready = useRef(false)
-  const onClusterRef = useRef(onCluster)
-  onClusterRef.current = onCluster
-  // fitBounds fa partire subito «zoomend»: senza questo i pin si disegnerebbero due volte
-  const drawing = useRef(false)
+  // un movimento fatto da noi (inquadra, vai al luogo) non conta come «mossa dalla persona»: dura fino al prossimo «idle»
+  const nostro = useRef(true)
+  const zoomDisegnato = useRef(-1)
+  const tipoRef = useRef(tipo)
+  tipoRef.current = tipo
 
   useEffect(() => {
-    if (!el.current) return
-    const geo = controlloPosizione()
-    const m = bare ? newMap(el.current, center, 11, false, false, geo, false) : newMap(el.current, center, 11, true, false, true)
+    if (stato !== 'pronta' || !el.current) return
+    const box = el.current
+    const m = creaMappa(box, { center: vista.current?.center ?? center, zoom: vista.current?.zoom ?? 11, tema, tipo: tipoRef.current })
     map.current = m
-    m.on('click', () => onSelectRef.current(null))
-    // un evento con `originalEvent` viene dalla persona (trascina, pizzica, rotella, doppio tocco), non dal nostro fitBounds;
-    // la rotella e il pizzico non lo portano su «movestart» ma su «wheel» e «zoom»
-    for (const ev of ['wheel', 'zoom', 'movestart', 'dragstart', 'rotatestart', 'pitchstart'] as const) {
-      m.on(ev as 'zoom', (e) => {
-        if ((e as { originalEvent?: unknown }).originalEvent) mossa.current = true
-      })
-    }
-    if (cluster) m.on('zoomend', () => drawPins())
+    nostro.current = true
+    zoomDisegnato.current = -1
+    const posizione = creaPosizione(m)
+    m.addListener('click', () => onSelectRef.current(null))
+    m.addListener('dragstart', () => (mossa.current = true))
+    m.addListener('zoom_changed', () => {
+      if (!nostro.current) mossa.current = true
+    })
+    m.addListener('idle', () => {
+      nostro.current = false
+      if (cluster && m.getZoom() !== zoomDisegnato.current) placePins()
+    })
     if (apiRef) {
       apiRef.current = {
         locate: () => {
           mossa.current = true
-          localizza(geo)
+          posizione.vai(() => (nostro.current = true))
         },
         flyTo: (id) => {
           const p = pinsRef.current.find((x) => x.id === id)
           if (!p) return
           mossa.current = true
-          m.easeTo({ center: [p.lng, p.lat], zoom: Math.max(m.getZoom(), 15) })
+          nostro.current = true
+          m.panTo({ lat: p.lat, lng: p.lng })
+          if ((m.getZoom() ?? 0) < 15) m.setZoom(15)
         },
         zoomTo: (ids) => {
           const list = pinsRef.current.filter((x) => ids.includes(x.id))
           if (list.length === 0) return
           mossa.current = true
-          const b = new LngLatBounds()
-          for (const p of list) b.extend([p.lng, p.lat])
-          const sw = b.getSouthWest()
-          const ne = b.getNorthEast()
-          if (sw.lng === ne.lng && sw.lat === ne.lat) m.easeTo({ center: [sw.lng, sw.lat], zoom: Math.min(19, m.getZoom() + 3) })
-          else m.fitBounds(b, { padding: 72, maxZoom: 19 })
+          nostro.current = true
+          if (list.length === 1 || list.every((x) => x.lat === list[0].lat && x.lng === list[0].lng)) {
+            m.panTo({ lat: list[0].lat, lng: list[0].lng })
+            m.setZoom(Math.min(19, (m.getZoom() ?? 11) + 3))
+          } else inquadra(m, list, 72, 19)
         },
       }
     }
-    // i pin sono elementi HTML: servono solo dopo che la mappa esiste
-    ready.current = true
-    drawPins()
+    placePins()
     return () => {
-      ready.current = false
-      for (const mk of markers.current.values()) mk.remove()
+      vista.current = leggiVista(m)
+      posizione.rimuovi()
+      for (const mk of markers.current.values()) togliPin(mk)
       markers.current.clear()
-      m.remove()
+      google.maps.event.clearInstanceListeners(m)
       map.current = null
+      box.replaceChildren()
       if (apiRef) apiRef.current = null
     }
-    // la mappa si crea una volta sola
+    // la mappa si crea una volta sola per tema: i pin si ridisegnano da soli
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [stato, tema])
 
-  function drawPins() {
+  // stradale o satellite: la mappa resta com'è
+  useEffect(() => {
+    map.current?.setMapTypeId(tipo === 'satellite' ? 'hybrid' : 'roadmap')
+  }, [tipo])
+
+  function placePins() {
     const m = map.current
-    if (!m || !ready.current || drawing.current) return
-    drawing.current = true
-    try {
-      placePins(m)
-    } finally {
-      drawing.current = false
-    }
-  }
-
-  function placePins(m: MLMap) {
+    if (!m) return
     const list = pinsRef.current
-    for (const mk of markers.current.values()) mk.remove()
+    for (const mk of markers.current.values()) togliPin(mk)
     markers.current.clear()
     // inquadra tutto solo se cambia l'insieme dei pin (non a ogni selezione) e la persona non ha ancora mosso la mappa:
     // dopo, la mappa resta dov'è anche cambiando filtri o togliendo un luogo. Unica eccezione: nessun pin rimasto è in
@@ -336,69 +182,58 @@ export function MapView({ pins, center, selectedId, onSelect, bare, cluster, onC
     const key = list.map((p) => p.id).join(',')
     if (key !== fitted.current && list.length > 0) {
       fitted.current = key
-      const inVista = mossa.current && list.some((p) => m.getBounds().contains([p.lng, p.lat]))
-      if (inVista) {
-        // resta dov'è
-      } else if (list.length === 1) m.jumpTo({ center: [list[0].lng, list[0].lat], zoom: 15 })
-      else {
-        const b = new LngLatBounds()
-        for (const p of list) b.extend([p.lng, p.lat])
-        m.fitBounds(b, { padding: 48, maxZoom: 16, duration: 0 })
+      const limiti = m.getBounds()
+      const inVista = mossa.current && limiti != null && list.some((p) => limiti.contains({ lat: p.lat, lng: p.lng }))
+      if (!inVista) {
+        nostro.current = true
+        if (list.length === 1) {
+          m.setCenter({ lat: list[0].lat, lng: list[0].lng })
+          m.setZoom(15)
+        } else inquadra(m, list, 48, 16)
       }
     }
-    // pin vicini (meno di 40px) in un pallino col numero; il pin scelto resta sempre da solo
+    // pin vicini (meno di 28px) in un pallino col numero; il pin scelto resta sempre da solo
+    const proiezione = m.getProjection()
+    const zoom = m.getZoom()
+    const punti = cluster && proiezione && zoom != null ? 2 ** zoom : 0
     const groups: { pins: MapPin[]; x: number; y: number }[] = []
     for (const p of list) {
-      const pt = m.project([p.lng, p.lat])
-      const g = cluster && p.id !== selectedIdRef.current ? groups.find((x) => x.pins[0].id !== selectedIdRef.current && Math.hypot(x.x - pt.x, x.y - pt.y) < CLUSTER_PX) : undefined
+      const w = punti ? proiezione!.fromLatLngToPoint({ lat: p.lat, lng: p.lng }) : null
+      const x = w ? w.x * punti : 0
+      const y = w ? w.y * punti : 0
+      const g = w && p.id !== selectedIdRef.current ? groups.find((q) => q.pins[0].id !== selectedIdRef.current && Math.hypot(q.x - x, q.y - y) < CLUSTER_PX) : undefined
       if (g) {
         g.pins.push(p)
-        g.x += (pt.x - g.x) / g.pins.length
-        g.y += (pt.y - g.y) / g.pins.length
-      } else groups.push({ pins: [p], x: pt.x, y: pt.y })
+        g.x += (x - g.x) / g.pins.length
+        g.y += (y - g.y) / g.pins.length
+      } else groups.push({ pins: [p], x, y })
     }
+    zoomDisegnato.current = punti ? (zoom ?? -1) : -1
     for (const g of groups) {
       if (g.pins.length > 1) {
-        const ce = clusterElement(g.pins.length)
         const ids = g.pins.map((p) => p.id)
-        ce.addEventListener('click', (ev) => {
-          ev.stopPropagation()
-          onClusterRef.current?.(ids)
-        })
-        const at = m.unproject([g.x, g.y])
-        markers.current.set(`c:${ids.join(',')}`, new Marker({ element: ce, anchor: 'center' }).setLngLat(at).addTo(m))
+        const at = proiezione!.fromPointToLatLng(new google.maps.Point(g.x / punti, g.y / punti))
+        if (!at) continue
+        const pin = creaPin(m, { lat: at.lat(), lng: at.lng(), contenuto: clusterElement(ids.length), titolo: ids.length === 1 ? t('1 luogo qui') : t('{n} luoghi qui', { n: ids.length }), cliccabile: true })
+        pin.addListener('click', () => onClusterRef.current?.(ids))
+        markers.current.set(`c:${ids.join(',')}`, pin)
         continue
       }
       const p = g.pins[0]
-      const pe = bare ? faPinElement(p, p.id === selectedIdRef.current) : pinElement(p, p.id === selectedIdRef.current)
-      pe.addEventListener('click', (ev) => {
-        ev.stopPropagation()
-        onSelectRef.current(p.id)
-      })
-      markers.current.set(p.id, new Marker({ element: pe, anchor: 'center' }).setLngLat([p.lng, p.lat]).addTo(m))
+      const scelto = p.id === selectedIdRef.current
+      const pin = creaPin(m, { lat: p.lat, lng: p.lng, contenuto: faPinElement(p, scelto), titolo: p.name, cliccabile: true, z: scelto ? 10 : undefined })
+      pin.addListener('click', () => onSelectRef.current(p.id))
+      markers.current.set(p.id, pin)
     }
   }
 
-  // ridisegna i pin quando cambiano
+  // ridisegna i pin quando cambiano o si sceglie un luogo
   useEffect(() => {
-    drawPins()
+    placePins()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pins])
+  }, [pins, selectedId])
 
-  // evidenzia il pin selezionato senza ricreare tutto
-  useEffect(() => {
-    if (cluster) return drawPins()
-    for (const [id, mk] of markers.current) {
-      const e = mk.getElement()
-      if (bare) {
-        e.classList.toggle('on', id === selectedId)
-        e.style.zIndex = id === selectedId ? '10' : ''
-      } else setSelected(e, id === selectedId)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedId])
-
-  return <div ref={el} className={bare ? 'fa-mapgl' : 'h-full w-full'} role="application" aria-label={t('Mappa dei luoghi')} />
+  return <Riquadro stato={stato} className="fa-mapgl" label={t('Mappa dei luoghi')} boxRef={el} />
 }
 
 // ---------- mappa del giorno ----------
@@ -427,113 +262,47 @@ export interface DayMapEnd {
   lng: number
 }
 
-const LINES_SOURCE = 'day-lines'
 const STOP_COLOR = '#3d86ff'
 
-function applyLines(m: MLMap, lines: DayMapLine[]) {
-  const data = {
-    type: 'FeatureCollection' as const,
-    features: lines.map((l) => ({
-      type: 'Feature' as const,
-      properties: { dashed: l.dashed, color: l.color },
-      geometry: { type: 'LineString' as const, coordinates: l.coords },
-    })),
+/** Le linee di una giornata: un bordo chiaro sotto tutte (le tiene leggibili sulla mappa chiara, scura e satellitare), poi il colore, tratteggiato o pieno. */
+function disegnaLinee(m: google.maps.Map, lines: DayMapLine[]): google.maps.Polyline[] {
+  const out: google.maps.Polyline[] = []
+  for (const l of lines) {
+    const path = l.coords.map(([lng, lat]) => ({ lat, lng }))
+    out.push(new google.maps.Polyline({ map: m, path, clickable: false, strokeColor: '#ffffff', strokeOpacity: 0.92, strokeWeight: 8.5, zIndex: 1 }))
+    out.push(
+      l.dashed
+        ? new google.maps.Polyline({
+            map: m,
+            path,
+            clickable: false,
+            strokeOpacity: 0,
+            zIndex: 2,
+            icons: [{ icon: { path: 'M 0,-1 0,1', strokeOpacity: 1, strokeColor: l.color, strokeWeight: 4, scale: 4 }, offset: '0', repeat: '14px' }],
+          })
+        : new google.maps.Polyline({ map: m, path, clickable: false, strokeColor: l.color, strokeOpacity: 1, strokeWeight: 4.5, zIndex: 2 }),
+    )
   }
-  try {
-    const src = m.getSource(LINES_SOURCE) as GeoJSONSource | undefined
-    if (src) {
-      src.setData(data)
-      return
-    }
-    // Non si controlla isStyleLoaded(): con lo stile vero resta "false" finché arrivano i tile.
-    // Se lo stile non è ancora pronto addSource lancia e si riprova a 'style.load' / 'idle'.
-    m.addSource(LINES_SOURCE, { type: 'geojson', data })
-    const round = { 'line-cap': 'round', 'line-join': 'round' } as const
-    // bordo chiaro sotto tutte le linee: le tiene leggibili sia sulla mappa chiara che su quella scura
-    m.addLayer({
-      id: 'day-lines-casing',
-      type: 'line',
-      source: LINES_SOURCE,
-      layout: round,
-      paint: { 'line-color': '#ffffff', 'line-width': 8.5, 'line-opacity': 0.92 },
-    })
-    m.addLayer({
-      id: 'day-lines-solid',
-      type: 'line',
-      source: LINES_SOURCE,
-      filter: ['==', ['get', 'dashed'], false],
-      layout: round,
-      paint: { 'line-color': ['get', 'color'], 'line-width': 4.5 },
-    })
-    m.addLayer({
-      id: 'day-lines-dash',
-      type: 'line',
-      source: LINES_SOURCE,
-      filter: ['==', ['get', 'dashed'], true],
-      layout: { 'line-cap': 'butt', 'line-join': 'round' },
-      paint: { 'line-color': ['get', 'color'], 'line-width': 4, 'line-dasharray': [2, 1.4] },
-    })
-  } catch {
-    // lo stile non è pronto: si riprova al prossimo evento
-    try {
-      if (m.getSource(LINES_SOURCE)) m.removeSource(LINES_SOURCE)
-    } catch {
-      /* niente */
-    }
-  }
+  return out
 }
 
-interface PinHandlers {
-  /** istante dell'ultimo movimento della mappa */
-  lastMove: { current: number | null }
-  /** quanti puntatori sono appoggiati alla mappa adesso */
-  pointers: { current: number }
-  onTap: (stop: DayMapStop) => void
-}
-
-/** Pin numerato: il cerchio è 28 px, l'area da toccare 44 px. Vale come tocco solo se rispetta `isTap`. */
-function numberElement(stop: DayMapStop, h: PinHandlers): HTMLElement {
+/** Pin numerato: il cerchio è 28 px, l'area da toccare 44 px. Chi lo tocca è il marcatore di Google (che distingue da solo un tocco da un trascinamento). */
+function numberElement(stop: DayMapStop): HTMLElement {
   const hit = document.createElement('div')
   hit.className = 'jp-hit'
   hit.dataset.stopId = stop.id
-  hit.tabIndex = 0
-  hit.title = `${stop.n}. ${stop.name}`
-  hit.setAttribute('role', 'button')
-  hit.setAttribute('aria-label', t('Tappa {n}: {name}', { n: stop.n, name: stop.name }))
   const dot = document.createElement('div')
   dot.className = 'jp-num'
   if (stop.state) hit.dataset.state = stop.state
   else dot.style.background = STOP_COLOR
   dot.textContent = String(stop.n)
   hit.appendChild(dot)
-
-  let down: TapDown | null = null
-  hit.addEventListener('pointerdown', (e) => {
-    down = { x: e.clientX, y: e.clientY, t: performance.now(), pointers: h.pointers.current }
-  })
-  hit.addEventListener('pointerup', (e) => {
-    const d = down
-    down = null
-    if (d && isTap(d, { x: e.clientX, y: e.clientY, t: performance.now() }, h.lastMove.current)) h.onTap(stop)
-  })
-  hit.addEventListener('pointercancel', () => {
-    down = null
-  })
-  hit.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault()
-      h.onTap(stop)
-    }
-  })
   return hit
 }
 
-function endElement(end: DayMapEnd): HTMLElement {
+function endElement(): HTMLElement {
   const el = document.createElement('div')
   el.className = 'jp-end'
-  el.title = end.name
-  el.setAttribute('role', 'img')
-  el.setAttribute('aria-label', end.name)
   return el
 }
 
@@ -544,7 +313,7 @@ interface DayMapProps {
   center: { lat: number; lng: number }
   /** Tappa selezionata (ingrandita sulla mappa). */
   selectedId?: string | null
-  /** Tocco su un pin (già filtrato: non scatta se si sta trascinando o zoomando la mappa). */
+  /** Tocco su un pin. */
   onSelect?: (stopId: string) => void
   /** Comandi per i pulsanti della pagina: «La mia posizione». */
   apiRef?: MutableRefObject<{ locate: () => void } | null>
@@ -552,94 +321,98 @@ interface DayMapProps {
 
 /** Mappa di una giornata: pin numerati nell'ordine delle tappe, linee tra le tappe e partenze/arrivi dei mezzi. */
 export function DayMapView({ stops, lines, ends, center, selectedId, onSelect, apiRef }: DayMapProps) {
-  const el = useRef<HTMLDivElement>(null)
-  const map = useRef<MLMap | null>(null)
-  const markers = useRef<Marker[]>([])
+  const stato = useGoogleMaps()
+  const tema = useTemaMappa()
+  const [tipo] = useTipoMappa()
+  const el = useRef<HTMLDivElement | null>(null)
+  const map = useRef<google.maps.Map | null>(null)
+  const markers = useRef<Pin[]>([])
+  const stopMarkers = useRef<Map<string, Pin>>(new Map())
+  const polilinee = useRef<google.maps.Polyline[]>([])
+  const vista = useRef<Vista | null>(null)
   const linesRef = useRef(lines)
   linesRef.current = lines
   const pointsRef = useRef({ stops, ends })
   pointsRef.current = { stops, ends }
   const fitted = useRef('')
-  const lastMove = useRef<number | null>(null)
-  const pointers = useRef(0)
   const selectRef = useRef(onSelect)
   selectRef.current = onSelect
   const selectedRef = useRef(selectedId)
   selectedRef.current = selectedId
-  const handlers = useRef<PinHandlers>({ lastMove, pointers, onTap: (stop) => selectRef.current?.(stop.id) })
+  const tipoRef = useRef(tipo)
+  tipoRef.current = tipo
 
   function markSelected() {
-    for (const mk of markers.current) {
-      const el = mk.getElement()
-      if (el.dataset.stopId) el.dataset.selected = String(el.dataset.stopId === selectedRef.current)
+    for (const [id, pin] of stopMarkers.current) {
+      const hit = (pin.content as HTMLElement | null)?.querySelector<HTMLElement>('.jp-hit')
+      if (hit) hit.dataset.selected = String(id === selectedRef.current)
     }
   }
 
   function drawPoints() {
     const m = map.current
     if (!m) return
-    for (const mk of markers.current) mk.remove()
+    for (const mk of markers.current) togliPin(mk)
     markers.current = []
+    stopMarkers.current.clear()
     const { stops: s, ends: e } = pointsRef.current
-    for (const end of e) markers.current.push(new Marker({ element: endElement(end), anchor: 'center' }).setLngLat([end.lng, end.lat]).addTo(m))
-    for (const stop of s) markers.current.push(new Marker({ element: numberElement(stop, handlers.current), anchor: 'center' }).setLngLat([stop.lng, stop.lat]).addTo(m))
-    // inquadra tutto solo quando cambia l'insieme dei punti (non quando arrivano i percorsi)
+    for (const end of e) markers.current.push(creaPin(m, { lat: end.lat, lng: end.lng, contenuto: endElement(), titolo: end.name }))
+    for (const stop of s) {
+      const pin = creaPin(m, { lat: stop.lat, lng: stop.lng, contenuto: numberElement(stop), titolo: t('Tappa {n}: {name}', { n: stop.n, name: stop.name }), cliccabile: true, z: 5 })
+      pin.addListener('click', () => selectRef.current?.(stop.id))
+      markers.current.push(pin)
+      stopMarkers.current.set(stop.id, pin)
+    }
     markSelected()
+    // inquadra tutto solo quando cambia l'insieme dei punti (non quando arrivano i percorsi)
     const key = [...s.map((x) => x.id), ...e.map((x) => x.id)].join(',')
     const all = [...s, ...e]
     if (key !== fitted.current && all.length > 0) {
       fitted.current = key
-      if (all.length === 1) m.jumpTo({ center: [all[0].lng, all[0].lat], zoom: 15 })
-      else {
-        const b = new LngLatBounds()
-        for (const p of all) b.extend([p.lng, p.lat])
-        m.fitBounds(b, { padding: 44, maxZoom: 16, duration: 0 })
-      }
+      if (all.length === 1) {
+        m.setCenter({ lat: all[0].lat, lng: all[0].lng })
+        m.setZoom(15)
+      } else inquadra(m, all, 44, 16)
     }
   }
 
+  function drawLines() {
+    const m = map.current
+    if (!m) return
+    for (const p of polilinee.current) p.setMap(null)
+    polilinee.current = disegnaLinee(m, linesRef.current)
+  }
+
   useEffect(() => {
-    if (!el.current) return
-    const m = newMap(el.current, center, 12, true, false)
-    map.current = m
-    // «La mia posizione» dal pulsante della pagina (il controllo di MapLibre sta in basso a destra, nascosto)
-    const geo = controlloPosizione()
-    m.addControl(geo, 'bottom-right')
-    if (apiRef) apiRef.current = { locate: () => localizza(geo) }
-    // il tocco su un pin vale solo se la mappa è ferma e il dito è uno solo
-    m.on('move', () => {
-      lastMove.current = performance.now()
-    })
+    if (stato !== 'pronta' || !el.current) return
     const box = el.current
-    const addPointer = () => {
-      pointers.current++
-    }
-    const dropPointer = () => {
-      pointers.current = Math.max(0, pointers.current - 1)
-    }
-    box.addEventListener('pointerdown', addPointer, true)
-    box.addEventListener('pointerup', dropPointer, true)
-    box.addEventListener('pointercancel', dropPointer, true)
-    // cambiando stile (chiaro/scuro/dettagli) le linee vanno ridisegnate
-    const redraw = () => applyLines(m, linesRef.current)
-    m.on('style.load', redraw)
-    m.on('load', redraw)
-    m.on('idle', () => {
-      if (!m.getSource(LINES_SOURCE)) redraw()
-    })
+    const m = creaMappa(box, { center: vista.current?.center ?? center, zoom: vista.current?.zoom ?? 12, tema, tipo: tipoRef.current, zoomControl: true })
+    map.current = m
+    // «La mia posizione» dal pulsante della pagina
+    const posizione = creaPosizione(m)
+    if (apiRef) apiRef.current = { locate: () => posizione.vai() }
     drawPoints()
+    drawLines()
     return () => {
-      box.removeEventListener('pointerdown', addPointer, true)
-      box.removeEventListener('pointerup', dropPointer, true)
-      box.removeEventListener('pointercancel', dropPointer, true)
-      for (const mk of markers.current) mk.remove()
+      vista.current = leggiVista(m)
+      posizione.rimuovi()
+      for (const mk of markers.current) togliPin(mk)
       markers.current = []
-      m.remove()
+      stopMarkers.current.clear()
+      for (const p of polilinee.current) p.setMap(null)
+      polilinee.current = []
+      google.maps.event.clearInstanceListeners(m)
       map.current = null
+      box.replaceChildren()
+      if (apiRef) apiRef.current = null
     }
-    // la mappa si crea una volta sola
+    // la mappa si crea una volta sola per tema
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [stato, tema])
+
+  useEffect(() => {
+    map.current?.setMapTypeId(tipo === 'satellite' ? 'hybrid' : 'roadmap')
+  }, [tipo])
 
   useEffect(() => {
     drawPoints()
@@ -647,10 +420,11 @@ export function DayMapView({ stops, lines, ends, center, selectedId, onSelect, a
   }, [stops, ends])
 
   useEffect(() => {
-    if (map.current) applyLines(map.current, lines)
+    drawLines()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lines])
 
   useEffect(markSelected, [selectedId])
 
-  return <div ref={el} className="h-full w-full" role="application" aria-label={t('Mappa della giornata')} />
+  return <Riquadro stato={stato} label={t('Mappa della giornata')} boxRef={el} />
 }

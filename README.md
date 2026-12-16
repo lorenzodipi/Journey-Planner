@@ -24,6 +24,7 @@ Per collegare Supabase copia `.env.example` in `.env.local` e compila:
 ```
 VITE_SUPABASE_URL=https://xxxx.supabase.co
 VITE_SUPABASE_ANON_KEY=sb_publishable_xxxx
+VITE_GOOGLE_MAPS_KEY=chiave-faraway-app   # solo per vedere le mappe: senza, al loro posto c'è un messaggio
 ```
 
 Sono valori pubblici per progettazione: la sicurezza sta nella Row Level Security. Non inserire mai la `service_role` / secret key.
@@ -67,8 +68,8 @@ Il sito si può servire anche da Cloudflare, alla radice di un dominio. Il perco
 ## Pubblicare su GitHub Pages
 
 1. **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-2. **Settings → Secrets and variables → Actions → Variables**: aggiungi `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (sono pubbliche, vanno come *variabili*, non come segreti).
-3. Il workflow non è più attivo (il sito sta su Cloudflare e a ogni push falliva con 404): per riattivarlo copia `docs/github-workflows/deploy.yml` in `.github/workflows/`.
+2. **Settings → Secrets and variables → Actions → Variables**: aggiungi `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` e `VITE_GOOGLE_MAPS_KEY` (la chiave «Faraway app» di Google Maps; sono pubbliche, vanno come *variabili*, non come segreti).
+3. Il workflow non è più attivo (il sito sta su Cloudflare e a ogni push falliva con 404; le stesse variabili vanno anche tra le variabili di build di Cloudflare): per riattivarlo copia `docs/github-workflows/deploy.yml` in `.github/workflows/`.
 
 ## Tenere sveglio Supabase (piano Free)
 

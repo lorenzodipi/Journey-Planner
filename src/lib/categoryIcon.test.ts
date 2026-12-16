@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { categoryIcon, glifoCategoria, PIN_ICONS, pinIconSvg, type PinIcon } from './categoryIcon'
+import { categoryIcon, glifoCategoria, PIN_ICONS, type PinIcon } from './categoryIcon'
 
 describe('icona della categoria', () => {
   const cases: [string, PinIcon][] = [
@@ -64,7 +64,7 @@ describe('icona della categoria', () => {
   })
 
   it('ogni icona ha un disegno', () => {
-    for (const icon of Object.keys(PIN_ICONS) as PinIcon[]) expect(pinIconSvg(icon)).toContain('<path')
+    for (const icon of Object.keys(PIN_ICONS) as PinIcon[]) expect(PIN_ICONS[icon].icon[4]).toBeTruthy()
   })
 })
 

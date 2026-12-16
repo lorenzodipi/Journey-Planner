@@ -143,7 +143,6 @@ dialog.fa-dlg[open]>.fa-sheet{animation:fa-up 220ms cubic-bezier(.32,.72,0,1)}
 .fa-npnav{display:flex;align-items:center;gap:2.0px;flex:none}
 .fa-npnav .fa-ib{width:36px;height:36px;background:none}
 .fa-npnav .fa-ib:disabled{opacity:.35}
-.fa-map .maplibregl-ctrl-top-right{display:none}
 .fa-pin{display:block;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;box-shadow:0 0 0 2px var(--surface-card),0 2px 5px rgba(0,0,0,.25);transition:width .15s cubic-bezier(.23,1,.32,1),height .15s cubic-bezier(.23,1,.32,1)}
 .fa-pin svg{display:block;width:100%;height:100%;pointer-events:none}
 .fa-pin.on{width:34px;height:34px;box-shadow:0 0 0 3px var(--azzurro-ink),0 4px 10px rgba(0,0,0,.28)}
@@ -736,8 +735,6 @@ dialog.fa-mod:focus{outline:none}
 .fa-mapgrande .fa-map{margin-bottom:0}
 /* Mappa del giorno: pulsante «schermo intero» in basso a destra e la mappa a tutta altezza in un foglio */
 .fa-mapctl.giu{top:auto;bottom:16px}
-/* il controllo «posizione» di MapLibre nella mappa del giorno serve solo da motore: il pulsante è quello della pagina */
-.fa-dm .maplibregl-ctrl-bottom-right,.fa-dmg .maplibregl-ctrl-bottom-right{display:none}
 .fa-sheet.fa-mgrande{padding:8px 0 0}
 .fa-sheet.fa-mgrande>.hd{padding:0 16px}
 .fa-sheet.fa-mgrande>.fb{display:flex;padding:0;margin:0}
@@ -934,12 +931,12 @@ dialog.fa-mod:focus{outline:none}
 /* mappa delle città */
 .dp-mappa{position:relative;font-size:13px;height:15.3846em;border-radius:12px;overflow:hidden;background:var(--azzurro-soft);container-type:inline-size}
 .dp-mappa>svg{position:absolute;inset:0;width:100%;height:100%}
-/* mappa vera sotto i pin (MappaCitta): sempre chiara come le altre mappe; si vede solo quando è pronta */
+/* mappa vera sotto i pin (MappaCitta): chiara o scura come l'app; si vede solo quando è pronta */
 .dp-mappa .dp-carta{position:absolute;inset:0;opacity:0;transition:opacity 200ms ease-out}
 .dp-mappa.carta .dp-carta{opacity:1}
 .dp-mappa>svg,.dp-pin{z-index:1}
-.dp-carta .maplibregl-ctrl-attrib{font-size:10px}
 .dp-mappa.carta .dp-pin>span{text-shadow:0 0 3px #fff,0 0 3px #fff;color:#191510}
+[data-theme=dark] .dp-mappa.carta .dp-pin>span{text-shadow:0 0 3px #000,0 0 3px #000;color:#f2efe9}
 .dp-pin{position:absolute;display:flex;align-items:center;gap:6px;transform:translate(-11px,-11px)}
 .dp-pin.sx{flex-direction:row-reverse;transform:translate(calc(-100% + 11px),-11px)}
 .dp-pin i,.dp-giro i{width:22px;height:22px;border-radius:9999px;display:grid;place-items:center;flex:none;box-sizing:border-box;border:2px solid var(--surface-card);font:600 12px/1 var(--font-sans);font-style:normal;color:#191510}

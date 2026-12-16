@@ -2,6 +2,7 @@
 // card aperta in linea con «Aggiungi a una tappa», selezione multipla, FAB «+ Luogo».
 import { cercaPerRilevanza } from '../lib/cerca'
 import { Loader } from '../faraway/Loader'
+import { PulsanteSatellite } from '../faraway/PulsanteSatellite'
 import { conDipendenze, dipendenze } from '../lib/registro'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useSearch } from 'wouter'
@@ -492,16 +493,17 @@ function MappaAccanto({ places, selectedId, onSelect, onIngrandisci }: { places:
     <aside ref={box} className="fa-lmap" aria-label={tt('Mappa')}>
       <div className="fa-map">
         {View ? (
-          <View pins={pins} center={trip.center} selectedId={selectedId} onSelect={onSelect} bare cluster onCluster={(ids) => api.current?.zoomTo(ids)} apiRef={api} />
+          <View pins={pins} center={trip.center} selectedId={selectedId} onSelect={onSelect} cluster onCluster={(ids) => api.current?.zoomTo(ids)} apiRef={api} />
         ) : (
           <p className="fa-m fa-mapmsg" role="status">
-            {loadError ? tt('Non riesco a caricare la mappa: serve la connessione la prima volta.') : <Loader size={32} label={tt('Caricamento della mappa')} />}
+            {loadError ? tt('Per vedere la mappa serve la connessione.') : <Loader size={32} label={tt('Caricamento della mappa')} />}
           </p>
         )}
         <div className="fa-mapctl">
           <button type="button" className="fa-ib" aria-label={tt('Ingrandisci la mappa')} onClick={onIngrandisci}>
             <Sv name="espandi" size={22} />
           </button>
+          <PulsanteSatellite />
           <button type="button" className="fa-ib" aria-label={tt('La mia posizione')} onClick={() => api.current?.locate()}>
             <Sv name="pin" size={22} />
           </button>
@@ -532,7 +534,7 @@ function Mappa({ setVista, grande }: { setVista: (v: Vista) => void; grande?: bo
   const [cardH, setCardH] = useState(0)
   const az = useAzioniLuogo(trip)
 
-  // MapLibre si scarica solo quando si apre la Mappa
+  // il codice della mappa si scarica solo quando si apre la Mappa
   useEffect(() => {
     let active = true
     import('../ui/MapView').then(
@@ -664,10 +666,10 @@ function Mappa({ setVista, grande }: { setVista: (v: Vista) => void; grande?: bo
       </div>
       <div className="fa-map">
         {View ? (
-          <View pins={pins} center={trip.center} selectedId={selectedId} onSelect={select} bare cluster onCluster={(ids) => (setSelectedId(null), setNoPos(null), setClusterIds(ids))} apiRef={api} />
+          <View pins={pins} center={trip.center} selectedId={selectedId} onSelect={select} cluster onCluster={(ids) => (setSelectedId(null), setNoPos(null), setClusterIds(ids))} apiRef={api} />
         ) : (
           <p className="fa-m fa-mapmsg" role="status">
-            {loadError ? tt('Non riesco a caricare la mappa: serve la connessione la prima volta.') : <Loader size={32} label={tt('Caricamento della mappa')} />}
+            {loadError ? tt('Per vedere la mappa serve la connessione.') : <Loader size={32} label={tt('Caricamento della mappa')} />}
           </p>
         )}
         <div className="fa-mapctl">
@@ -676,6 +678,7 @@ function Mappa({ setVista, grande }: { setVista: (v: Vista) => void; grande?: bo
               <Sv name="riduci" size={22} />
             </button>
           ) : null}
+          <PulsanteSatellite />
           <button type="button" className="fa-ib" aria-label={tt('La mia posizione')} onClick={() => api.current?.locate()}>
             <Sv name="pin" size={22} />
           </button>

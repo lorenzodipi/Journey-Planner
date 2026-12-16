@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Foglio } from '../faraway/Foglio'
 import { Sv } from '../faraway/icons'
 import { Loader } from '../faraway/Loader'
+import { PulsanteSatellite } from '../faraway/PulsanteSatellite'
 import type { DayRoute } from '../state/dayRoute'
 import { TRANSPORT_COLOR } from '../state/dayRoute'
 import type { Trip } from '../types'
@@ -26,6 +27,7 @@ function MappaGrande({ View, stops, route, center, selectedId, card, onClose }: 
         <View stops={stops} lines={route.lines} ends={route.ends} center={center} selectedId={sel} onSelect={(id) => (setSel(id), setAperta(false))} apiRef={comandi} />
         {scelta && !card ? <span className="fa-mapchip">{`${scelta.n} · ${scelta.name}`}</span> : null}
         <div className={card ? 'fa-mapctl' : 'fa-mapctl giu'}>
+          <PulsanteSatellite />
           <button type="button" className="fa-ib" aria-label={tt('La mia posizione')} onClick={() => comandi.current?.locate()}>
             <Sv name="pin" size={22} />
           </button>
@@ -104,6 +106,7 @@ export function DayMapPanel({
           <>
             <View stops={punti} lines={lines} ends={ends} center={centro} selectedId={selectedId} onSelect={onSelect} apiRef={comandi} />
             <div className="fa-mapctl giu">
+              <PulsanteSatellite />
               <button type="button" className="fa-ib" aria-label={tt('La mia posizione')} onClick={() => comandi.current?.locate()}>
                 <Sv name="pin" size={22} />
               </button>
@@ -114,7 +117,7 @@ export function DayMapPanel({
           </>
         ) : (
           <p className="b-sm muted" style={{ display: 'grid', height: '100%', placeItems: 'center', padding: '0 24px', textAlign: 'center' }} role="status">
-            {loadError ? tt('Non riesco a caricare la mappa: serve la connessione la prima volta.') : <Loader size={32} label={tt('Caricamento della mappa')} />}
+            {loadError ? tt('Per vedere la mappa serve la connessione.') : <Loader size={32} label={tt('Caricamento della mappa')} />}
           </p>
         )}
       </div>

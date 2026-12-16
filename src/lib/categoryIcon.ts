@@ -198,18 +198,6 @@ export const PIN_ICONS: Record<PinIcon, IconDefinition> = {
   pin: faLocationDot,
 }
 
-/** Disegno interno di un'icona (viewBox + tracciato), usato da marcatori e cerchi. */
-export function pinIconShape(icon: PinIcon): { viewBox: string; d: string } {
-  const [w, h, , , path] = PIN_ICONS[icon].icon
-  return { viewBox: `0 0 ${w} ${h}`, d: path as string }
-}
-
-/** Marcatore SVG già pronto (testo fisso del nostro codice, nessun dato dell'utente dentro). */
-export function pinIconSvg(icon: PinIcon): string {
-  const { viewBox, d } = pinIconShape(icon)
-  return `<svg viewBox="${viewBox}" fill="#fff" aria-hidden="true"><path d="${d}"/></svg>`
-}
-
 /** Glifo pieno dello sprite per una categoria (riquadri dei fogli): dall'icona scelta o dedotta dal nome. */
 export function glifoCategoria(label: string): string {
   const i = categoryIcon(label)

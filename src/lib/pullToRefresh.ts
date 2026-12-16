@@ -19,7 +19,7 @@ export function isPullDown(dx: number, dy: number): boolean {
 /** Da dove può partire il gesto: dall'inizio della pagina, non su mappe, campi di testo o pannelli aperti. */
 export function canStartPull(target: Element | null, scrollY: number, touches: number, dialogOpen: boolean): boolean {
   if (touches !== 1 || scrollY > 0 || dialogOpen) return false
-  return !target?.closest('.maplibregl-map, input, textarea, select, [data-no-pull]')
+  return !target?.closest('.jp-mapa, .dp-carta, input, textarea, select, [data-no-pull]')
 }
 
 function makeIndicator(): HTMLElement {
