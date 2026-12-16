@@ -68,7 +68,7 @@ Il sito si può servire anche da Cloudflare, alla radice di un dominio. Il perco
 
 1. **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 2. **Settings → Secrets and variables → Actions → Variables**: aggiungi `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (sono pubbliche, vanno come *variabili*, non come segreti).
-3. Ogni push su `main` esegue controlli, test e deploy (`.github/workflows/deploy.yml`).
+3. Il workflow non è più attivo (il sito sta su Cloudflare e a ogni push falliva con 404): per riattivarlo copia `docs/github-workflows/deploy.yml` in `.github/workflows/`.
 
 ## Tenere sveglio Supabase (piano Free)
 
@@ -93,7 +93,7 @@ src/
 supabase/
   migrations/0001_init.sql schema, RLS, storage, keep-alive
   tests/rls.test.mjs       test della sicurezza
-.github/workflows/         deploy.yml, keepalive.yml
+.github/workflows/         android.yml, ios.yml (a mano), aeroporti.yml, keepalive.yml
 ```
 
 ## Stato
