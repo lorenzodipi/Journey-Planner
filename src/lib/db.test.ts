@@ -25,6 +25,10 @@ describe('messaggi d\'errore', () => {
     expect(describeError(new Error('Il file non è un JSON valido.'))).toBe('Il file non è un JSON valido.')
     expect(describeError({ message: 'Puoi registrare solo pagamenti che ti riguardano', code: 'P0001' })).toBe('Puoi registrare solo pagamenti che ti riguardano')
   })
+  it('i limiti del bucket dei file (0066) si leggono come il controllo dell\'app', () => {
+    expect(describeError({ message: 'The object exceeded the maximum allowed size', statusCode: '413' })).toMatch(/10 MB/)
+    expect(describeError({ message: 'mime type application/zip is not supported', statusCode: '415' })).toMatch(/solo PDF e immagini/)
+  })
   it('rete, permessi, sessione e doppioni hanno il loro messaggio', () => {
     expect(describeError(new TypeError('Failed to fetch'))).toMatch(/Connessione/)
     expect(describeError({ message: 'new row violates row-level security policy for table "stays"', code: '42501' })).toMatch(/permesso/)

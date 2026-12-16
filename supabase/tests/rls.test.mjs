@@ -1235,6 +1235,36 @@ await asUser(null, 'postgres')
   await throws('0065 il segreto non si legge dall\'app', () => db.query(`select valore from google_segreti`))
 }
 
+// Sicurezza (0066): niente funzioni SECURITY DEFINER senza accesso, limiti sul bucket dei file
+{
+  await asUser(null, 'postgres')
+  await db.exec(`alter table storage.buckets add column if not exists file_size_limit bigint, add column if not exists allowed_mime_types text[]`)
+  await runMigration('0066_sicurezza.sql')
+  await runMigration('0066_sicurezza.sql') // si può rilanciare
+  const esposte = (await db.query(`select p.oid::regprocedure::text as fn from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')`)).rows.map((r) => r.fn)
+  check('0066 nessuna funzione SECURITY DEFINER si chiama da anon', esposte.length === 0, esposte.join(', '))
+  const trigger = (await db.query(`select p.oid::regprocedure::text as fn from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prosecdef and p.prorettype = 'trigger'::regtype and has_function_privilege('authenticated', p.oid, 'execute')`)).rows.map((r) => r.fn)
+  check('0066 le funzioni dei trigger non si chiamano dall\'app', trigger.length === 0, trigger.join(', '))
+  const b = (await db.query(`select file_size_limit, allowed_mime_types from storage.buckets where id = 'bookings'`)).rows[0]
+  check('0066 il bucket accetta al massimo 10 MB', Number(b.file_size_limit) === 10485760)
+  check('0066 il bucket accetta solo PDF e immagini', JSON.stringify(b.allowed_mime_types) === '["application/pdf","image/*"]')
+  const viaggio = (await db.query(`select id from trips where owner_id = $1 limit 1`, [A])).rows[0].id
+  await asUser(null, 'anon')
+  await throws('0066 anon non chiama is_trip_participant', () => db.query(`select public.is_trip_participant($1)`, [viaggio]))
+  await throws('0066 anon non chiama declare_settlements', () => db.query(`select public.declare_settlements($1, '[]'::jsonb)`, [viaggio]))
+  await throws('0066 anon non chiama balance_version', () => db.query(`select public.balance_version($1)`, [viaggio]))
+  await asUser(A)
+  check('0066 chi ha fatto l\'accesso usa ancora is_trip_participant', (await db.query(`select public.is_trip_participant($1) as p`, [viaggio])).rows[0].p === true)
+  check('0066 chi ha fatto l\'accesso usa ancora balance_version', typeof (await db.query(`select public.balance_version($1) as v`, [viaggio])).rows[0].v === 'string')
+  const luogo = (await db.query(`insert into places (trip_id, name) values ($1, 'Luogo di prova') returning id`, [viaggio])).rows[0].id
+  check('0066 i trigger scattano ancora (registro modifiche)', (await db.query(`select 1 from activity_log where row_id = $1`, [luogo])).rows.length === 1)
+  await db.query(`update places set deleted_at = now() where id = $1`, [luogo])
+  await asUser(null, 'service_role')
+  check('0066 service_role usa ancora is_trip_participant', (await db.query(`select public.is_trip_participant($1) as p`, [viaggio])).rows[0].p === false)
+}
+
 // service_role (script di import): solo le tabelle concesse, nessuna cancellazione
 await asUser(null, 'service_role')
 const svcTrip = (await db.query(`select id from trips limit 1`)).rows

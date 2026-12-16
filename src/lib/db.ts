@@ -21,6 +21,9 @@ export function describeError(error: unknown): string {
   if (/expenses_source_unique/i.test(message)) return t('Questa voce ha già la sua spesa collegata.')
   if (/duplicate key/i.test(message) || code === '23505') return t('Esiste già un elemento uguale.')
   if (/trips_dates_ok/i.test(message)) return t('La data di fine non può essere prima di quella di inizio.')
+  // limiti del bucket dei file (0066): stessi testi del controllo fatto nell'app prima di caricare
+  if (/exceeded the maximum allowed size|payload too large|entity too large/i.test(message)) return t('Il file supera 10 MB: usa un PDF o un\'immagine più leggeri.')
+  if (/mime type .* is not supported|invalid ?mime ?type/i.test(message)) return t('Sono ammessi solo PDF e immagini.')
   // messaggi dell'app che nominano il database (migrazioni, file JSON): passano così come sono
   if (/migrazion|migration|un JSON valido|valid JSON/i.test(message)) return message
   // gli altri errori tecnici non si mostrano mai così come sono: restano nella console, qui un messaggio chiaro

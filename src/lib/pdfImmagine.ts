@@ -7,7 +7,9 @@ const LATO = 1800
 export async function primaPaginaPng(file: File): Promise<File> {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
   pdfjs.GlobalWorkerOptions.workerSrc = (await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')).default
-  const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise
+  // pdf.js 6: niente più eval nei PDF (GHSA-hq66-cqwq-w95j); il documento si chiude dal suo caricamento.
+  const caricamento = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) })
+  const doc = await caricamento.promise
   try {
     const page = await doc.getPage(1)
     const base = page.getViewport({ scale: 1 })
@@ -24,6 +26,6 @@ export async function primaPaginaPng(file: File): Promise<File> {
     if (!blob) throw new Error('png')
     return new File([blob], `${file.name.replace(/\.pdf$/i, '') || 'carta-imbarco'}.png`, { type: 'image/png' })
   } finally {
-    void doc.destroy()
+    void caricamento.destroy()
   }
 }
