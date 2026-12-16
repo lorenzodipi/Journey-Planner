@@ -2,6 +2,7 @@ import { useEffect, useRef, type MutableRefObject, type ReactNode } from 'react'
 import { Loader } from '../faraway/Loader'
 import { creaMappa, creaPin, creaPosizione, inquadra, messaggioMappa, togliPin, useGoogleMaps, useTemaMappa, useTipoMappa, type StatoMappa } from '../lib/googleMaps'
 import { t } from '../i18n'
+import type { Linee } from './lineeMappa'
 
 // Questo file viene caricato solo quando serve una mappa: l'avvio dell'app resta leggero.
 // Le mappe sono quelle di Google Maps (chiara o scura come l'app, con il satellite a richiesta) e servono la rete.
@@ -376,9 +377,13 @@ export function DayMapView({ stops, lines, ends, center, selectedId, onSelect, a
     }
   }
 
+  // linee in WebGL dentro la mappa (ferme mentre si trascina); finché non sono pronte, o se WebGL manca, le Polyline
+  const linee = useRef<Linee | null>(null)
+
   function drawLines() {
     const m = map.current
     if (!m) return
+    if (linee.current) return linee.current.aggiorna(linesRef.current)
     for (const p of polilinee.current) p.setMap(null)
     polilinee.current = disegnaLinee(m, linesRef.current)
   }
@@ -393,7 +398,22 @@ export function DayMapView({ stops, lines, ends, center, selectedId, onSelect, a
     if (apiRef) apiRef.current = { locate: () => posizione.vai() }
     drawPoints()
     drawLines()
+    let vivo = true
+    import('./lineeMappa').then(
+      ({ creaLinee }) => {
+        if (!vivo || map.current !== m) return
+        try {
+          linee.current = creaLinee(m, linesRef.current)
+          for (const p of polilinee.current) p.setMap(null)
+          polilinee.current = []
+        } catch {
+          linee.current = null // restano le Polyline
+        }
+      },
+      () => undefined,
+    )
     return () => {
+      vivo = false
       vista.current = leggiVista(m)
       posizione.rimuovi()
       for (const mk of markers.current) togliPin(mk)
@@ -401,6 +421,8 @@ export function DayMapView({ stops, lines, ends, center, selectedId, onSelect, a
       stopMarkers.current.clear()
       for (const p of polilinee.current) p.setMap(null)
       polilinee.current = []
+      linee.current?.rimuovi()
+      linee.current = null
       google.maps.event.clearInstanceListeners(m)
       map.current = null
       box.replaceChildren()
