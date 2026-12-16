@@ -1265,6 +1265,29 @@ await asUser(null, 'postgres')
   check('0066 service_role usa ancora is_trip_participant', (await db.query(`select public.is_trip_participant($1) as p`, [viaggio])).rows[0].p === false)
 }
 
+// Assistente (0067): tetto di spesa al mese e domande al giorno, solo dalla funzione sul server
+{
+  await asUser(null, 'postgres')
+  await runMigration('0067_assistente_limite.sql')
+  await runMigration('0067_assistente_limite.sql') // si può rilanciare
+  await asUser(null, 'service_role')
+  const inizia = async (tetto, giorno) => (await db.query(`select public.assistente_inizia($1, $2, $3) as s`, [A, tetto, giorno])).rows[0].s
+  check('0067 la prima domanda passa', (await inizia(1000, 2)) === 'ok')
+  check('0067 la seconda domanda del giorno passa', (await inizia(1000, 2)) === 'ok')
+  check('0067 oltre le domande del giorno si ferma', (await inizia(1000, 2)) === 'giorno')
+  await db.query(`select public.assistente_costo($1, 1000)`, [A])
+  check('0067 finito il tetto del mese si ferma', (await inizia(1000, 50)) === 'mese')
+  const r = (await db.query(`select domande, costo_micro from assistente_uso where user_id = $1`, [A])).rows[0]
+  check('0067 conta solo le domande passate e somma il costo', r.domande === 2 && Number(r.costo_micro) === 1000, JSON.stringify(r))
+  check('0067 un\'altra persona ha il suo tetto', (await db.query(`select public.assistente_inizia($1, 1000, 2) as s`, [B])).rows[0].s === 'ok')
+  await asUser(A)
+  await throws('0067 l\'app non legge il conteggio', () => db.query(`select 1 from assistente_uso`))
+  await throws('0067 l\'app non azzera il proprio tetto', () => db.query(`select public.assistente_costo($1, -1000000)`, [A]))
+  await throws('0067 l\'app non chiama assistente_inizia', () => db.query(`select public.assistente_inizia($1, 999999999, 999)`, [A]))
+  await asUser(null, 'anon')
+  await throws('0067 senza accesso niente conteggio', () => db.query(`select 1 from assistente_uso`))
+}
+
 // service_role (script di import): solo le tabelle concesse, nessuna cancellazione
 await asUser(null, 'service_role')
 const svcTrip = (await db.query(`select id from trips limit 1`)).rows

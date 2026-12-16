@@ -317,6 +317,14 @@ function entro(ms: number): AbortSignal {
   return c.signal
 }
 
+/**
+ * Versioni del ripiego currency-api da provare: la pubblicazione di ieri e quella di due giorni fa (UTC), mai `@latest`.
+ * Il pacchetto esce ogni giorno con la data come etichetta: una versione datata non cambia più dopo l'uscita.
+ */
+export function versioniCambi(adesso = new Date()): string[] {
+  return [1, 2].map((giorni) => new Date(adesso.getTime() - giorni * 86_400_000).toISOString().slice(0, 10))
+}
+
 /** Come `fetchFxRate`, ma dice anche da dove viene il tasso e a che ora è stato letto (si salva sulla spesa, #50). */
 export async function fetchFxQuote(local: string, base: string): Promise<{ rate: number; source: string; at: string }> {
   if (local.toUpperCase() === base.toUpperCase()) return { rate: 1, source: 'Valuta del viaggio', at: new Date().toISOString() }
@@ -331,7 +339,11 @@ export async function fetchFxQuote(local: string, base: string): Promise<{ rate:
     // rete assente o servizio fermo: si prova il ripiego
   }
   const low = local.toLowerCase()
-  const res = await fetch(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/${low}.json`, { signal: entro(FX_TIMEOUT_MS) }).catch(() => null)
+  let res: Response | null = null
+  for (const versione of versioniCambi()) {
+    res = await fetch(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${versione}/v1/currencies/${low}.json`, { signal: entro(FX_TIMEOUT_MS) }).catch(() => null)
+    if (res?.ok) break
+  }
   if (!res || !res.ok) throw new Error('Servizio dei cambi non raggiungibile. Scrivi il tasso a mano.')
   const json = (await res.json()) as Record<string, Record<string, number> | string>
   const table = json[low]

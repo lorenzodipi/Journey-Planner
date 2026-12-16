@@ -2533,5 +2533,7 @@
  "La mappa non è disponibile in questa versione dell’app.": "The map isn’t available in this version of the app.",
  "Per vedere la mappa serve la connessione.": "You need a connection to see the map.",
  "Non riesco a caricare la mappa. Riprova tra poco.": "I can’t load the map. Try again in a moment.",
- "Tempi con i mezzi: Google Maps": "Public transport times: Google Maps"
+ "Tempi con i mezzi: Google Maps": "Public transport times: Google Maps",
+ "Per questo mese hai usato tutte le domande all'assistente. Ricominciano il primo giorno del mese prossimo.": "You've used all your assistant questions for this month. They start again on the first day of next month.",
+ "Per oggi hai fatto tutte le domande all'assistente. Riprova domani.": "You've asked all your assistant questions for today. Try again tomorrow."
 }

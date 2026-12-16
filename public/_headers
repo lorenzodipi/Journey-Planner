@@ -1,0 +1,11 @@
+# Header di sicurezza del sito (Cloudflare Workers, assets statici). Regole in docs/linee-guida/02-regole-generali.md.
+# La CSP è per ora solo «Report-Only»: non blocca niente, scrive nella console cosa bloccherebbe. Si passa a
+# Content-Security-Policy quando sul sito vero non segnala più niente. L'impronta sha256 è quella dello script del tema
+# in index.html: se cambi quello script, il test src/lib/sicurezzaHeader.test.ts ricorda di aggiornarla.
+/*
+  Strict-Transport-Security: max-age=86400
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(self), camera=(), microphone=(), payment=(), usb=(), serial=(), bluetooth=(), interest-cohort=()
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'sha256-0R3WkQjfOfBSgXlm2G/PABnn2OqYf44nmmnWUrxmHUc=' https://maps.googleapis.com https://maps.gstatic.com blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co https://*.googleapis.com https://*.gstatic.com https://*.google.com https://routing.openstreetmap.de https://api.frankfurter.dev https://cdn.jsdelivr.net https://earthquake.usgs.gov https://raw.githubusercontent.com; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'

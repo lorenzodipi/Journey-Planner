@@ -124,6 +124,25 @@ export const _impostaAttesaProva = (ms: number) => {
   attesaProva = ms
 }
 
+/** Tetto della funzione (0067): 429 con { codice: 'mese' | 'giorno' }. Qualunque altro errore torna null. */
+export async function codiceTetto(error: unknown): Promise<'mese' | 'giorno' | null> {
+  const risposta = (error as { context?: unknown })?.context
+  if (!(risposta instanceof Response) || risposta.status !== 429) return null
+  try {
+    const corpo = (await risposta.clone().json()) as { codice?: unknown }
+    return corpo.codice === 'mese' || corpo.codice === 'giorno' ? corpo.codice : null
+  } catch {
+    return null
+  }
+}
+
+/** Cosa dire quando le domande sono finite. */
+export function messaggioTetto(codice: 'mese' | 'giorno'): string {
+  return codice === 'mese'
+    ? t('Per questo mese hai usato tutte le domande all\'assistente. Ricominciano il primo giorno del mese prossimo.')
+    : t('Per oggi hai fatto tutte le domande all\'assistente. Riprova domani.')
+}
+
 /**
  * Chiede all'assistente. Non lancia mai: se la funzione non c'è, non ha la chiave o non risponde, torna alla modalità prova.
  */
@@ -134,6 +153,8 @@ export async function chiedi(storia: readonly Messaggio[], trip: Trip, oggi: str
       const { data, error } = await supabase.functions.invoke('assistente', {
         body: { lingua: LINGUA, oggi, contesto: contestoViaggio(trip, oggi, vis), messaggi: storia.slice(-12) },
       })
+      const tetto = error ? await codiceTetto(error) : null
+      if (tetto) return { testo: messaggioTetto(tetto), prova: false }
       const testo = error ? null : testoDalServer(data)
       if (testo) return { testo, prova: false }
     } catch {
