@@ -231,12 +231,7 @@ export function ViaggiPage({ onChosen }: { onChosen?: () => void }) {
           }
         />
       ) : (
-        <>
-          <Affianca uguali>{(sezioni.length > 1 ? mostrati : lista).map(conAzioni)}</Affianca>
-          <Pulsante color="tertiary" onPress={() => setInvito(true)}>
-            {tt('Ho un invito')}
-          </Pulsante>
-        </>
+        <Affianca uguali>{(sezioni.length > 1 ? mostrati : lista).map(conAzioni)}</Affianca>
       )}
     </Schermata>
   )
