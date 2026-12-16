@@ -9,7 +9,7 @@ Journey Planner, con il nome e il marchio **Faraway**, è un planner di viaggio 
 - Funziona **anche senza rete**: le modifiche frequenti partono subito sul telefono e si inviano quando torna la connessione.
 - È **condiviso**: un viaggio ha più viaggiatori, ognuno con il suo account; spese e saldi si dividono tra loro.
 
-È disponibile come sito (GitHub Pages, PWA installabile) e come app Android e iOS (Capacitor). Backend: Supabase (Postgres con Row Level Security, Auth, Storage).
+È disponibile come sito (https://faraway-travel.it su Cloudflare, PWA installabile) e come app Android e iOS (Capacitor). Backend: Supabase (Postgres con Row Level Security, Auth, Storage, Edge Functions); luoghi, foto, meteo e mappe da Google Maps Platform.
 
 ## Per chi
 
