@@ -88,7 +88,11 @@ async function places(path: string, init: { metodo?: string; campi: string; corp
     body: init.corpo ? JSON.stringify(init.corpo) : undefined,
   })
   if (r.status === 404) return null
-  if (!r.ok) throw new Error(`places ${r.status}`)
+  if (!r.ok) {
+    // solo il motivo dato da Google (mai la chiave), per capire gli errori dai log della funzione
+    const e = (await r.json().catch(() => null)) as { error?: { status?: string; message?: string; details?: { reason?: string }[] } } | null
+    throw new Error(`places ${r.status} ${e?.error?.status ?? ''} ${e?.error?.details?.map((d) => d.reason).filter(Boolean).join(',') ?? ''} ${(e?.error?.message ?? '').slice(0, 160)}`.trim())
+  }
   return r.json()
 }
 
