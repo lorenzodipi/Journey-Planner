@@ -3,6 +3,7 @@
 // Posizione (indirizzo), Nel viaggio (visite e prenotazioni), Altri dettagli (latitudine e longitudine).
 // Da Google si prendono solo place_id e coordinate; nome, indirizzo e città di Google si mostrano nel riquadro
 // «Su Google Maps» da copiare a mano (condizioni di Google, src/lib/google.ts).
+import { attendi } from '../../lib/attesa'
 import { describeError } from '../../lib/db'
 import { SceltaIcona } from '../../faraway/SceltaIcona'
 import { glifoCategoria, iconaDalNome } from '../../lib/categoryIcon'
@@ -197,7 +198,8 @@ export function LuogoSheet({ trip, place, open, onClose, focusPosition }: Props)
     setLeggoLink(true)
     setLinkHint(null)
     try {
-      const l = await luogoDalLink(testo)
+      // la pagina resta coperta dalla rotellina finché Google risponde (regola dei caricamenti)
+      const l = await attendi(() => luogoDalLink(testo))
       if (ultimoLink.current !== testo) return
       usa(l)
       setLinkHint(l.lat != null ? { ok: true, text: tt('Posizione letta dal link') } : { ok: false, text: tt('Non trovo la posizione in questo link: cerca il luogo qui sopra.') })

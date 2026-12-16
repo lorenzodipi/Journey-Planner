@@ -77,6 +77,7 @@ Regole di Google da rispettare (Termini di Maps Platform):
 - **Si salvano solo `google_place_id` (per sempre) e le coordinate** (al massimo 30 giorni): la funzione le rinnova ogni 25 giorni con l'azione `rinnova` e le cancella se non riesce oltre i 29. La chiama ogni notte pg_cron (lavoro `google-rinnova-coordinate`, 0065, con pg_net), con un segreto casuale nato nel database (`google_segreti`, letto solo dalla funzione: mai su Git). `google_coords_at` dice quando sono state prese da Google; se la persona cambia le coordinate a mano il trigger `coordinate_proprie` lo azzera e non sono più di Google.
 - **Nome, indirizzo e città li scrive chi usa l'app.** Quelli di Google si mostrano nel riquadro «Su Google Maps» (`RiquadroGoogle`), con un pulsante per copiare ciascuno; non si compilano da soli nei campi e non si salvano.
 - **Niente risultati di Google sul telefono**: né ricerche, né link letti, né foto (la foto del luogo si chiede ogni volta, resta solo in memoria e porta il nome dell'autore con il suo link e «Google Maps»).
+- **Mentre si legge un link di Google Maps** (Nuovo luogo, Nuovo alloggio) la pagina è coperta dalla rotellina (`attendi()`), come per ogni attesa del server; il testo «Leggo il link…» resta sotto il campo per chi usa uno screen reader.
 - Il pin non si sposta a mano: la posizione viene dalla ricerca o da un link di Google Maps (anche corto, `maps.app.goo.gl`).
 - I luoghi già salvati prima restano come sono.
 

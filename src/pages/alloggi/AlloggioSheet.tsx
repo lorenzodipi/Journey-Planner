@@ -1,6 +1,7 @@
 // Foglio «Nuovo alloggio» / «Modifica alloggio» (#39, #58), a gruppi: Dove (prima il link di Google Maps, che compila il
 // resto), Quando (check-in → check-out con le notti), Costo, Camera e contatti, Accesso e Wi-Fi, Altri dettagli (persone nella
 // prenotazione, telefono, email, chi dorme qui).
+import { attendi } from '../../lib/attesa'
 import { useConflitto } from '../../faraway/useConflitto'
 import { DocumentiCollegati } from '../documenti/DocumentiCollegati'
 import { Fragment, useRef, useState, type ReactNode } from 'react'
@@ -68,7 +69,7 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
     if (!sembraLinkMaps(text)) return setMapsInfo(t('Questo non sembra un link di Google Maps.'))
     setMapsInfo(t('Leggo il link…'))
     try {
-      const l = await luogoDalLink(text)
+      const l = await attendi(() => luogoDalLink(text))
       setDaGoogle(l)
       if (l.placeId && l.lat != null && l.lng != null) setPos({ placeId: l.placeId, lat: l.lat, lng: l.lng, coordsAt: new Date().toISOString() })
       setMapsInfo(l.lat != null ? t('Posizione letta dal link') : t('Link letto, ma non trovo la posizione.'))
