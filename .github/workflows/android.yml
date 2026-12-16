@@ -34,6 +34,9 @@ jobs:
       - name: Build web (modalità nativa)
         run: npm run build:native
         env:
+          # chiavi della mappa nativa (Variables): senza, l'app usa la mappa del sito
+          VITE_GOOGLE_MAPS_ANDROID_KEY: ${{ vars.GOOGLE_MAPS_ANDROID_KEY }}
+          VITE_GOOGLE_MAPS_IOS_KEY: ${{ vars.GOOGLE_MAPS_IOS_KEY }}
           # Valori pubblici per progettazione (Settings > Secrets and variables > Actions > Variables)
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
@@ -78,6 +81,7 @@ jobs:
       - name: Build APK firmato
         working-directory: android
         env:
+          GOOGLE_MAPS_ANDROID_KEY: ${{ vars.GOOGLE_MAPS_ANDROID_KEY }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}

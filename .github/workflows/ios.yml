@@ -42,6 +42,9 @@ jobs:
       - name: Build web (modalità nativa)
         run: npm run build:native
         env:
+          # chiavi della mappa nativa (Variables): senza, l'app usa la mappa del sito
+          VITE_GOOGLE_MAPS_ANDROID_KEY: ${{ vars.GOOGLE_MAPS_ANDROID_KEY }}
+          VITE_GOOGLE_MAPS_IOS_KEY: ${{ vars.GOOGLE_MAPS_IOS_KEY }}
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
           VITE_GOOGLE_MAPS_KEY: ${{ vars.VITE_GOOGLE_MAPS_KEY }}

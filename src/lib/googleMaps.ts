@@ -214,6 +214,11 @@ export function togliPin(pin: google.maps.marker.AdvancedMarkerElement | undefin
 
 const NIENTE_POSIZIONE = () => t('Non riesco a trovare dove sei. Controlla che la posizione sia attiva e riprova.')
 
+/** L'avviso quando «La mia posizione» non riesce (anche per la mappa nativa dell'app). */
+export function avvisoPosizione(e?: GeolocationPositionError): string {
+  return e?.code === 1 ? t('Per mostrare dove sei serve il permesso della posizione: attivalo nelle impostazioni del telefono per Faraway.') : NIENTE_POSIZIONE()
+}
+
 /** «La mia posizione»: un punto blu sulla mappa e la mappa che si sposta lì. Senza permesso o segnale lo dice con un avviso. */
 export function creaPosizione(m: google.maps.Map) {
   let punto: google.maps.marker.AdvancedMarkerElement | null = null
@@ -235,7 +240,7 @@ export function creaPosizione(m: google.maps.Map) {
           m.panTo(c)
           if ((m.getZoom() ?? 0) < 15) m.setZoom(15)
         },
-        (e) => showToast(e.code === 1 ? t('Per mostrare dove sei serve il permesso della posizione: attivalo nelle impostazioni del telefono per Faraway.') : NIENTE_POSIZIONE()),
+        (e) => showToast(avvisoPosizione(e)),
         { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
       )
     },

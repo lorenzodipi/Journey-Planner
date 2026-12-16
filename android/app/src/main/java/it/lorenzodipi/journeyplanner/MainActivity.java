@@ -17,6 +17,8 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         // plugin dell'app (non di npm): proposta di salvare la password dopo l'accesso
         registerPlugin(SalvaPassword.class);
+        // sfondo sotto la pagina quando c'è la mappa nativa (vedi SfondoMappa.java)
+        registerPlugin(SfondoMappa.class);
         super.onCreate(savedInstanceState);
         orientamentoPerLoSchermo(getResources().getConfiguration());
     }

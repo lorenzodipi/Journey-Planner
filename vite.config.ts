@@ -1,6 +1,8 @@
 import { defineConfig } from 'vitest/config'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { cpSync } from 'node:fs'
+import { join } from 'node:path'
 
 // Percorso del sito sul web. GitHub Pages lo serve sotto /Journey-Planner/ (valore di riserva);
 // su un dominio proprio (Cloudflare) sta alla radice: si imposta la variabile VITE_BASE = / nella build.
@@ -20,6 +22,13 @@ export default defineConfig(({ mode }) => {
   },
   plugins: [
     tailwindcss(),
+    // solo nell'app: le immagini dei pin della mappa nativa (scripts/pin-nativi.mjs), lette dal plugin dalla cartella dell'app
+    native && {
+      name: 'pin-mappa-nativa',
+      writeBundle(o: { dir?: string }) {
+        if (o.dir) cpSync(join(import.meta.dirname, 'risorse-native', 'mappa'), join(o.dir, 'mappa'), { recursive: true })
+      },
+    },
     VitePWA({
       // nell'app nativa il modulo virtual:pwa-register resta, ma non fa nulla
       disable: native,

@@ -68,7 +68,7 @@ export interface MapApi {
   flyTo: (id: string) => void
 }
 
-interface MapViewProps {
+export interface MapViewProps {
   pins: MapPin[]
   center: { lat: number; lng: number }
   selectedId: string | null
@@ -307,7 +307,7 @@ function endElement(): HTMLElement {
   return el
 }
 
-interface DayMapProps {
+export interface DayMapProps {
   stops: DayMapStop[]
   lines: DayMapLine[]
   ends: DayMapEnd[]

@@ -61,6 +61,10 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Mappa nativa (plugin @capacitor/google-maps): la chiave arriva dalla variabile GOOGLE_MAPS_ANDROID_KEY della build
+             (android/app/build.gradle), mai scritta nella repo. Vuota = l'app usa la mappa del sito. -->
+        <meta-data android:name="com.google.android.geo.API_KEY" android:value="${MAPS_API_KEY}" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

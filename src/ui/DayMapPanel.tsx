@@ -8,6 +8,7 @@ import { TRANSPORT_COLOR } from '../state/dayRoute'
 import type { Trip } from '../types'
 import { MODE_LABEL } from '../lib/mezzi'
 import { t as tt } from '../i18n'
+import { caricaDayMapView, usaMappaNativa } from '../lib/mappaNativa'
 
 type DayMapComponent = typeof import('./MapView').DayMapView
 type PuntoMappa = Parameters<DayMapComponent>[0]['stops'][number]
@@ -71,8 +72,8 @@ export function DayMapPanel({
 
   useEffect(() => {
     let active = true
-    import('./MapView').then(
-      (m) => active && setView(() => m.DayMapView),
+    caricaDayMapView().then(
+      (V) => active && setView(() => V),
       () => active && setLoadError(true),
     )
     return () => {
@@ -104,7 +105,8 @@ export function DayMapPanel({
       <div className="map" style={bare ? { height: `${height}px`, borderRadius: 0 } : { height: `${height}px`, border: '1.5px solid var(--border-strong)' }}>
         {View ? (
           <>
-            <View stops={punti} lines={lines} ends={ends} center={centro} selectedId={selectedId} onSelect={onSelect} apiRef={comandi} />
+            {/* mappa nativa (app): mentre è aperta quella a schermo intero la piccola si toglie, due mappe native si rubano i tocchi */}
+            {grande && usaMappaNativa() ? null : <View stops={punti} lines={lines} ends={ends} center={centro} selectedId={selectedId} onSelect={onSelect} apiRef={comandi} />}
             <div className="fa-mapctl giu">
               <PulsanteSatellite />
               <button type="button" className="fa-ib" aria-label={tt('La mia posizione')} onClick={() => comandi.current?.locate()}>

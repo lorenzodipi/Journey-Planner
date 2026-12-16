@@ -334,3 +334,35 @@ fieldset {
     animation-duration: 2s;
   }
 }
+
+/* Mappa nativa nell'app Android (src/lib/bucoMappa.ts): la mappa sta dietro la pagina, che si fa trasparente;
+   sotto c'è lo sfondo dell'app (SfondoMappa.java). Nella mappa a tutta pagina la pagina sotto il foglio si nasconde. */
+html.jp-mappa-nativa,
+html.jp-mappa-nativa body {
+  background: transparent !important;
+}
+html.jp-mappa-modale body {
+  visibility: hidden;
+}
+html.jp-mappa-modale dialog[open]:has(capacitor-google-map) {
+  visibility: visible;
+}
+/* il velo scuro resta intorno alla mappa: quattro fasce, il buco segue il riquadro (variabili da bucoMappa.ts) */
+html.jp-mappa-modale dialog[open]:has(capacitor-google-map)::backdrop {
+  background-color: transparent;
+  background-image: linear-gradient(var(--scrim), var(--scrim)), linear-gradient(var(--scrim), var(--scrim)), linear-gradient(var(--scrim), var(--scrim)), linear-gradient(var(--scrim), var(--scrim));
+  background-repeat: no-repeat;
+  background-size:
+    100% var(--jp-buco-t, 0px),
+    100% calc(100% - var(--jp-buco-b, 0px)),
+    var(--jp-buco-l, 0px) calc(var(--jp-buco-b, 0px) - var(--jp-buco-t, 0px)),
+    calc(100% - var(--jp-buco-r, 0px)) calc(var(--jp-buco-b, 0px) - var(--jp-buco-t, 0px));
+  background-position:
+    0 0,
+    0 var(--jp-buco-b, 0px),
+    0 var(--jp-buco-t, 0px),
+    var(--jp-buco-r, 0px) var(--jp-buco-t, 0px);
+}
+capacitor-google-map {
+  display: block;
+}

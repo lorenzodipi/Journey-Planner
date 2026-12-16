@@ -10,6 +10,8 @@ android {
         // In CI: VERSION_CODE = numero progressivo del run, VERSION_NAME = es. 0.1.42
         versionCode Integer.parseInt(System.getenv("VERSION_CODE") ?: "1")
         versionName System.getenv("VERSION_NAME") ?: "1.0"
+        // chiave della mappa nativa (Variables del repo su GitHub): mai scritta nei file
+        manifestPlaceholders = [MAPS_API_KEY: System.getenv("GOOGLE_MAPS_ANDROID_KEY") ?: ""]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

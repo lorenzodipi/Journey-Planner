@@ -15,6 +15,7 @@ import { showToast } from '../state/toast'
 import { useTrip, useTrips } from '../state/trip'
 import type { Place, PlaceStatus, Trip } from '../types'
 import type { MapApi, MapPin } from '../ui/MapView'
+import { caricaMapView } from '../lib/mappaNativa'
 import { usePlacePhoto } from '../ui/usePlacePhoto'
 import { Ic } from '../ui/Sprite'
 import { Campo, Chip, Pulsante, PulsanteIcona, Segmenti } from '../faraway/base'
@@ -470,8 +471,8 @@ function MappaAccanto({ places, selectedId, onSelect, onIngrandisci }: { places:
 
   useEffect(() => {
     let active = true
-    import('../ui/MapView').then(
-      (m) => active && setView(() => m.MapView),
+    caricaMapView().then(
+      (V) => active && setView(() => V),
       () => active && setLoadError(true),
     )
     return () => {
@@ -537,8 +538,8 @@ function Mappa({ setVista, grande }: { setVista: (v: Vista) => void; grande?: bo
   // il codice della mappa si scarica solo quando si apre la Mappa
   useEffect(() => {
     let active = true
-    import('../ui/MapView').then(
-      (m) => active && setView(() => m.MapView),
+    caricaMapView().then(
+      (V) => active && setView(() => V),
       () => active && setLoadError(true),
     )
     return () => {
