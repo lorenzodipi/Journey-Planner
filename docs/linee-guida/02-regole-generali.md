@@ -10,7 +10,7 @@
 - Prima di cambiare un'interfaccia importante si mostra un mock se lo chiede; nei mock si usano i dati veri del viaggio.
 
 ### Repo e Git
-- Si lavora solo su `lorenzodipi/Journey-Planner`, direttamente su `main`. Ogni push pubblica il sito e costruisce APK e IPA.
+- Si lavora solo su `lorenzodipi/Journey-Planner`, direttamente su `main`. Ogni push pubblica il sito e costruisce l'APK; l'IPA iOS si lancia solo a mano (Actions > «App iOS (IPA per SideStore)» > Run workflow).
 - Messaggi di commit in italiano e descrittivi, con i trailer `Co-Authored-By` e `Claude-Session` della sessione.
 - Prima di ogni push: `npx tsc --noEmit -p .`, `npx vitest run`, e `npm run test:sql` se si tocca lo schema.
 - A lavoro finito e controlli passati si pubblica da soli (commit e push), senza chiedere; ci si ferma solo se Lorenzo dice di non pubblicare.

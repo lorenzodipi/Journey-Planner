@@ -10,7 +10,7 @@ Prima di toccare il codice leggi le linee guida in [docs/linee-guida](docs/linee
 ## Sicurezza e repo
 - Lavora solo su `main` di `lorenzodipi/Journey-Planner`. **Mai** modificare `stefanoVeni/iceland-roadtrip`: non è di Lorenzo.
 - La repo è **pubblica**: mai committare dati personali, email, file `.env*`, la chiave `service_role` di Supabase.
-- Ogni push pubblica il sito e costruisce APK e IPA.
+- Ogni push pubblica il sito e costruisce l'APK. L'IPA iOS **non** parte più da sola: la lancia Lorenzo a mano (Actions > «App iOS (IPA per SideStore)» > Run workflow).
 - **Pubblicazione automatica**: a lavoro finito e con i controlli sotto passati, commit e push su `main` si fanno da soli, senza chiedere. Si ferma solo se Lorenzo dice esplicitamente di non pubblicare (o di aspettare), o se un controllo non passa.
 - Commit in italiano e descrittivi, con i trailer `Co-Authored-By` e `Claude-Session` della sessione. Dopo il push `origin/main` deve coincidere con `HEAD`.
 

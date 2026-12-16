@@ -61,7 +61,7 @@ https://developer.android.com/developer-verification
 
 ## iOS (SideStore)
 
-1. Parte da sola a ogni commit su `main`; per rilanciarla a mano: Actions > **App iOS (IPA per SideStore)** > *Run workflow* (10–15 minuti, gira su macOS).
+1. Non parte più a ogni commit: si lancia a mano da Actions > **App iOS (IPA per SideStore)** > *Run workflow* (10–15 minuti, gira su macOS).
 2. Dall'iPhone apri Releases > **ios-latest** e scarica `JourneyPlanner.ipa` (Safari lo salva in File).
 3. In SideStore: **+** in alto a sinistra > scegli `JourneyPlanner.ipa`. SideStore lo firma con il tuo Apple ID.
 4. Aggiornare: scarichi il nuovo IPA e lo reinstalli dallo stesso modo (stesso identificativo = i dati restano).
