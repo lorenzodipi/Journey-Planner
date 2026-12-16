@@ -420,6 +420,8 @@ export function TappeLista({ trip, day, header, ctx, segments, openId, onToggle,
           )
         })}
       </ol>
+      {/* condizioni di Google: i tempi dei mezzi pubblici portano il nome della fonte, anche dove non c'è la mappa */}
+      {[...segments.values()].some((x) => x.google) ? <p className="fa-fonte">{t('Tempi con i mezzi: Google Maps')}</p> : null}
       <span className="sr-only" role="status" aria-live="polite">
         {annuncio}
       </span>

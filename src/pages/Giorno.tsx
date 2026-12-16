@@ -433,7 +433,7 @@ export function DettaglioGiorno({ id, incastrato }: { id: string; incastrato?: b
         const da = day.items[i - 1]
         const a = day.items[i]
         const leg = da && a ? route.legs.find((l) => l.fromId === da.id && l.toId === a.id) : undefined
-        return da && a && leg ? <SpostamentoSheet key={a.id} open da={da} a={a} leg={leg} strada={route.routes[leg.key]} imp={imp} onClose={() => setSheet(null)} /> : null
+        return da && a && leg ? <SpostamentoSheet key={a.id} open da={da} a={a} leg={leg} strada={route.routes[leg.key]} mezzi={route.mezzi[leg.key]} imp={imp} onClose={() => setSheet(null)} /> : null
       })()}
       {sheet?.kind === 'slitta' ? <SlittaSheet key={sheet.item.id} trip={trip} day={day} item={sheet.item} nowMin={ctx.nowMin} open onClose={() => setSheet(null)} /> : null}
       {stayEdit ? <AlloggioSheet key={stayEdit.id} trip={trip} stay={stayEdit} open onClose={() => setStayEdit(null)} /> : null}

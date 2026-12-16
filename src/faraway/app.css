@@ -426,6 +426,8 @@ sup{margin-left:0}
 .k-Tappa .grip:hover,.k-Tappa .grip:focus-visible,.k-Tappa .stp.drag .grip{opacity:1;color:var(--azzurro-ink)}
 .k-Tappa .grip:focus-visible{outline:3px solid var(--focus);outline-offset:0}
 .k-Tappa .steps.trascina{-webkit-user-select:none;user-select:none}
+/* fonte dei tempi con i mezzi (Google): testo piccolo sotto le tappe, come chiede Google per i dati senza mappa */
+.fa-fonte{margin:8px 0 0;font:400 12px/16px Roboto,var(--font-sans);color:var(--ink-muted)}
 .k-Tappa .steps.trascina>li{transition:transform 160ms cubic-bezier(.23,1,.32,1)}
 .k-Tappa .steps.trascina .seg .sg{opacity:.35}
 .k-Tappa .stp.drag{position:relative;z-index:5;filter:drop-shadow(0 14px 18px rgba(0,0,0,.28))}

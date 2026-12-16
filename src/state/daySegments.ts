@@ -5,7 +5,8 @@ import { useDayRoute } from './dayRoute'
 
 /**
  * Percorso del giorno e spostamento che porta a ciascuna tappa (solo tra tappe consecutive con posizione): il mezzo scelto
- * a mano o quello del viaggio, la durata scritta a mano o quella del percorso su strada, altrimenti la stima.
+ * a mano o quello del viaggio, la durata scritta a mano, quella del percorso su strada o quella di Google con i mezzi
+ * pubblici, altrimenti la stima.
  */
 export function useDaySegments(trip: Trip, day: Day | undefined) {
   const route = useDayRoute(trip, day ?? { id: '', date: '', city: '', items: [] })
@@ -20,9 +21,11 @@ export function useDaySegments(trip: Trip, day: Day | undefined) {
       const leg = legByEnds.get(`${day.items[i - 1].id}>${item.id}`)
       if (!leg) continue
       const strada = leg.kind === 'walk' || leg.kind === 'bike' || leg.kind === 'drive' ? route.routes[leg.key] : undefined
-      m.set(item.id, spostamento(leg.straightM, { scelto: sceltoPer(item), minuti: item.arriveMinutes, via: leg.via?.mode, imp, strada }))
+      const g = leg.kind === 'line' && !leg.via ? route.mezzi[leg.key] : undefined
+      const mezzi = g ? { meters: g.metri, seconds: g.secondi } : undefined
+      m.set(item.id, spostamento(leg.straightM, { scelto: sceltoPer(item), minuti: item.arriveMinutes, via: leg.via?.mode, imp, strada, mezzi }))
     }
     return m
-  }, [day, route.legs, route.routes, imp])
+  }, [day, route.legs, route.routes, route.mezzi, imp])
   return { route, stopById, segments, imp }
 }

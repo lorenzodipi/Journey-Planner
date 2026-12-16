@@ -94,6 +94,8 @@ export interface Spostamento {
   fonte: Fonte
   /** la durata è scritta a mano */
   manuale: boolean
+  /** la durata con i mezzi pubblici viene da Google (va citato «Google Maps») */
+  google?: boolean
 }
 
 /** «45 min», «2 h 07». */
@@ -107,14 +109,25 @@ export function durata(min: number): string {
 
 /**
  * Lo spostamento tra due tappe. `strada` = percorso calcolato lungo le strade per quel tratto (a piedi o in auto), se c'è;
- * `minuti` = durata scritta a mano, che vince su tutto.
+ * `minuti` = durata scritta a mano, che vince su tutto; `mezzi` = tempo con i mezzi pubblici di Google (vince sulla stima).
  */
-export function spostamento(lineaAriaM: number, o: { scelto?: MezzoTratto | null; minuti?: number | null; via?: TransportMode; imp: Impostazioni; strada?: { meters: number; seconds: number } | null }): Spostamento {
+export function spostamento(
+  lineaAriaM: number,
+  o: { scelto?: MezzoTratto | null; minuti?: number | null; via?: TransportMode; imp: Impostazioni; strada?: { meters: number; seconds: number } | null; mezzi?: { meters: number; seconds: number } | null },
+): Spostamento {
   const { mezzo, fonte } = scegliMezzo(lineaAriaM, o)
-  const meters = o.strada?.meters || lineaAriaM * DETOUR
   const manuale = o.minuti != null && o.minuti > 0
-  const minutes = manuale ? (o.minuti as number) : o.strada && o.strada.seconds > 0 && tipoSuMappa(mezzo) !== 'line' ? Math.max(1, Math.round(o.strada.seconds / 60)) : minutiStimati(mezzo, lineaAriaM * DETOUR)
-  return { mode: mezzo, text: `${TESTO[mezzo]} · ${durata(minutes)}`, minutes, meters, icon: GLIFO[mezzo], fonte, manuale }
+  // «Con i mezzi» (non un trasporto prenotato): il tempo vero di Google, se c'è
+  const google = !manuale && !o.via && (mezzo === 'transit' || mezzo === 'other') && !!o.mezzi && o.mezzi.seconds > 0
+  const meters = (google ? o.mezzi?.meters : o.strada?.meters) || lineaAriaM * DETOUR
+  const minutes = manuale
+    ? (o.minuti as number)
+    : google
+      ? Math.max(1, Math.round((o.mezzi as { seconds: number }).seconds / 60))
+      : o.strada && o.strada.seconds > 0 && tipoSuMappa(mezzo) !== 'line'
+        ? Math.max(1, Math.round(o.strada.seconds / 60))
+        : minutiStimati(mezzo, lineaAriaM * DETOUR)
+  return { mode: mezzo, text: `${TESTO[mezzo]} · ${durata(minutes)}`, minutes, meters, icon: GLIFO[mezzo], fonte, manuale, ...(google ? { google } : {}) }
 }
 
 /** «a piedi», «in auto», «tra autobus e a piedi», «tra metro, autobus e a piedi». */

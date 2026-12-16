@@ -12,6 +12,7 @@ import {
   type WalkRoute,
 } from '../lib/dayRoute'
 import { impostazioniViaggio, scegliMezzo, sceltoPer } from '../lib/spostamenti'
+import { oraPartenza, partenza, PUBBLICI, trattoMezzi, type TrattoMezzi } from '../lib/mezziGoogle'
 import type { DayMapEnd, DayMapLine } from '../ui/MapView'
 import { MODE_LABEL } from '../lib/mezzi'
 import type { Day, Trip } from '../types'
@@ -29,14 +30,17 @@ export interface DayRoute {
   walks: Leg[]
   /** percorso a piedi per tratto: `undefined` = in calcolo, `null` = non disponibile */
   routes: Record<string, WalkRoute | null>
+  /** tempi veri con i mezzi pubblici (Google) per i tratti «con i mezzi»: solo in memoria, `null` = Google non ne ha */
+  mezzi: Record<string, TrattoMezzi | null>
   transports: TransportLine[]
   lines: DayMapLine[]
   ends: DayMapEnd[]
 }
 
 /** Tappe, tratti e trasporti di un giorno; i percorsi a piedi si calcolano (o si rileggono dalla cache) uno alla volta. */
-export function useDayRoute(trip: Pick<Trip, 'places' | 'transports' | 'moveMode' | 'walkMaxMin'>, day: Day): DayRoute {
+export function useDayRoute(trip: Pick<Trip, 'places' | 'transports' | 'moveMode' | 'walkMaxMin' | 'timezone'>, day: Day): DayRoute {
   const [routes, setRoutes] = useState<Record<string, WalkRoute | null>>({})
+  const [mezzi, setMezzi] = useState<Record<string, TrattoMezzi | null>>({})
   const { stops, missing } = useMemo(() => dayStops(day, trip.places), [day, trip.places])
   const transports = useMemo(() => dayTransportLines(day, trip.transports), [day, trip.transports])
   const imp = useMemo(() => impostazioniViaggio(trip), [trip.moveMode, trip.walkMaxMin]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -62,6 +66,29 @@ export function useDayRoute(trip: Pick<Trip, 'places' | 'transports' | 'moveMode
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [legsSig])
 
+  // con i mezzi pubblici: i tempi veri di Google, uno alla volta; senza rete o in demo resta la stima
+  const pubblici = useMemo(() => legs.filter((l) => l.kind === 'line' && !l.via && l.mezzo && PUBBLICI.has(l.mezzo)), [legs])
+  const orari = useMemo(() => new Map(day.items.map((i) => [i.id, oraPartenza(i)])), [day.items])
+  const pubbliciSig = pubblici.map((l) => `${l.key}@${orari.get(l.fromId ?? '') ?? ''}`).join('|')
+  useEffect(() => {
+    setMezzi({})
+    if (pubblici.length === 0 || !day.date || !trip.timezone) return
+    let vivo = true
+    void (async () => {
+      for (const leg of pubblici) {
+        if (!vivo) return
+        const quando = partenza(day.date, orari.get(leg.fromId ?? '') ?? '10:00', trip.timezone, new Date())
+        const t = await trattoMezzi(leg.from, leg.to, quando)
+        if (vivo) setMezzi((prev) => ({ ...prev, [leg.key]: t }))
+      }
+    })()
+    return () => {
+      vivo = false
+    }
+    // pubbliciSig descrive i tratti e le ore di partenza
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pubbliciSig, day.date, trip.timezone])
+
   const lines: DayMapLine[] = useMemo(() => {
     const straight = (leg: Leg): [number, number][] => [[leg.from.lng, leg.from.lat], [leg.to.lng, leg.to.lat]]
     // a piedi lungo le strade; la linea d'aria solo se il percorso non è (ancora) disponibile o il tratto è troppo lungo
@@ -72,13 +99,15 @@ export function useDayRoute(trip: Pick<Trip, 'places' | 'transports' | 'moveMode
         : { id: leg.key, coords: straight(leg), dashed: true, color: STOP_COLOR }
     })
     for (const leg of legs) {
-      if (leg.kind === 'line' && !leg.via) out.push({ id: leg.key, coords: straight(leg), dashed: true, color: STOP_COLOR })
+      // con i mezzi: il percorso di Google se c'è (tratteggiato, come ogni tratto con un mezzo), altrimenti la linea d'aria
+      const m = mezzi[leg.key]
+      if (leg.kind === 'line' && !leg.via) out.push({ id: leg.key, coords: m && m.coords.length > 1 ? m.coords : straight(leg), dashed: true, color: STOP_COLOR })
     }
     for (const t of transports) {
       out.push({ id: t.id, coords: [[t.from.lng, t.from.lat], [t.to.lng, t.to.lat]], dashed: true, color: TRANSPORT_COLOR })
     }
     return out
-  }, [legs, walks, routes, transports])
+  }, [legs, walks, routes, transports, mezzi])
 
   const ends: DayMapEnd[] = useMemo(
     () =>
@@ -89,5 +118,5 @@ export function useDayRoute(trip: Pick<Trip, 'places' | 'transports' | 'moveMode
     [transports],
   )
 
-  return { stops, missing, legs, walks, routes, transports, lines, ends }
+  return { stops, missing, legs, walks, routes, mezzi, transports, lines, ends }
 }

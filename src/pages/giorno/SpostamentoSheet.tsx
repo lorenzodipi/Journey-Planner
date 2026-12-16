@@ -7,6 +7,7 @@ import { Foglio } from '../../faraway/Foglio'
 import { Riquadri } from '../../faraway/Moduli'
 import { Sv } from '../../faraway/icons'
 import type { Leg, WalkRoute } from '../../lib/dayRoute'
+import type { TrattoMezzi } from '../../lib/mezziGoogle'
 import { formatDuration, parseDuration } from '../../lib/duration'
 import { durata, etichettaMezzo, MEZZI_TRATTO, NOME_MEZZO, scegliMezzo, sceltoPer, spostamento, tipoSuMappa, type Impostazioni, type MezzoTratto } from '../../lib/spostamenti'
 import { formatDistance } from '../../lib/dayRoute'
@@ -18,7 +19,7 @@ type Scelta = MezzoTratto | 'viaggio' | ''
 
 const GLIFO: Record<MezzoTratto, string> = { walk: 'g-tra-walk', bike: 'g-tra-bike', metro: 'g-tra-metro', bus: 'g-tra-bus', train: 'g-tra-train', car: 'g-tra-car' }
 
-export function SpostamentoSheet({ open, onClose, da, a, leg, strada, imp }: {
+export function SpostamentoSheet({ open, onClose, da, a, leg, strada, mezzi, imp }: {
   open: boolean
   onClose: () => void
   da: DayItem
@@ -26,6 +27,8 @@ export function SpostamentoSheet({ open, onClose, da, a, leg, strada, imp }: {
   leg: Leg
   /** percorso su strada già calcolato per questo tratto (a piedi o in auto) */
   strada?: WalkRoute | null
+  /** tempo con i mezzi pubblici di Google per questo tratto (solo in memoria), se c'è */
+  mezzi?: TrattoMezzi | null
   imp: Impostazioni
 }) {
   const t = useTrips()
@@ -34,7 +37,8 @@ export function SpostamentoSheet({ open, onClose, da, a, leg, strada, imp }: {
   // il mezzo che vale senza scelte non è sempre tra i riquadri («Con i mezzi», un traghetto del giorno…): allora ha un
   // riquadro suo, «del viaggio», così quello che si vede tra le tappe è sempre preselezionato (sceglierlo = nessuna scelta)
   const predInRiquadri = (MEZZI_TRATTO as string[]).includes(predefinito)
-  const delViaggio = spostamento(leg.straightM, { via: leg.via?.mode, imp, strada: strada && tipoSuMappa(predefinito) === leg.kind && leg.kind !== 'line' ? strada : undefined })
+  const g = mezzi && !leg.via ? { meters: mezzi.metri, seconds: mezzi.secondi } : undefined
+  const delViaggio = spostamento(leg.straightM, { via: leg.via?.mode, imp, strada: strada && tipoSuMappa(predefinito) === leg.kind && leg.kind !== 'line' ? strada : undefined, mezzi: g })
   const iniziale: Scelta = scelto ?? (predInRiquadri ? (predefinito as MezzoTratto) : 'viaggio')
   const [mezzo, setMezzo] = useState<Scelta>(iniziale)
   const [testo, setTesto] = useState(a.arriveMinutes ? formatDuration(a.arriveMinutes) : '')
@@ -94,6 +98,7 @@ export function SpostamentoSheet({ open, onClose, da, a, leg, strada, imp }: {
           <span className="fa-help">
             {tt('{v0} in linea d’aria. ', { v0: formatDistance(leg.straightM) })}
             {scelto ? tt('Scelto a mano per questo spostamento.') : tt('Senza scelte vale il mezzo del viaggio: {v0}.', { v0: etichettaMezzo(predefinito).toLowerCase() })}
+            {delViaggio.google ? ` ${tt('Tempi con i mezzi: Google Maps')}` : ''}
           </span>
         </Riquadri>
         <CampoDurata

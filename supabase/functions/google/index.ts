@@ -1,5 +1,5 @@
 // Funzione «google» (Supabase Edge Function, Deno): l'unico punto da cui l'app parla con Google Maps Platform.
-// La chiave sta solo qui, come segreto della funzione: GOOGLE_SERVER_KEY (Places API (New) e Weather API).
+// La chiave sta solo qui, come segreto della funzione: GOOGLE_SERVER_KEY (Places API (New), Weather API e Routes API).
 // Rinnovo delle coordinate: segreto in public.google_segreti (migrazione 0065), mandato da pg_cron nell'header x-cron-secret.
 //
 // Azioni (POST, JSON { azione, … }):
@@ -9,6 +9,7 @@
 //  - trova       { testo, vicino? }          → solo place_id e coordinate (Trova posizioni)
 //  - foto        { placeId }                 → una foto del luogo con il nome dell'autore
 //  - meteo       { lat, lng }                → 72 ore e 10 giorni nel formato che l'app già legge (cache: ore 1 h, giorni 24 h)
+//  - mezzi       { da, a, quando }           → durata e tracciato con i mezzi pubblici (Routes API, mai in cache)
 //  - rinnova     (solo pg_cron)              → rilegge le coordinate prima dei 30 giorni
 //
 // Condizioni di Google rispettate qui: nessun nome o indirizzo salvato nel database dell'app (solo place_id e
@@ -17,6 +18,7 @@
 
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { giorniOpenMeteo, oreOpenMeteo, type GiornoG, type OraG } from './meteo.ts'
+import { CAMPI_MEZZI, leggiMezzi, puntoValido, quandoValido, richiestaMezzi, ROUTES_URL } from './mezzi.ts'
 
 const ORIGINI = ['https://faraway-travel.it', 'https://www.faraway-travel.it', 'https://localhost', 'capacitor://localhost', 'http://127.0.0.1:5199', 'http://localhost:5199']
 const LIMITE_GIORNO = 400
@@ -351,6 +353,21 @@ Deno.serve(async (req) => {
         if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return json({ codice: 'richiesta' }, 400)
         const m = await meteo(lat, lng, conta)
         return m ? json(m) : json({ codice: 'limite' }, 429)
+      }
+      case 'mezzi': {
+        const quando = quandoValido(corpo.quando)
+        if (!puntoValido(corpo.da) || !puntoValido(corpo.a) || !quando) return json({ codice: 'richiesta' }, 400)
+        // nessuna cache: durate e percorsi di Google non si conservano
+        const r = await fetch(ROUTES_URL, {
+          method: 'POST',
+          headers: { 'X-Goog-Api-Key': CHIAVE(), 'X-Goog-FieldMask': CAMPI_MEZZI, 'Content-Type': 'application/json' },
+          body: JSON.stringify(richiestaMezzi(corpo.da, corpo.a, quando, l)),
+        })
+        if (!r.ok) {
+          const e = (await r.json().catch(() => null)) as { error?: { status?: string; message?: string } } | null
+          throw new Error(`routes ${r.status} ${e?.error?.status ?? ''} ${(e?.error?.message ?? '').slice(0, 160)}`.trim())
+        }
+        return json({ percorso: leggiMezzi(await r.json()) })
       }
       default:
         return json({ codice: 'azione' }, 400)

@@ -107,3 +107,9 @@ export function meteoGoogle(lat: number, lng: number): Promise<unknown> {
 export function sembraLinkMaps(testo: string): boolean {
   return /^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.|maps\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+)/i.test(testo.trim())
 }
+
+/** Tempi con i mezzi pubblici tra due punti (Routes API). Da non salvare: si chiedono quando servono. `null` = con i mezzi non c'è. */
+export async function percorsoMezzi(da: { lat: number; lng: number }, a: { lat: number; lng: number }, quando: string): Promise<{ secondi: number; metri: number; tracciato: string } | null> {
+  const r = await chiama<{ percorso: { secondi: number; metri: number; tracciato: string } | null }>('mezzi', { da: { lat: da.lat, lng: da.lng }, a: { lat: a.lat, lng: a.lng }, quando })
+  return r.percorso ?? null
+}
