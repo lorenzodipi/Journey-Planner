@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { forecastAvailableFrom, forecastUrl, inForecastRange, parseForecast, weatherLabel } from './weather'
+import { forecastAvailableFrom, inForecastRange, parseForecast, weatherLabel } from './weather'
 
 describe('meteo', () => {
   const json = {
@@ -12,7 +12,7 @@ describe('meteo', () => {
     },
   }
 
-  it('legge la risposta di Open-Meteo', () => {
+  it('legge la risposta della funzione (formato Open-Meteo)', () => {
     expect(parseForecast(json)).toEqual([
       { date: '2026-11-21', code: 0, max: 15, min: 6, rainPct: 5 },
       { date: '2026-11-22', code: 61, max: 12, min: 9, rainPct: 80 },
@@ -32,17 +32,10 @@ describe('meteo', () => {
     expect(weatherLabel(96).label).toBe('Temporale')
   })
 
-  it('finestra di 16 giorni', () => {
-    expect(inForecastRange('2026-11-01', '2026-11-16')).toBe(true)
-    expect(inForecastRange('2026-11-01', '2026-11-17')).toBe(false)
+  it('finestra di 10 giorni', () => {
+    expect(inForecastRange('2026-11-01', '2026-11-10')).toBe(true)
+    expect(inForecastRange('2026-11-01', '2026-11-11')).toBe(false)
     expect(inForecastRange('2026-11-05', '2026-11-04')).toBe(false)
-    expect(forecastAvailableFrom('2026-11-21')).toBe('2026-11-06')
-  })
-
-  it('indirizzo della richiesta', () => {
-    const u = new URL(forecastUrl(35.6812, 139.7671, 'Asia/Tokyo'))
-    expect(u.hostname).toBe('api.open-meteo.com')
-    expect(u.searchParams.get('timezone')).toBe('Asia/Tokyo')
-    expect(u.searchParams.get('latitude')).toBe('35.681')
+    expect(forecastAvailableFrom('2026-11-21')).toBe('2026-11-12')
   })
 })

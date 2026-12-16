@@ -49,7 +49,7 @@ export interface PrevisioniCitta {
   inAttesa: ReadonlySet<string>
 }
 
-/** Previsioni per città, dalla copia sul telefono e poi aggiornate se c'è rete (al massimo ogni 3 ore). */
+/** Previsioni per città, dalla copia sul telefono e poi aggiornate se c'è rete (al massimo ogni ora). */
 export function useCityForecasts(trip: Pick<Trip, 'places' | 'destination' | 'center' | 'timezone' | 'startDate' | 'endDate'>, cities: string[]): Map<string, DayWeather[]> {
   return useCityForecastsStato(trip, cities).map
 }

@@ -1,9 +1,11 @@
 import { daysBetween } from './dates'
 import { t as tt } from '../i18n'
+import { meteoGoogle } from './google'
 
-// Previsioni da Open-Meteo (gratuito, senza chiave). Coprono circa 16 giorni da oggi:
-// prima la scheda lo dice e mostra solo la data da cui saranno disponibili.
-// L'ultimo risultato resta salvato sul telefono per l'uso offline.
+// Previsioni di Google (Weather API) attraverso la funzione «google» di Supabase. Coprono 10 giorni da oggi
+// (le ore, 72 dall'ora attuale): prima la scheda lo dice e mostra solo la data da cui saranno disponibili.
+// Condizioni di Google: le previsioni orarie si tengono al massimo 1 ora, quelle giornaliere 24 ore. Anche la
+// copia sul telefono le rispetta: passata un'ora le ore si buttano, passate 24 ore si butta tutto.
 
 /** Un'ora di previsione (ora locale della destinazione). */
 export interface HourWeather {
@@ -31,8 +33,8 @@ export interface DayWeather {
   hours?: HourWeather[]
 }
 
-export const FORECAST_DAYS = 16
-const FORECAST_TIMEOUT_MS = 10_000
+export const FORECAST_DAYS = 10
+const FORECAST_TIMEOUT_MS = 15_000
 
 export function weatherLabel(code: number): { label: string; icon: string } {
   if (code === 0) return { label: tt('Sereno'), icon: '☀️' }
@@ -122,25 +124,18 @@ export function parseForecast(json: unknown): DayWeather[] {
   return out
 }
 
-export function forecastUrl(lat: number, lng: number, timeZone: string): string {
-  const q = new URLSearchParams({
-    latitude: lat.toFixed(3),
-    longitude: lng.toFixed(3),
-    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
-    hourly: 'temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,relative_humidity_2m',
-    timezone: timeZone,
-    forecast_days: String(FORECAST_DAYS),
-  })
-  return `https://api.open-meteo.com/v1/forecast?${q.toString()}`
-}
-
-export async function fetchForecast(lat: number, lng: number, timeZone: string): Promise<DayWeather[]> {
+export async function fetchForecast(lat: number, lng: number): Promise<DayWeather[]> {
   // una richiesta che non risponde non deve lasciare il caricamento acceso per sempre
-  const stop = new AbortController()
-  const timer = setTimeout(() => stop.abort(), FORECAST_TIMEOUT_MS)
-  const res = await fetch(forecastUrl(lat, lng, timeZone), { signal: stop.signal }).finally(() => clearTimeout(timer))
-  if (!res.ok) throw new Error('Previsioni non raggiungibili.')
-  const days = parseForecast(await res.json())
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const scaduto = new Promise<never>((_, no) => {
+    timer = setTimeout(() => no(new Error('Previsioni non raggiungibili.')), FORECAST_TIMEOUT_MS)
+  })
+  const json = await Promise.race([meteoGoogle(lat, lng), scaduto])
+    .catch(() => {
+      throw new Error('Previsioni non raggiungibili.')
+    })
+    .finally(() => clearTimeout(timer))
+  const days = parseForecast(json)
   if (days.length === 0) throw new Error('Previsioni non disponibili.')
   return days
 }
@@ -188,7 +183,9 @@ export function forecastAvailableFrom(ymd: string): string {
 const KEY = 'jp.weather.v2'
 const KEY_VECCHIA = 'jp.weather.v1'
 export const MAX_COPIE = 24
-const COPIA_MAX_MS = 10 * 24 * 3600_000
+/** Le previsioni giornaliere di Google si tengono al massimo 24 ore, quelle orarie 1 ora. */
+export const COPIA_MAX_MS = 24 * 3600_000
+export const ORE_MAX_MS = 3600_000
 
 export interface CachedForecast {
   key: string
@@ -246,9 +243,12 @@ function scriviCopie(copie: Record<string, CachedForecast>): void {
   }
 }
 
-export function loadForecast(key: string): CachedForecast | null {
+export function loadForecast(key: string, adesso = Date.now()): CachedForecast | null {
   const c = leggiCopie()[key]
-  return c && c.key === key && Array.isArray(c.days) ? c : null
+  if (!c || c.key !== key || !Array.isArray(c.days) || adesso - c.savedAt >= COPIA_MAX_MS) return null
+  // passata un'ora le previsioni ora per ora non si possono più usare: restano i giorni
+  if (adesso - c.savedAt >= ORE_MAX_MS && c.days.some((d) => d.hours)) return { ...c, days: c.days.map(({ hours: _ore, ...giorno }) => giorno) }
+  return c
 }
 
 export function saveForecast(c: CachedForecast): void {
@@ -280,7 +280,7 @@ export function fetchForecastCondiviso(lat: number, lng: number, timeZone: strin
   if (ko && adesso - ko.alle < PAUSA_DOPO_ERRORE_MS) return Promise.reject(ko.errore)
   let p = inCorso.get(key)
   if (!p) {
-    p = fetchForecast(lat, lng, timeZone)
+    p = fetchForecast(lat, lng)
       .then(
         (days) => {
           fallite.delete(key)
@@ -298,4 +298,5 @@ export function fetchForecastCondiviso(lat: number, lng: number, timeZone: strin
   return p
 }
 
-export const FORECAST_TTL_MS = 3 * 60 * 60 * 1000
+/** Si riscarica al massimo ogni ora: le ore di Google non si tengono di più. */
+export const FORECAST_TTL_MS = 60 * 60 * 1000

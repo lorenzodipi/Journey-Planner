@@ -13,7 +13,7 @@ export interface ForecastState {
   error: string | null
 }
 
-/** Previsioni del viaggio: dalla copia sul telefono subito, poi aggiornate se c'è rete (al massimo ogni 3 ore). */
+/** Previsioni del viaggio: dalla copia sul telefono subito, poi aggiornate se c'è rete (al massimo ogni ora). */
 export function useForecast(trip: Pick<Trip, 'center' | 'timezone' | 'startDate' | 'endDate'>): ForecastState {
   const key = forecastKey(trip.center.lat, trip.center.lng, trip.timezone)
   const read = (): ForecastState => {

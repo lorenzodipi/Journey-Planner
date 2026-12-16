@@ -8,14 +8,15 @@
 //  - dettagli    { placeId, sessione? }      → il luogo scelto
 //  - trova       { testo, vicino? }          → solo place_id e coordinate (Trova posizioni)
 //  - foto        { placeId }                 → una foto del luogo con il nome dell'autore
-//  - meteo       { lat, lng }                → previsioni orarie e giornaliere nel formato che l'app già legge
+//  - meteo       { lat, lng }                → 72 ore e 10 giorni nel formato che l'app già legge (cache: ore 1 h, giorni 24 h)
 //  - rinnova     (solo pg_cron)              → rilegge le coordinate prima dei 30 giorni
 //
 // Condizioni di Google rispettate qui: nessun nome o indirizzo salvato nel database dell'app (solo place_id e
-// coordinate per 30 giorni, rinnovate); meteo in cache al massimo un'ora; link, luoghi e foto mai salvati.
+// coordinate per 30 giorni, rinnovate); previsioni in cache al massimo 1 ora (ore) e 24 ore (giorni); link, luoghi e foto mai salvati.
 // Pubblicazione: `supabase functions deploy google --no-verify-jwt` (l'accesso lo controlla la funzione).
 
 import { createClient } from 'jsr:@supabase/supabase-js@2'
+import { giorniOpenMeteo, oreOpenMeteo, type GiornoG, type OraG } from './meteo.ts'
 
 const ORIGINI = ['https://faraway-travel.it', 'https://www.faraway-travel.it', 'https://localhost', 'capacitor://localhost', 'http://127.0.0.1:5199', 'http://localhost:5199']
 const LIMITE_GIORNO = 400
@@ -163,27 +164,15 @@ function leggi(url: string): { nome: string; lat: number | null; lng: number | n
 
 // ---------- meteo ----------
 const WEATHER = 'https://weather.googleapis.com/v1'
-
-/** Il tipo di tempo di Google come codice WMO, quello che l'app già usa per icone e testi. */
-function wmo(tipo = ''): number {
-  const t = tipo.toUpperCase()
-  if (t === 'CLEAR') return 0
-  if (t === 'MOSTLY_CLEAR') return 1
-  if (t === 'PARTLY_CLOUDY') return 2
-  if (t === 'MOSTLY_CLOUDY' || t === 'CLOUDY' || t === 'WINDY') return 3
-  if (t.includes('THUNDER')) return 95
-  if (t.includes('HAIL')) return 96
-  if (t.includes('SNOW') && t.includes('SHOWER')) return 85
-  if (t.includes('SNOW') || t === 'BLOWING_SNOW') return 73
-  if (t.includes('SHOWER')) return 81
-  if (t === 'LIGHT_RAIN' || t === 'LIGHT_TO_MODERATE_RAIN') return 61
-  if (t.includes('RAIN')) return 63
-  return 3
-}
+// Condizioni di Google: previsioni orarie in cache al massimo 1 ora, giornaliere 24 ore.
+const ORE_CACHE_S = 3600
+const GIORNI_CACHE_S = 24 * 3600
+// Le ore arrivano a pagine da 24: 72 ore (3 richieste) bastano per oggi e i due giorni dopo, e in Giappone
+// e Corea Google non va oltre. I 10 giorni arrivano in una richiesta sola.
+const ORE_PREVISTE = 72
 
 interface Pagina<T> {
   nextPageToken?: string
-  timeZone?: { id?: string }
   forecastHours?: T[]
   forecastDays?: T[]
 }
@@ -191,7 +180,7 @@ interface Pagina<T> {
 async function tutte<T>(path: string, q: Record<string, string>, chiave: 'forecastHours' | 'forecastDays', max: number): Promise<T[]> {
   const out: T[] = []
   let token = ''
-  for (let i = 0; i < 12 && out.length < max; i++) {
+  for (let i = 0; i < 10 && out.length < max; i++) {
     const p = new URLSearchParams({ ...q, key: CHIAVE() })
     if (token) p.set('pageToken', token)
     const r = await fetch(`${WEATHER}${path}?${p}`)
@@ -204,60 +193,27 @@ async function tutte<T>(path: string, q: Record<string, string>, chiave: 'foreca
   return out
 }
 
-const due = (n: number) => String(n).padStart(2, '0')
-const giorno = (d?: { year?: number; month?: number; day?: number }) => (d?.year ? `${d.year}-${due(d.month ?? 1)}-${due(d.day ?? 1)}` : '')
+const posto = (lat: number, lng: number) => ({ 'location.latitude': lat.toFixed(2), 'location.longitude': lng.toFixed(2), unitsSystem: 'METRIC' })
 
-interface OraG {
-  displayDateTime?: { year?: number; month?: number; day?: number; hours?: number }
-  weatherCondition?: { type?: string }
-  temperature?: { degrees?: number }
-  feelsLikeTemperature?: { degrees?: number }
-  precipitation?: { probability?: { percent?: number }; qpf?: { quantity?: number } }
-  wind?: { speed?: { value?: number }; gust?: { value?: number }; direction?: { degrees?: number } }
-  relativeHumidity?: number
-}
-interface GiornoG {
-  displayDate?: { year?: number; month?: number; day?: number }
-  daytimeForecast?: { weatherCondition?: { type?: string }; precipitation?: { probability?: { percent?: number } } }
-  nighttimeForecast?: { precipitation?: { probability?: { percent?: number } } }
-  maxTemperature?: { degrees?: number }
-  minTemperature?: { degrees?: number }
+/** Un pezzo di previsione, dalla cache se c'è ancora, altrimenti da Google (e allora la richiesta si conta). */
+async function pezzo<T>(chiave: string, secondi: number, scarica: () => Promise<T>, conta: () => Promise<boolean>): Promise<T | 'limite'> {
+  const salvato = await daCache<T>(chiave)
+  if (salvato) return salvato
+  if (!(await conta())) return 'limite'
+  const nuovo = await scarica()
+  await inCache(chiave, nuovo, secondi)
+  return nuovo
 }
 
-async function meteo(lat: number, lng: number) {
-  const q = { 'location.latitude': lat.toFixed(2), 'location.longitude': lng.toFixed(2), unitsSystem: 'METRIC' }
+async function meteo(lat: number, lng: number, conta: () => Promise<boolean>) {
+  const k = `${lat.toFixed(2)},${lng.toFixed(2)}`
   const [ore, giorni] = await Promise.all([
-    tutte<OraG>('/forecast/hours:lookup', { ...q, hours: '240', pageSize: '240' }, 'forecastHours', 240),
-    tutte<GiornoG>('/forecast/days:lookup', { ...q, days: '10', pageSize: '10' }, 'forecastDays', 10),
+    pezzo(`meteo-ore:${k}`, ORE_CACHE_S, async () => oreOpenMeteo(await tutte<OraG>('/forecast/hours:lookup', { ...posto(lat, lng), hours: String(ORE_PREVISTE), pageSize: '24' }, 'forecastHours', ORE_PREVISTE)), conta),
+    pezzo(`meteo-giorni:${k}`, GIORNI_CACHE_S, async () => giorniOpenMeteo(await tutte<GiornoG>('/forecast/days:lookup', { ...posto(lat, lng), days: '10', pageSize: '10' }, 'forecastDays', 10)), conta),
   ])
+  if (ore === 'limite' || giorni === 'limite') return null
   // stesso formato di Open-Meteo: l'app lo legge con parseForecast (src/lib/weather.ts)
-  const hourly = { time: [] as string[], temperature_2m: [] as (number | null)[], apparent_temperature: [] as (number | null)[], precipitation_probability: [] as (number | null)[], precipitation: [] as (number | null)[], weather_code: [] as (number | null)[], wind_speed_10m: [] as (number | null)[], wind_direction_10m: [] as (number | null)[], wind_gusts_10m: [] as (number | null)[], relative_humidity_2m: [] as (number | null)[] }
-  for (const o of ore) {
-    const d = o.displayDateTime
-    if (!d?.year) continue
-    hourly.time.push(`${giorno(d)}T${due(d.hours ?? 0)}:00`)
-    hourly.temperature_2m.push(o.temperature?.degrees ?? null)
-    hourly.apparent_temperature.push(o.feelsLikeTemperature?.degrees ?? null)
-    hourly.precipitation_probability.push(o.precipitation?.probability?.percent ?? null)
-    hourly.precipitation.push(o.precipitation?.qpf?.quantity ?? null)
-    hourly.weather_code.push(wmo(o.weatherCondition?.type))
-    hourly.wind_speed_10m.push(o.wind?.speed?.value ?? null)
-    hourly.wind_direction_10m.push(o.wind?.direction?.degrees ?? null)
-    hourly.wind_gusts_10m.push(o.wind?.gust?.value ?? null)
-    hourly.relative_humidity_2m.push(o.relativeHumidity ?? null)
-  }
-  const daily = { time: [] as string[], weather_code: [] as number[], temperature_2m_max: [] as (number | null)[], temperature_2m_min: [] as (number | null)[], precipitation_probability_max: [] as (number | null)[] }
-  for (const g of giorni) {
-    const data = giorno(g.displayDate)
-    if (!data) continue
-    daily.time.push(data)
-    daily.weather_code.push(wmo(g.daytimeForecast?.weatherCondition?.type))
-    daily.temperature_2m_max.push(g.maxTemperature?.degrees ?? null)
-    daily.temperature_2m_min.push(g.minTemperature?.degrees ?? null)
-    const pp = [g.daytimeForecast?.precipitation?.probability?.percent, g.nighttimeForecast?.precipitation?.probability?.percent].filter((x): x is number => typeof x === 'number')
-    daily.precipitation_probability_max.push(pp.length ? Math.max(...pp) : null)
-  }
-  return { hourly, daily, fonte: 'google' }
+  return { hourly: ore, daily: giorni, fonte: 'google' }
 }
 
 // ---------- rinnovo delle coordinate ----------
@@ -326,8 +282,12 @@ Deno.serve(async (req) => {
   const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '')
   const { data: chi } = await admin().auth.getUser(token)
   if (!chi?.user) return json({ codice: 'accesso' }, 401)
-  const { data: sotto } = await admin().rpc('google_conta', { _user: chi.user.id, _limite: LIMITE_GIORNO })
-  if (sotto === false) return json({ codice: 'limite' }, 429)
+  const conta = async () => {
+    const { data: sotto } = await admin().rpc('google_conta', { _user: chi.user.id, _limite: LIMITE_GIORNO })
+    return sotto !== false
+  }
+  // il meteo si conta solo quando va davvero a Google (la cache non costa niente)
+  if (corpo.azione !== 'meteo' && !(await conta())) return json({ codice: 'limite' }, 429)
 
   const l = lingua(corpo.lingua)
   try {
@@ -389,13 +349,8 @@ Deno.serve(async (req) => {
         const lat = Number(corpo.lat)
         const lng = Number(corpo.lng)
         if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return json({ codice: 'richiesta' }, 400)
-        // un'ora al massimo, come chiedono le condizioni di Google per le previsioni orarie
-        const chiave = `meteo:${lat.toFixed(2)},${lng.toFixed(2)}`
-        const salvato = await daCache<unknown>(chiave)
-        if (salvato) return json(salvato)
-        const m = await meteo(lat, lng)
-        await inCache(chiave, m, 3600)
-        return json(m)
+        const m = await meteo(lat, lng, conta)
+        return m ? json(m) : json({ codice: 'limite' }, 429)
       }
       default:
         return json({ codice: 'azione' }, 400)

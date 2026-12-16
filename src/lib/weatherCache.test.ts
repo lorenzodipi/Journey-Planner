@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MAX_COPIE, PAUSA_DOPO_ERRORE_MS, clearForecasts, fetchForecastCondiviso, forecastKey, loadForecast, saveForecast } from './weather'
+import { COPIA_MAX_MS, MAX_COPIE, ORE_MAX_MS, PAUSA_DOPO_ERRORE_MS, clearForecasts, fetchForecastCondiviso, forecastKey, loadForecast, saveForecast } from './weather'
+import { meteoGoogle } from './google'
+
+vi.mock('./google', () => ({ meteoGoogle: vi.fn() }))
+const google = vi.mocked(meteoGoogle)
 
 const giorni = [{ date: '2026-11-24', code: 2, max: 18, min: 9, rainPct: 0, hours: [{ h: 0, t: 10, code: 2, rain: 0 }] }]
 const copia = (key: string, savedAt = Date.now()) => ({ key, savedAt, days: giorni })
@@ -45,29 +49,41 @@ describe('copia del meteo sul telefono', () => {
     expect(localStorage.getItem('jp.weather.v1')).toBeNull()
   })
 
-  it('si tengono solo le più recenti, e niente di più vecchio di 10 giorni', () => {
+  it('si tengono solo le più recenti, e niente di più vecchio di 24 ore', () => {
     for (let i = 0; i < MAX_COPIE + 3; i++) saveForecast(copia(`c${i}`, Date.now() - (MAX_COPIE + 3 - i) * 1000))
     expect(loadForecast('c0')).toBeNull()
     expect(loadForecast(`c${MAX_COPIE + 2}`)).not.toBeNull()
-    saveForecast(copia('antica', Date.now() - 11 * 24 * 3600_000))
+    saveForecast(copia('antica', Date.now() - COPIA_MAX_MS - 1000))
     expect(loadForecast('antica')).toBeNull()
+  })
+
+  it('le ore si tengono 1 ora, i giorni 24', () => {
+    const adesso = Date.now()
+    saveForecast(copia('tokyo', adesso - 30 * 60_000))
+    expect(loadForecast('tokyo', adesso)?.days[0].hours).toBeDefined()
+    // dopo un'ora restano i giorni, senza le ore
+    const dopoUnOra = loadForecast('tokyo', adesso - 30 * 60_000 + ORE_MAX_MS + 1000)
+    expect(dopoUnOra?.days[0].date).toBe('2026-11-24')
+    expect(dopoUnOra?.days[0].hours).toBeUndefined()
+    // dopo 24 ore niente
+    expect(loadForecast('tokyo', adesso - 30 * 60_000 + COPIA_MAX_MS + 1000)).toBeNull()
   })
 
   it('due richieste insieme per lo stesso posto partono una volta sola e salvano la copia', async () => {
     const json = { daily: { time: ['2026-11-24'], weather_code: [2], temperature_2m_max: [18], temperature_2m_min: [9], precipitation_probability_max: [0] } }
-    const f = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(json), { status: 200 }))
+    google.mockReset().mockResolvedValue(json)
     const [a, b] = await Promise.all([fetchForecastCondiviso(35.68, 139.76, 'Asia/Tokyo'), fetchForecastCondiviso(35.68, 139.76, 'Asia/Tokyo')])
-    expect(f).toHaveBeenCalledTimes(1)
+    expect(google).toHaveBeenCalledTimes(1)
     expect(a).toBe(b)
     expect(loadForecast(forecastKey(35.68, 139.76, 'Asia/Tokyo'))?.days[0].date).toBe('2026-11-24')
   })
 
   it('dopo un errore lo stesso posto non si richiede per 2 minuti', async () => {
-    const f = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'))
+    google.mockReset().mockRejectedValue(new Error('rete'))
     await expect(fetchForecastCondiviso(1.5, 2.5, 'Asia/Tokyo')).rejects.toThrow()
     await expect(fetchForecastCondiviso(1.5, 2.5, 'Asia/Tokyo')).rejects.toThrow()
-    expect(f).toHaveBeenCalledTimes(1)
+    expect(google).toHaveBeenCalledTimes(1)
     await expect(fetchForecastCondiviso(1.5, 2.5, 'Asia/Tokyo', Date.now() + PAUSA_DOPO_ERRORE_MS + 1)).rejects.toThrow()
-    expect(f).toHaveBeenCalledTimes(2)
+    expect(google).toHaveBeenCalledTimes(2)
   })
 })
