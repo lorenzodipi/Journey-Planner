@@ -400,8 +400,14 @@ export function LuogoSheet({ trip, place, open, onClose, focusPosition }: Props)
 
         <div ref={posRef} style={{ scrollMarginTop: 16, display: 'grid' }}>
           <Gruppo titolo={tt('Posizione')}>
-            <Campo label={tt('Indirizzo')} icon="pin" value={address} onChange={setAddress} placeholder={tt('Via e numero')} />
-            <span className="fa-help">{lat.trim() && lng.trim() ? tt('La posizione sulla mappa c’è già.') : tt('Per la posizione sulla mappa cerca il luogo o incolla un link di Google Maps.')}</span>
+            <Campo
+              label={tt('Indirizzo')}
+              icon="pin"
+              value={address}
+              onChange={setAddress}
+              placeholder={tt('Via e numero')}
+              hint={lat.trim() && lng.trim() ? tt('La posizione sulla mappa c’è già.') : tt('Per la posizione sulla mappa cerca il luogo o incolla un link di Google Maps.')}
+            />
           </Gruppo>
         </div>
 
