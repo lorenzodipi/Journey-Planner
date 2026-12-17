@@ -48,7 +48,9 @@ async function inCache(key: string, value: unknown, secondi: number): Promise<vo
 
 // ---------- Places API (New) ----------
 const PLACES = 'https://places.googleapis.com/v1'
-const CAMPI_DETTAGLI = 'id,displayName,formattedAddress,location,addressComponents,googleMapsUri'
+// Solo campi della fascia «Essentials» dei dettagli: `displayName` e `googleMapsUri` sono della fascia Pro (più cara).
+// Il nome arriva da fuori: dal suggerimento scelto (lo manda l'app) o dal link incollato (`leggi`). `googleMapsUri` non lo usa nessuno.
+const CAMPI_DETTAGLI = 'id,formattedAddress,location,addressComponents'
 
 interface Componente {
   longText?: string
@@ -313,7 +315,7 @@ Deno.serve(async (req) => {
         let placeId = letto.placeId
         if (!placeId && letto.nome) placeId = await cercaId(letto.nome, bias)
         const trovato = placeId ? await dettagli(placeId, l) : null
-        return json(trovato ?? { placeId: '', nome: letto.nome, indirizzo: '', citta: '', lat: letto.lat, lng: letto.lng, mapsUri: '' })
+        return json(trovato ? { ...trovato, nome: letto.nome } : { placeId: '', nome: letto.nome, indirizzo: '', citta: '', lat: letto.lat, lng: letto.lng, mapsUri: '' })
       }
       case 'suggerisci': {
         const testo = typeof corpo.testo === 'string' ? corpo.testo.trim().slice(0, 200) : ''

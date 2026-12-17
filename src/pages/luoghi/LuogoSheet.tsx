@@ -176,7 +176,8 @@ export function LuogoSheet({ trip, place, open, onClose, focusPosition }: Props)
     setSearching(true)
     setSearchError(null)
     try {
-      usa(await dettagliLuogo(r.placeId, sessione.current))
+      // il nome è quello del suggerimento scelto: i dettagli non lo chiedono (costerebbero di più)
+      usa({ ...(await dettagliLuogo(r.placeId, sessione.current)), nome: r.testo })
       setResults(null)
       setQuery('')
     } catch (e) {
