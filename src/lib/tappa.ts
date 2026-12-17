@@ -135,7 +135,7 @@ export function riepilogoPercorso(stops: number, legs: Spostamento[]): { title: 
   const mins = legs.reduce((s, l) => s + l.minutes, 0)
   const how = comeCiSiMuove(legs.map((l) => l.mode))
   const kmText = km.toLocaleString(LOCALE, { maximumFractionDigits: 1, minimumFractionDigits: km < 10 ? 1 : 0 })
-  return { title: `${stops} ${stops === 1 ? t('tappa') : t('tappe')}${legs.length ? ` · ${kmText} km` : ''}`, sub: legs.length ? `${durata(mins)} ${how}`.trim() : '' }
+  return { title: `${stops} ${stops === 1 ? t('tappa') : t('tappe')}${legs.length ? ` · ${kmText} km` : ''}`, sub: legs.length ? `${durata(mins)} ${how}${legs.some((l) => l.stima) ? ` · ${t('stima')}` : ''}`.trim() : '' }
 }
 
 // ---------------------------------------------------------------- testi della card aperta

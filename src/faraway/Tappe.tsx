@@ -246,15 +246,17 @@ export function TappeLista({ trip, day, header, ctx, segments, openId, onToggle,
                 <li className={cx('seg', prevF !== 'done' && prevF !== 'skip' && 'after')} style={stile}>
                   <span className="rail" />
                   {onSeg && !readOnly ? (
-                    <button type="button" className="sg tap" aria-label={t('Da {title} a {title2}: {v2}{v3}. Cambia il mezzo', { title: items[idx - 1].title, title2: item.title, v2: seg.text.charAt(0).toLowerCase(), v3: seg.text.slice(1).replace(' · ', ', ') })} onClick={() => onSeg(item)}>
+                    <button type="button" className="sg tap" aria-label={t('Da {title} a {title2}: {v2}{v3}. Cambia il mezzo', { title: items[idx - 1].title, title2: item.title, v2: seg.text.charAt(0).toLowerCase(), v3: seg.text.slice(1).replace(' · ', ', ') }) + (seg.stima ? ` ${t('Tempo stimato dalla distanza.')}` : '')} onClick={() => onSeg(item)}>
                       <G name={seg.icon} />
                       <span className="tx">{seg.text}</span>
+                      {seg.stima ? <span className="stm">{t('Stima')}</span> : null}
                       <G name="g-chev" cls="chv" />
                     </button>
                   ) : (
                     <span className="sg">
                       <G name={seg.icon} />
                       {seg.text}
+                      {seg.stima ? <span className="stm">{t('Stima')}</span> : null}
                     </span>
                   )}
                 </li>

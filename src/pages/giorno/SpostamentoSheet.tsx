@@ -11,6 +11,7 @@ import type { TrattoMezzi } from '../../lib/mezziGoogle'
 import { formatDuration, parseDuration } from '../../lib/duration'
 import { durata, etichettaMezzo, MEZZI_TRATTO, NOME_MEZZO, scegliMezzo, sceltoPer, spostamento, tipoSuMappa, type Impostazioni, type MezzoTratto } from '../../lib/spostamenti'
 import { formatDistance } from '../../lib/dayRoute'
+import { usePremium } from '../../lib/premium'
 import { useTrips } from '../../state/trip'
 import type { DayItem } from '../../types'
 import { t as tt } from '../../i18n'
@@ -32,6 +33,7 @@ export function SpostamentoSheet({ open, onClose, da, a, leg, strada, mezzi, imp
   imp: Impostazioni
 }) {
   const t = useTrips()
+  const premium = usePremium()
   const scelto = sceltoPer(a)
   const predefinito = scegliMezzo(leg.straightM, { via: leg.via?.mode, imp }).mezzo
   // il mezzo che vale senza scelte non è sempre tra i riquadri («Con i mezzi», un traghetto del giorno…): allora ha un
@@ -99,6 +101,7 @@ export function SpostamentoSheet({ open, onClose, da, a, leg, strada, mezzi, imp
             {tt('{v0} in linea d’aria. ', { v0: formatDistance(leg.straightM) })}
             {scelto ? tt('Scelto a mano per questo spostamento.') : tt('Senza scelte vale il mezzo del viaggio: {v0}.', { v0: etichettaMezzo(predefinito).toLowerCase() })}
             {delViaggio.google ? ` ${tt('Tempi con i mezzi: Google Maps')}` : ''}
+            {delViaggio.stima ? ` ${premium ? tt('Per questo tratto Google non ha tempi con i mezzi: il tempo è una stima dalla distanza.') : tt('Il tempo con i mezzi è una stima dalla distanza; con il premium arrivano i tempi veri di Google Maps.')}` : ''}
           </span>
         </Riquadri>
         <CampoDurata

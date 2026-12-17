@@ -46,6 +46,13 @@ describe('spostamenti stimati', () => {
     expect(r.title).toBe('3 tappe · 4,4 km')
     expect(r.sub).toBe('17 min tra metro e a piedi')
   })
+  it('riepilogo del percorso: «stima» se un tratto con i mezzi è calcolato dalla distanza', () => {
+    const r = riepilogoPercorso(3, [
+      { mode: 'walk', text: '', minutes: 8, meters: 600, icon: '', fonte: 'breve', manuale: false },
+      { mode: 'transit', text: '', minutes: 9, meters: 3800, icon: '', fonte: 'viaggio', manuale: false, stima: true },
+    ])
+    expect(r.sub).toBe('17 min tra mezzi pubblici e a piedi · stima')
+  })
 })
 
 describe('orari strutturati', () => {

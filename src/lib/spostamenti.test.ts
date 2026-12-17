@@ -41,6 +41,13 @@ describe('spostamento', () => {
     expect(spostamento(40000, { imp: auto }).text).toBe('In auto · 1 h 09')
     expect(spostamento(4000, { imp: base, scelto: 'bus' }).text).toBe('In autobus · 17 min')
   })
+  it('«Con i mezzi» dalla distanza è una stima; con il tempo di Google, la durata scritta a mano o un mezzo preciso no', () => {
+    expect(spostamento(4000, { imp: base }).stima).toBe(true)
+    expect(spostamento(4000, { imp: base, mezzi: { meters: 4200, seconds: 900 } }).stima).toBeUndefined()
+    expect(spostamento(4000, { imp: base, minuti: 20 }).stima).toBeUndefined()
+    expect(spostamento(4000, { imp: base, scelto: 'bus' }).stima).toBeUndefined()
+    expect(spostamento(500, { imp: base }).stima).toBeUndefined() // a piedi
+  })
 })
 
 describe('testi e Google Maps', () => {

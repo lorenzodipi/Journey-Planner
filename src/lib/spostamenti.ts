@@ -96,6 +96,8 @@ export interface Spostamento {
   manuale: boolean
   /** la durata con i mezzi pubblici viene da Google (va citato «Google Maps») */
   google?: boolean
+  /** «Con i mezzi» calcolato dalla distanza, non da orari veri: si mostra con «Stima» (i tempi veri di Google sono del premium) */
+  stima?: boolean
 }
 
 /** «45 min», «2 h 07». */
@@ -127,7 +129,9 @@ export function spostamento(
       : o.strada && o.strada.seconds > 0 && tipoSuMappa(mezzo) !== 'line'
         ? Math.max(1, Math.round(o.strada.seconds / 60))
         : minutiStimati(mezzo, lineaAriaM * DETOUR)
-  return { mode: mezzo, text: `${TESTO[mezzo]} · ${durata(minutes)}`, minutes, meters, icon: GLIFO[mezzo], fonte, manuale, ...(google ? { google } : {}) }
+  // «Con i mezzi» generico, senza durata scritta a mano né tempo di Google: è una stima dalla distanza
+  const stima = !manuale && !google && !o.via && (mezzo === 'transit' || mezzo === 'other')
+  return { mode: mezzo, text: `${TESTO[mezzo]} · ${durata(minutes)}`, minutes, meters, icon: GLIFO[mezzo], fonte, manuale, ...(google ? { google } : {}), ...(stima ? { stima } : {}) }
 }
 
 /** «a piedi», «in auto», «tra autobus e a piedi», «tra metro, autobus e a piedi». */

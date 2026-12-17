@@ -2535,5 +2535,18 @@
  "Non riesco a caricare la mappa. Riprova tra poco.": "I can’t load the map. Try again in a moment.",
  "Tempi con i mezzi: Google Maps": "Public transport times: Google Maps",
  "Per questo mese hai usato tutte le domande all'assistente. Ricominciano il primo giorno del mese prossimo.": "You've used all your assistant questions for this month. They start again on the first day of next month.",
- "Per oggi hai fatto tutte le domande all'assistente. Riprova domani.": "You've asked all your assistant questions for today. Try again tomorrow."
+ "Per oggi hai fatto tutte le domande all'assistente. Riprova domani.": "You've asked all your assistant questions for today. Try again tomorrow.",
+ "Stima": "Estimate",
+ "stima": "estimate",
+ "Tempo stimato dalla distanza.": "Time estimated from the distance.",
+ "Informazioni sulla mappa": "Map information",
+ "Termini aggiuntivi di Google Maps": "Google Maps additional terms",
+ "Privacy di Google": "Google Privacy Policy",
+ "Percorsi a piedi, in bici e in auto": "Walking, cycling and driving routes",
+ "licenza ODbL": "ODbL licence",
+ "calcolati con il servizio di routing.openstreetmap.de.": "calculated with the routing.openstreetmap.de service.",
+ "Tempi con i mezzi": "Public transport times",
+ "con il premium vengono da Google Maps; senza, «Stima» è calcolata dalla distanza.": "with premium they come from Google Maps; without it, “Estimate” is calculated from the distance.",
+ "Per questo tratto Google non ha tempi con i mezzi: il tempo è una stima dalla distanza.": "Google has no public transport times for this leg: the time is an estimate from the distance.",
+ "Il tempo con i mezzi è una stima dalla distanza; con il premium arrivano i tempi veri di Google Maps.": "The public transport time is an estimate from the distance; with premium you get real Google Maps times."
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Foglio } from '../faraway/Foglio'
+import { InfoMappa } from '../faraway/InfoMappa'
 import { Sv } from '../faraway/icons'
 import { Loader } from '../faraway/Loader'
 import { PulsanteSatellite } from '../faraway/PulsanteSatellite'
@@ -24,6 +25,8 @@ function MappaGrande({ View, stops, route, center, selectedId, card, onClose }: 
   const comandi = useRef<{ locate: () => void } | null>(null)
   return (
     <Foglio open title={tt('Mappa del giorno')} onClose={onClose} full className="fa-mgrande">
+      <div className="fa-dmgw">
+      <InfoMappa />
       <div className="fa-dmg">
         <View stops={stops} lines={route.lines} ends={route.ends} center={center} selectedId={sel} onSelect={(id) => (setSel(id), setAperta(false))} apiRef={comandi} />
         {scelta && !card ? <span className="fa-mapchip">{`${scelta.n} · ${scelta.name}`}</span> : null}
@@ -37,6 +40,7 @@ function MappaGrande({ View, stops, route, center, selectedId, card, onClose }: 
           </button>
         </div>
         {scelta && card ? <div className="fa-mapcard fa-mapcard-giorno">{card({ id: scelta.id, open: aperta, onToggle: () => setAperta((v) => !v) })}</div> : null}
+      </div>
       </div>
     </Foglio>
   )
@@ -102,6 +106,7 @@ export function DayMapPanel({
 
   return (
     <div>
+      <InfoMappa />
       <div className="map" style={bare ? { height: `${height}px`, borderRadius: 0 } : { height: `${height}px`, border: '1.5px solid var(--border-strong)' }}>
         {View ? (
           <>
