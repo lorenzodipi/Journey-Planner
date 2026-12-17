@@ -24,7 +24,7 @@ import type { PlacePref } from '../../types'
 import { useTrips } from '../../state/trip'
 import type { Place, PlaceStatus, Trip } from '../../types'
 import { SUGGESTED_CATEGORIES } from '../../ui/placeMeta'
-import { Campo, Chip, Pulsante } from '../../faraway/base'
+import { Campo, Chip, Pulsante, PulsanteIcona } from '../../faraway/base'
 import { AltriDettagli, Gruppo, Riquadri } from '../../faraway/Moduli'
 import { CampoDurata } from '../../faraway/CampoDurata'
 import { Foglio } from '../../faraway/Foglio'
@@ -97,22 +97,9 @@ export function LuogoSheet({ trip, place, open, onClose, focusPosition }: Props)
   /** place_id e momento delle coordinate di Google scelte in questo foglio: `undefined` = non toccare. */
   const [google, setGoogle] = useState<{ placeId: string; coordsAt: string; lat: number; lng: number } | undefined>(undefined)
   const sessione = useRef(nuovaSessione())
-  const ultimoLink = useRef('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const posRef = useRef<HTMLDivElement>(null)
-
-  // in modifica, un luogo di Google mostra i suoi dati aggiornati (solo con la rete: non si salvano)
-  useEffect(() => {
-    if (!open || !place?.googlePlaceId) return
-    let active = true
-    dettagliLuogo(place.googlePlaceId, undefined, true)
-      .then((l) => active && setDaGoogle(l))
-      .catch(() => undefined)
-    return () => {
-      active = false
-    }
-  }, [open, place?.googlePlaceId])
 
   useEffect(() => {
     if (open && focusPosition) window.setTimeout(() => posRef.current?.scrollIntoView({ block: 'start' }), 200)
@@ -189,23 +176,31 @@ export function LuogoSheet({ trip, place, open, onClose, focusPosition }: Props)
     }
   }
 
-  async function onLink(value: string) {
+  /** Scrivendo o incollando il link non parte niente: lo legge `leggiLink`, quando lo chiede chi usa l'app. */
+  function onLink(value: string) {
     setMapsUrl(value)
-    const testo = value.trim()
-    if (!testo) return setLinkHint(null)
+    setLinkHint(null)
+  }
+
+  /** Legge il link (pulsante con la lente o Invio): è l'unico momento in cui il foglio chiama Google per il link, anche in modifica. */
+  async function leggiLink() {
+    const testo = mapsUrl.trim()
+    if (!testo || leggoLink) return
     if (!sembraLinkMaps(testo)) return setLinkHint({ ok: false, text: tt('Questo non sembra un link di Google Maps.') })
-    if (ultimoLink.current === testo) return
-    ultimoLink.current = testo
     setLeggoLink(true)
     setLinkHint(null)
     try {
       // la pagina resta coperta dalla rotellina finché Google risponde (regola dei caricamenti)
+      if (place?.googlePlaceId && testo === (place.mapsUrl ?? '').trim()) {
+        // il link già salvato è quello fatto dall'app (solo place_id): si rileggono i dettagli dal place_id, il nome solo ai premium
+        const id = place.googlePlaceId
+        setDaGoogle(await attendi(() => dettagliLuogo(id, undefined, true)))
+        return
+      }
       const l = await attendi(() => luogoDalLink(testo))
-      if (ultimoLink.current !== testo) return
       usa(l)
       setLinkHint(l.lat != null ? { ok: true, text: tt('Posizione letta dal link') } : { ok: false, text: tt('Non trovo la posizione in questo link: cerca il luogo qui sopra.') })
     } catch (e) {
-      ultimoLink.current = ''
       setLinkHint({ ok: false, text: describeError(e) })
     } finally {
       setLeggoLink(false)
@@ -330,9 +325,17 @@ export function LuogoSheet({ trip, place, open, onClose, focusPosition }: Props)
             label={tt('Oppure incolla un link di Google Maps')}
             icon="link"
             value={mapsUrl}
-            onChange={(v) => void onLink(v)}
+            onChange={onLink}
             placeholder={tt('es. maps.app.goo.gl/…')}
             autoComplete="off"
+            enterKeyHint="search"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                void leggiLink()
+              }
+            }}
+            trailing={<PulsanteIcona icon="search" label={tt('Cerca il link')} isDisabled={leggoLink || !mapsUrl.trim()} onPress={() => void leggiLink()} />}
             positive={linkHint?.ok ? linkHint.text : undefined}
             hint={leggoLink ? tt('Leggo il link…') : linkHint ? (linkHint.ok ? undefined : linkHint.text) : tt('Anche il link corto che copi dall’app di Google Maps.')}
           />
