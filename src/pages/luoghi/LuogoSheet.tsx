@@ -13,7 +13,7 @@ import { useConflitto } from '../../faraway/useConflitto'
 import { ora } from '../../lib/formati'
 import { useEffect, useRef, useState } from 'react'
 import { formatDuration, parseDuration } from '../../lib/duration'
-import { dettagliLuogo, luogoDalLink, nuovaSessione, sembraLinkMaps, suggerisci, type LuogoGoogle, type Suggerimento } from '../../lib/google'
+import { dettagliLuogo, estraiLinkMaps, luogoDaLink, nuovaSessione, sembraLinkMaps, suggerisci, type LuogoGoogle, type Suggerimento } from '../../lib/google'
 import { RiquadroGoogle } from '../../faraway/RiquadroGoogle'
 import { cleanSpec, type OpeningSpec } from '../../lib/opening'
 import { accountCategories, type PlaceInput } from '../../lib/tripApi'
@@ -184,20 +184,22 @@ export function LuogoSheet({ trip, place, open, onClose, focusPosition }: Props)
 
   /** Legge il link (pulsante con la lente o Invio): è l'unico momento in cui il foglio chiama Google per il link, anche in modifica. */
   async function leggiLink() {
-    const testo = mapsUrl.trim()
-    if (!testo || leggoLink) return
+    const scritto = mapsUrl.trim()
+    if (!scritto || leggoLink) return
+    // in modifica il campo ha già un link: incollandone un altro si attaccano; conta l'ultimo, e il campo si ripulisce
+    const testo = estraiLinkMaps(scritto)
     if (!sembraLinkMaps(testo)) return setLinkHint({ ok: false, text: tt('Questo non sembra un link di Google Maps.') })
+    if (testo !== scritto) setMapsUrl(testo)
     setLeggoLink(true)
     setLinkHint(null)
     try {
       // la pagina resta coperta dalla rotellina finché Google risponde (regola dei caricamenti)
-      if (place?.googlePlaceId && testo === (place.mapsUrl ?? '').trim()) {
-        // il link già salvato è quello fatto dall'app (solo place_id): si rileggono i dettagli dal place_id, il nome solo ai premium
-        const id = place.googlePlaceId
-        setDaGoogle(await attendi(() => dettagliLuogo(id, undefined, true)))
+      const l = await attendi(() => luogoDaLink(testo))
+      if (place?.googlePlaceId && l.placeId === place.googlePlaceId) {
+        // è il luogo già salvato: si mostra il riquadro, senza toccare posizione e dati
+        setDaGoogle(l)
         return
       }
-      const l = await attendi(() => luogoDalLink(testo))
       usa(l)
       setLinkHint(l.lat != null ? { ok: true, text: tt('Posizione letta dal link') } : { ok: false, text: tt('Non trovo la posizione in questo link: cerca il luogo qui sopra.') })
     } catch (e) {

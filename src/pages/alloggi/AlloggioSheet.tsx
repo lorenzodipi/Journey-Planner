@@ -15,11 +15,11 @@ import { useTrips } from '../../state/trip'
 import type { CameraAlloggio, Stay, Trip } from '../../types'
 import { camereDi } from '../../lib/alloggi'
 import { luogoDaAlloggio, luogoEsistente } from '../../lib/luogoAlloggio'
-import { luogoDalLink, sembraLinkMaps, type LuogoGoogle } from '../../lib/google'
+import { estraiLinkMaps, luogoDaLink, sembraLinkMaps, type LuogoGoogle } from '../../lib/google'
 import { describeError } from '../../lib/db'
 import { RiquadroGoogle } from '../../faraway/RiquadroGoogle'
 import type { PosizioneGoogle } from '../../lib/luogoAlloggio'
-import { Campo, Chip, Interruttore, Pulsante } from '../../faraway/base'
+import { Campo, Chip, Interruttore, Pulsante, PulsanteIcona } from '../../faraway/base'
 import { CampoCosto } from '../../faraway/CampoImporto'
 import { AltriDettagli, Contatore, Gruppo, Micro, PerChi, Percorso } from '../../faraway/Moduli'
 import { totaleVoce, usePagamentoVoce } from '../spese/pagamentoVoce'
@@ -60,21 +60,27 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
   /** Il luogo come lo dà Google: si mostra da copiare (nome e indirizzo non si salvano). */
   const [daGoogle, setDaGoogle] = useState<LuogoGoogle | null>(null)
   const [pos, setPos] = useState<PosizioneGoogle | undefined>(undefined)
-  // incollando un link di Google Maps (anche corto) si legge la posizione; nome, città e indirizzo si copiano dal riquadro
-  async function leggiLink(v: string) {
-    setMapsUrl(v)
-    setMapsInfo('')
-    const text = v.trim()
-    if (!text) return
+  const [leggoLink, setLeggoLink] = useState(false)
+  // il link di Google Maps (anche corto) si legge solo quando lo chiede chi usa l'app (lente o Invio), anche in modifica;
+  // la posizione viene dal link, mentre nome, città e indirizzo si copiano dal riquadro
+  async function leggiLink() {
+    const scritto = mapsUrl.trim()
+    if (!scritto || leggoLink) return
+    // se il campo aveva già un link e se ne incolla un altro si attaccano: conta l'ultimo, e il campo si ripulisce
+    const text = estraiLinkMaps(scritto)
     if (!sembraLinkMaps(text)) return setMapsInfo(t('Questo non sembra un link di Google Maps.'))
+    if (text !== scritto) setMapsUrl(text)
+    setLeggoLink(true)
     setMapsInfo(t('Leggo il link…'))
     try {
-      const l = await attendi(() => luogoDalLink(text))
+      const l = await attendi(() => luogoDaLink(text))
       setDaGoogle(l)
       if (l.placeId && l.lat != null && l.lng != null) setPos({ placeId: l.placeId, lat: l.lat, lng: l.lng, coordsAt: new Date().toISOString() })
       setMapsInfo(l.lat != null ? t('Posizione letta dal link') : t('Link letto, ma non trovo la posizione.'))
     } catch (e) {
       setMapsInfo(describeError(e))
+    } finally {
+      setLeggoLink(false)
     }
   }
   const [nuovaCamera, setNuovaCamera] = useState<string | null>(null)
@@ -166,7 +172,8 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
     try {
       const v = (await navigator.clipboard.readText()).trim()
       if (!v) return showToast(t('Negli appunti non c’è niente da incollare.'))
-      await leggiLink(v)
+      setMapsUrl(v)
+      setMapsInfo('')
     } catch {
       showToast(t('Non riesco a leggere gli appunti: incolla il link nel campo.'))
     }
@@ -202,16 +209,25 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
             icon="link"
             type="url"
             value={mapsUrl}
-            onChange={(v) => void leggiLink(v)}
+            onChange={(v) => (setMapsUrl(v), setMapsInfo(''))}
             placeholder={t('Incolla il link')}
             autoComplete="off"
+            enterKeyHint="search"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                void leggiLink()
+              }
+            }}
             hint={mapsInfo || t('Anche il link corto che copi dall’app di Google Maps.')}
             trailing={
               puoiIncollare && !mapsUrl.trim() ? (
                 <button type="button" className="fa-btn soft sm" style={{ minHeight: 36, padding: '0 16px' }} onClick={() => void incolla()}>
                   {t('Incolla')}
                 </button>
-              ) : undefined
+              ) : (
+                <PulsanteIcona icon="search" label={t('Cerca il link')} isDisabled={leggoLink || !mapsUrl.trim()} onPress={() => void leggiLink()} />
+              )
             }
           />
           {daGoogle ? <RiquadroGoogle luogo={daGoogle} /> : null}

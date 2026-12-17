@@ -18,6 +18,7 @@
 
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { giorniOpenMeteo, oreOpenMeteo, type GiornoG, type OraG } from './meteo.ts'
+import { leggi } from './link.ts'
 import { CAMPI_MEZZI, leggiMezzi, puntoValido, quandoValido, richiestaMezzi, ROUTES_URL } from './mezzi.ts'
 
 const ORIGINI = ['https://faraway-travel.it', 'https://www.faraway-travel.it', 'https://localhost', 'capacitor://localhost', 'http://127.0.0.1:5199', 'http://localhost:5199']
@@ -147,26 +148,6 @@ async function risolvi(url: string): Promise<string> {
   return attuale
 }
 
-const dec = (s: string) => {
-  try {
-    return decodeURIComponent(s.replace(/\+/g, ' '))
-  } catch {
-    return s
-  }
-}
-
-/** Nome, coordinate e place_id leggibili da un indirizzo lungo di Google Maps. */
-function leggi(url: string): { nome: string; lat: number | null; lng: number | null; placeId: string | null } {
-  const u = new URL(url)
-  const nome = dec(u.pathname.match(/\/maps\/place\/([^/]+)/)?.[1] ?? u.searchParams.get('q') ?? '').split(',')[0].trim()
-  const d = url.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/) ?? url.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/) ?? (u.searchParams.get('q') ?? u.searchParams.get('ll') ?? '').match(/^(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)$/)
-  const lat = d ? Number(d[1]) : null
-  const lng = d ? Number(d[2]) : null
-  const placeId = u.searchParams.get('query_place_id') ?? u.searchParams.get('place_id')
-  const coordinateComeNome = /^-?\d+(\.\d+)?$/.test(nome)
-  return { nome: coordinateComeNome ? '' : nome, lat, lng, placeId }
-}
-
 // ---------- meteo ----------
 const WEATHER = 'https://weather.googleapis.com/v1'
 // Condizioni di Google: previsioni orarie in cache al massimo 1 ora, giornaliere 24 ore.
@@ -229,7 +210,8 @@ async function rinnova(): Promise<{ rinnovati: number; cancellati: number }> {
   let rinnovati = 0
   let cancellati = 0
   for (const tabella of ['places', 'stays'] as const) {
-    const { data } = await db.from(tabella).select('id, google_place_id, google_coords_at').not('google_place_id', 'is', null).lt('google_coords_at', limite).is('deleted_at', null).limit(500)
+    // anche le righe nel cestino (deleted_at): se si ripristinano, le coordinate non devono avere più di 30 giorni
+    const { data } = await db.from(tabella).select('id, google_place_id, google_coords_at').not('google_place_id', 'is', null).lt('google_coords_at', limite).limit(500)
     const righe = data ?? []
     // a gruppi di 8 in parallelo, per restare nel tempo massimo della funzione
     for (let i = 0; i < righe.length; i += 8) {

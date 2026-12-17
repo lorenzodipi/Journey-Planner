@@ -104,6 +104,33 @@ export function meteoGoogle(lat: number, lng: number): Promise<unknown> {
   return chiama<unknown>('meteo', { lat, lng })
 }
 
+/**
+ * Il link di Google Maps dentro il testo del campo: l'ultimo «https://» che sembra di Maps. Serve quando il link si incolla
+ * sopra quello già scritto (in modifica il campo non è vuoto) o dopo il nome del luogo (come lo manda «Condividi»).
+ */
+export function estraiLinkMaps(testo: string): string {
+  const t = testo.trim()
+  const buoni = t
+    .split(/(?=https:\/\/)/i)
+    .map((p) => p.trim().split(/\s/)[0])
+    .filter(sembraLinkMaps)
+  return buoni.length > 0 ? buoni[buoni.length - 1] : t
+}
+
+/** L'id del luogo, se il link è quello che fa l'app (`…/maps/place/?q=place_id:<id>`: solo place_id, niente nome). */
+export function placeIdDalLink(testo: string): string | null {
+  return /[?&]q=place_id:([^&\s#]+)/i.exec(testo)?.[1] ?? null
+}
+
+/**
+ * Legge un link di Google Maps. Il link dell'app (solo place_id) si rilegge dai dettagli del luogo (il nome solo ai premium);
+ * ogni altro lo legge la funzione, e il nome sta già nel link.
+ */
+export function luogoDaLink(testo: string): Promise<LuogoGoogle> {
+  const id = placeIdDalLink(testo)
+  return id ? dettagliLuogo(id, undefined, true) : luogoDalLink(testo)
+}
+
 /** Sembra un link di Google Maps (lungo o corto)? */
 export function sembraLinkMaps(testo: string): boolean {
   return /^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.|maps\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+)/i.test(testo.trim())
