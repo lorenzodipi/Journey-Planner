@@ -1,6 +1,7 @@
 // Scheda Luoghi (mock Fa-16…Fa-21, Fa-56, issue #33): Elenco | Mappa con filtri separati, pillole di stato,
 // card aperta in linea con «Aggiungi a una tappa», selezione multipla, FAB «+ Luogo».
 import { cercaPerRilevanza } from '../lib/cerca'
+import { InfoMappa } from '../faraway/InfoMappa'
 import { Loader } from '../faraway/Loader'
 import { PulsanteSatellite } from '../faraway/PulsanteSatellite'
 import { conDipendenze, dipendenze } from '../lib/registro'
@@ -492,6 +493,7 @@ function MappaAccanto({ places, selectedId, onSelect, onIngrandisci }: { places:
 
   return (
     <aside ref={box} className="fa-lmap" aria-label={tt('Mappa')}>
+      <InfoMappa tipo="luoghi" />
       <div className="fa-map">
         {View ? (
           <View pins={pins} center={trip.center} selectedId={selectedId} onSelect={onSelect} cluster onCluster={(ids) => api.current?.zoomTo(ids)} apiRef={api} />
@@ -665,6 +667,7 @@ function Mappa({ setVista, grande }: { setVista: (v: Vista) => void; grande?: bo
         )}
         {trip.places.length > 0 ? <RigaFiltri filters={filters} onChange={(f) => (setFilters(f), select(null), setNoPosDismissed(''))} onOpen={() => setFiltriOpen(true)} /> : null}
       </div>
+      <InfoMappa tipo="luoghi" />
       <div className="fa-map">
         {View ? (
           <View pins={pins} center={trip.center} selectedId={selectedId} onSelect={select} cluster onCluster={(ids) => (setSelectedId(null), setNoPos(null), setClusterIds(ids))} apiRef={api} />

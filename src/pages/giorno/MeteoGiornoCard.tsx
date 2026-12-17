@@ -1,7 +1,9 @@
 // Meteo del Giorno: la stessa card della Home (temperatura, ora per ora, alba e tramonto), per il giorno aperto.
 // Oggi parte dall'ora attuale; per gli altri giorni mostra tutte le ore del giorno. Un giorno con più città ha una card per città.
 import { useEffect, useMemo, useRef } from 'react'
+import { FonteMeteo } from '../../faraway/FonteMeteo'
 import { MeteoCard, MeteoScheletro } from '../../faraway/Home'
+import { paeseDelGiorno } from '../../lib/paesi'
 import { descrizione, notteAlle, rigaSole } from '../../lib/oggi'
 import { cittaDelGiorno, indiceCittaAdesso, oraDelMeteo } from '../../lib/meteoGiorno'
 import { minutesOfDay, sunForDay } from '../../lib/sun'
@@ -69,6 +71,7 @@ export function MeteoGiornoCard({ trip, day }: { trip: Trip; day: Pick<Day, 'dat
             desc={descrizione(primo.code, g.min, notte)}
             hours={ore.map((h, i) => ({ label: oggi && i === 0 ? tc('Ora', 'adesso') : `${pad(h.h)}:00`, t: h.t, code: h.code, night: notteAlle(h.h, sole), rain: (h.rain ?? 0) >= 50 || (h.mm ?? 0) >= 0.5, now: oggi && i === 0 }))}
             sun={rigaSole_}
+            fonte={<FonteMeteo paesi={[paeseDelGiorno(trip, day.date).country]} punti={[centro]} />}
           />
         )
         return multi ? (

@@ -2548,5 +2548,8 @@
  "Tempi con i mezzi": "Public transport times",
  "con il premium vengono da Google Maps; senza, «Stima» è calcolata dalla distanza.": "with premium they come from Google Maps; without it, “Estimate” is calculated from the distance.",
  "Per questo tratto Google non ha tempi con i mezzi: il tempo è una stima dalla distanza.": "Google has no public transport times for this leg: the time is an estimate from the distance.",
- "Il tempo con i mezzi è una stima dalla distanza; con il premium arrivano i tempi veri di Google Maps.": "The public transport time is an estimate from the distance; with premium you get real Google Maps times."
+ "Il tempo con i mezzi è una stima dalla distanza; con il premium arrivano i tempi veri di Google Maps.": "The public transport time is an estimate from the distance; with premium you get real Google Maps times.",
+ "Foto dei luoghi": "Place photos",
+ "da Google Maps, con il nome di chi le ha scattate.": "from Google Maps, with the name of the person who took them.",
+ "Fonte dei dati meteo": "Weather data source"
 }

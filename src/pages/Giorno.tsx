@@ -247,7 +247,7 @@ export function DettaglioGiorno({ id, incastrato }: { id: string; incastrato?: b
                   }}
                 />
                 {route.stops.length > 1 ? (
-                  <span className="fa-pillst soft" style={{ position: 'absolute', left: 12, top: 12, background: 'var(--surface-card)', zIndex: 2 }}>
+                  <span className="fa-pillst soft fa-senzacontorno" style={{ position: 'absolute', left: 12, top: 12, background: 'var(--surface-card)', zIndex: 2, boxShadow: 'none' }}>
                     {tt('Percorso migliore')}
                   </span>
                 ) : null}

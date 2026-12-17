@@ -17,6 +17,7 @@ import { cx } from '../faraway/cx'
 import { BarraGrande, Schermata } from '../faraway/shell'
 import { useSottoIlBanner, useVistaAccanto } from '../faraway/mappaAccanto'
 import { DettaglioGiorno } from './Giorno'
+import { FonteMeteo } from '../faraway/FonteMeteo'
 import { Wx, wxKind } from '../faraway/Wx'
 import { Sv } from '../faraway/icons'
 import { AvvisoNotti } from '../faraway/AvvisoNotti'
@@ -171,6 +172,9 @@ function ElencoGiorni({ scelto }: { scelto?: string }) {
 
       {weather.length > 0 && !q ? (
         <div className="k-Meteo">
+          <div className="fa-mapinfo">
+            <FonteMeteo paesi={paesiDi(trip).map((c) => c.country)} punti={[trip.center]} />
+          </div>
           <ul className="chips" role="list" tabIndex={0} aria-label={t('Meteo delle città, scorri in orizzontale')}>
             {weather.map(({ city, w }) => (
               <li className="chip" key={city} aria-label={t('{city}, {t} gradi', { city, t: w!.t })}>

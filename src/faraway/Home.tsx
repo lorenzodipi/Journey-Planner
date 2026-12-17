@@ -370,13 +370,16 @@ export function MeteoScheletro({ city }: { city?: string }) {
 }
 
 /** Card del meteo (componente Meteo, «Adesso, con alba e tramonto»). */
-export function MeteoCard({ city, t, code, night, desc, hours, sun }: { city: string; t: number; code: number; night: boolean; desc: string; hours: OraMeteo[]; sun?: { first: { k: string; v: string; down: boolean }; second: { k: string; v: string; down: boolean }; next: string; inText: string; pct: number; moon: boolean } }) {
+export function MeteoCard({ city, t, code, night, desc, hours, sun, fonte }: { fonte?: ReactNode; city: string; t: number; code: number; night: boolean; desc: string; hours: OraMeteo[]; sun?: { first: { k: string; v: string; down: boolean }; second: { k: string; v: string; down: boolean }; next: string; inText: string; pct: number; moon: boolean } }) {
   return (
     <div className="k-Meteo">
       <div className="wc det" role="group" aria-label={tt('{city}, {t} gradi, {desc}', { city, t, desc })}>
         <div className="wc-top">
           <div>
-            <div className="loc">{city}</div>
+            <div className="loc">
+              <span>{city}</span>
+              {fonte}
+            </div>
             <div className="deg">{gradi(t)}</div>
             <div className="dsc">{desc}</div>
           </div>

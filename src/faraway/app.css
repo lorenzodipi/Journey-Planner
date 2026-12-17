@@ -1147,3 +1147,14 @@ dialog.fa-mod:focus{outline:none}
 .fa-ggl .fa-dlc dd.cpy{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--space-sm)}
 .fa-ggl .fa-dlc dd.cpy .v{min-width:0;overflow-wrap:anywhere}
 .fa-ggl .fa-dlc dd.cpy .fa-lnk{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:44px;min-height:44px;margin:-12px -12px -12px auto;padding:0}
+
+/* fonte del meteo (regole di Google: Roboto 12 px, colore #5E5E5E / bianco, non si traduce né va a capo) */
+.fa-fontemeteo{display:grid;gap:2px;justify-items:start;margin:0;font:400 12px/16px Roboto,var(--font-sans);letter-spacing:normal;color:#5e5e5e;white-space:nowrap}
+.fa-fontemeteo p{margin:0}
+.fa-fontemeteo a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+[data-theme="dark"] .fa-fontemeteo{color:#fff}
+.k-Meteo .wc .loc{display:flex;align-items:center;gap:4px}
+.k-Meteo .wc .loc .fa-info{margin:-12px 0}
+.fa-senzacontorno{box-shadow:none!important}
+.k-Meteo>.fa-mapinfo{justify-content:flex-start;padding:0;margin-top:-16px}
+.k-Meteo>.fa-mapinfo .fa-info{margin:0 0 0 -11px}
