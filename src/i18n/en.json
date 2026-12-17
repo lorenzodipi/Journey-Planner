@@ -2512,7 +2512,6 @@
  "Copia la città": "Copy the city",
  "Città copiata": "City copied",
  "Su Google Maps": "On Google Maps",
- "Posizione presa da Google Maps. Nome e indirizzo li scrivi tu: se ti servono, copiali da qui.": "Location taken from Google Maps. You write the name and address yourself: copy them from here if you need them.",
  "Posizione presa da Google Maps.": "Location taken from Google Maps.",
  "In anteprima demo la ricerca su Google Maps non c’è: collega Supabase.": "Google Maps search isn’t available in the demo preview: connect Supabase.",
  "Google Maps non risponde. Controlla la connessione e riprova.": "Google Maps isn’t responding. Check your connection and try again.",
@@ -2552,5 +2551,7 @@
  "Foto dei luoghi": "Place photos",
  "da Google Maps, con il nome di chi le ha scattate.": "from Google Maps, with the name of the person who took them.",
  "Fonte dei dati meteo": "Weather data source",
- "Cerca il link": "Search the link"
+ "Cerca il link": "Search the link",
+ "Nome e indirizzo li scrivi tu": "You write the name and address yourself",
+ "se ti servono, copiali da qui.": "copy them from here if you need them."
 }
