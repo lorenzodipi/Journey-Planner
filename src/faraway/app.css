@@ -1147,9 +1147,10 @@ dialog.fa-mod:focus{outline:none}
 .fa-ggl-l{display:block;width:98px;height:18px;max-width:none}
 .fa-ggl-l.s,[data-theme="dark"] .fa-ggl-l.c{display:none}
 [data-theme="dark"] .fa-ggl-l.s{display:block}
-.fa-ggl .fa-dlc dd.cpy{display:flex;flex-wrap:wrap;align-items:center;column-gap:var(--space-sm)}
+.fa-ggl .fa-dlc dd.cpy{display:flex;flex-wrap:nowrap;align-items:flex-start;column-gap:var(--space-sm)}
+.fa-ggl .fa-dlc dd.cpy .v{flex:1 1 0}
 .fa-ggl .fa-dlc dd.cpy .v{min-width:0;overflow-wrap:anywhere}
-.fa-ggl .fa-dlc dd.cpy .fa-lnk{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:44px;min-height:44px;margin:-12px -12px -12px auto;padding:0}
+.fa-ggl .fa-dlc dd.cpy .fa-lnk{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:44px;min-height:44px;flex:none;margin:-12px -12px -12px 0;padding:0}
 
 /* fonte del meteo (regole di Google: Roboto 12 px, colore #5E5E5E / bianco, non si traduce né va a capo) */
 .fa-fontemeteo{display:grid;gap:2px;justify-items:start;margin:0;font:400 12px/16px Roboto,var(--font-sans);letter-spacing:normal;color:#5e5e5e;white-space:nowrap}

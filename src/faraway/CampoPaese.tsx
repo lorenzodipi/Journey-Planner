@@ -16,5 +16,5 @@ const inglese = (() => {
 
 export function CampoPaese({ label, value, onChange, hint }: { label: string; value: string; onChange: (codice: string) => void; hint?: string }) {
   const voci = useMemo<VoceCerca[]>(() => COUNTRIES.map((c) => ({ id: c.code, codice: c.code, label: c.name, altro: inglese?.of(c.code) ?? '' })), [])
-  return <CampoCerca label={label} value={value} onChange={onChange} voci={voci} hint={hint} placeholder={t('Nome del paese')} icon="globe" facoltativo />
+  return <CampoCerca label={label} value={value} onChange={onChange} voci={voci} hint={hint} placeholder={t('Nome della nazione')} icon="globe" facoltativo />
 }

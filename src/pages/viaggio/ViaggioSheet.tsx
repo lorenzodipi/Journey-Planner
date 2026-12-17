@@ -304,11 +304,11 @@ export function ViaggioSheet({ trip, open, onClose, onDone }: Props) {
           </Banner>
         ) : null}
 
-        <Campo label={tt('Nome del viaggio (facoltativo)')} value={title} onChange={setTitle} placeholder={tt('Se vuoto, il paese principale')} maxLength={80} />
+        <Campo label={tt('Nome del viaggio (facoltativo)')} value={title} onChange={setTitle} placeholder={tt('Se vuoto, la nazione principale')} maxLength={80} />
 
         <section className="fa-sez">
           <h2 className="fa-h3">{tt('Da dove parti')}</h2>
-          <CampoPaese label={tt('Paese di partenza')} value={origin} onChange={cambiaCasa} />
+          <CampoPaese label={tt('Nazione di partenza')} value={origin} onChange={cambiaCasa} />
           <CampoValuta label={tt('Valuta di casa')} value={home} onChange={setHome} hint={tt('Gli importi del viaggio si convertono in questa valuta.')} />
         </section>
 
@@ -337,7 +337,7 @@ export function ViaggioSheet({ trip, open, onClose, onDone }: Props) {
                 ) : (
                   <div style={{ display: 'grid', gap: 8 }}>
                     {/* una select vera, con tutti i paesi: prima era un campo di testo con suggerimenti che sembrava una select */}
-                    <CampoPaese label={tt('Paese')} value={p.country} onChange={(code) => scegliPaese(p.id, countryByCode(code)?.name ?? '')}/>
+                    <CampoPaese label={tt('Nazione')} value={p.country} onChange={(code) => scegliPaese(p.id, countryByCode(code)?.name ?? '')}/>
                     {paesi.length > 1 ? (
                       <button type="button" className="fa-lnk" style={{ color: 'var(--danger)', justifySelf: 'start' }} onClick={() => setPaesi(paesi.filter((x) => x.id !== p.id))}>
                         {tt('Rimuovi')}
@@ -388,7 +388,7 @@ export function ViaggioSheet({ trip, open, onClose, onDone }: Props) {
             )
           })}
           <Pulsante color="secondary" iconLeading="plus" onPress={aggiungiPaese}>
-            {paesi.length === 0 ? tt('Aggiungi un paese') : tt('Aggiungi un altro paese')}
+            {paesi.length === 0 ? tt('Aggiungi una nazione') : tt('Aggiungi un’altra nazione')}
           </Pulsante>
         </section>
 

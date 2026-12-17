@@ -68,10 +68,10 @@ export interface ErrorePaesi {
 
 /** Le date dei paesi devono stare dentro quelle del viaggio e ogni paese deve finire dopo l'inizio. */
 export function validaPaesi(list: Pick<TripCountry, 'name' | 'startDate' | 'endDate'>[], start: string, end: string): ErrorePaesi | null {
-  if (list.length === 0) return { index: null, message: t('Aggiungi almeno un paese.') }
+  if (list.length === 0) return { index: null, message: t('Aggiungi almeno una nazione.') }
   for (let i = 0; i < list.length; i++) {
     const c = list[i]
-    if (!c.name) return { index: i, message: t('Scegli il paese.') }
+    if (!c.name) return { index: i, message: t('Scegli la nazione.') }
     if (c.endDate < c.startDate) return { index: i, message: t('Le date di {name} non tornano: la fine è prima dell\'inizio.', { name: c.name }) }
     if (c.startDate < start || c.endDate > end) return { index: i, message: t('Le date di {name} devono stare dentro quelle del viaggio.', { name: c.name }) }
   }
