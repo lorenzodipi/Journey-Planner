@@ -1288,6 +1288,37 @@ await asUser(null, 'postgres')
   await throws('0067 senza accesso niente conteggio', () => db.query(`select 1 from assistente_uso`))
 }
 
+// Premium (0068): la tabella la scrive solo il server; l'app chiede solo «sono premium?»
+{
+  await asUser(null, 'postgres')
+  await runMigration('0068_premium.sql')
+  await runMigration('0068_premium.sql') // si può rilanciare
+  await asUser(null, 'service_role')
+  await db.query(`insert into premium (user_id) values ($1)`, [A]) // senza scadenza
+  await db.query(`insert into premium (user_id, fino) values ($1, now() - interval '1 day')`, [B]) // scaduto
+  const sono = async (uid) => {
+    await asUser(uid)
+    return (await db.query(`select public.sono_premium() as p`)).rows[0].p
+  }
+  check('0068 chi ha il premium senza scadenza lo è', (await sono(A)) === true)
+  check('0068 un premium scaduto non lo è', (await sono(B)) === false)
+  check('0068 chi non ha righe non lo è', (await sono(C)) === false)
+  await asUser(null, 'service_role')
+  await db.query(`update premium set fino = now() + interval '30 days' where user_id = $1`, [B])
+  check('0068 con una scadenza futura lo è', (await sono(B)) === true)
+  await asUser(A)
+  await throws('0068 l\'app non legge la tabella', () => db.query(`select 1 from premium`))
+  await throws('0068 l\'app non si dà il premium', () => db.query(`insert into premium (user_id) values ($1)`, [C]))
+  await throws('0068 l\'app non si prolunga il premium', () => db.query(`update premium set fino = null where user_id = $1`, [B]))
+  await asUser(null, 'anon')
+  await throws('0068 senza accesso niente sono_premium', () => db.query(`select public.sono_premium()`))
+  await throws('0068 senza accesso niente tabella', () => db.query(`select 1 from premium`))
+  await asUser(null, 'postgres')
+  const esposte = (await db.query(`select p.proname as fn from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')`)).rows.map((r) => r.fn)
+  check('0068 nessuna funzione SECURITY DEFINER si chiama da anon', esposte.length === 0, esposte.join(', '))
+}
+
 // service_role (script di import): solo le tabelle concesse, nessuna cancellazione
 await asUser(null, 'service_role')
 const svcTrip = (await db.query(`select id from trips limit 1`)).rows

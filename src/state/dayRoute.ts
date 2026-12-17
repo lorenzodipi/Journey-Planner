@@ -15,6 +15,7 @@ import { impostazioniViaggio, scegliMezzo, sceltoPer } from '../lib/spostamenti'
 import { oraPartenza, partenza, PUBBLICI, trattoMezzi, type TrattoMezzi } from '../lib/mezziGoogle'
 import type { DayMapEnd, DayMapLine } from '../ui/MapView'
 import { MODE_LABEL } from '../lib/mezzi'
+import { usePremium } from '../lib/premium'
 import type { Day, Trip } from '../types'
 import { t as tt } from '../i18n'
 
@@ -66,13 +67,15 @@ export function useDayRoute(trip: Pick<Trip, 'places' | 'transports' | 'moveMode
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [legsSig])
 
-  // con i mezzi pubblici: i tempi veri di Google, uno alla volta; senza rete o in demo resta la stima
+  // con i mezzi pubblici: i tempi veri di Google, uno alla volta, solo per chi ha il premium (costano a ogni calcolo);
+  // senza premium, senza rete o in demo resta la stima dalla distanza e la linea d'aria sulla mappa
+  const premium = usePremium()
   const pubblici = useMemo(() => legs.filter((l) => l.kind === 'line' && !l.via && l.mezzo && PUBBLICI.has(l.mezzo)), [legs])
   const orari = useMemo(() => new Map(day.items.map((i) => [i.id, oraPartenza(i)])), [day.items])
   const pubbliciSig = pubblici.map((l) => `${l.key}@${orari.get(l.fromId ?? '') ?? ''}`).join('|')
   useEffect(() => {
     setMezzi({})
-    if (pubblici.length === 0 || !day.date || !trip.timezone) return
+    if (!premium || pubblici.length === 0 || !day.date || !trip.timezone) return
     let vivo = true
     void (async () => {
       for (const leg of pubblici) {
@@ -87,7 +90,7 @@ export function useDayRoute(trip: Pick<Trip, 'places' | 'transports' | 'moveMode
     }
     // pubbliciSig descrive i tratti e le ore di partenza
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pubbliciSig, day.date, trip.timezone])
+  }, [pubbliciSig, day.date, trip.timezone, premium])
 
   const lines: DayMapLine[] = useMemo(() => {
     const straight = (leg: Leg): [number, number][] => [[leg.from.lng, leg.from.lat], [leg.to.lng, leg.to.lat]]

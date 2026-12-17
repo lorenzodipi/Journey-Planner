@@ -258,6 +258,13 @@ async function rinnova(): Promise<{ rinnovati: number; cancellati: number }> {
   return { rinnovati, cancellati }
 }
 
+/** Ha il premium (e non è scaduto)? Prima della 0068 o se la lettura fallisce: no, e i costosi non partono. */
+async function haPremium(user: string): Promise<boolean> {
+  const { data } = await admin().from('premium').select('fino').eq('user_id', user).maybeSingle()
+  if (!data) return false
+  return data.fino == null || new Date(data.fino as string).getTime() > Date.now()
+}
+
 // ---------- richiesta ----------
 Deno.serve(async (req) => {
   const h = cors(req)
@@ -288,6 +295,8 @@ Deno.serve(async (req) => {
     const { data: sotto } = await admin().rpc('google_conta', { _user: chi.user.id, _limite: LIMITE_GIORNO })
     return sotto !== false
   }
+  // i tempi con i mezzi costano a ogni calcolo: solo per chi ha il premium (tabella `premium`, 0068), controllato qui sul server
+  if (corpo.azione === 'mezzi' && !(await haPremium(chi.user.id))) return json({ codice: 'premium' }, 403)
   // il meteo si conta solo quando va davvero a Google (la cache non costa niente)
   if (corpo.azione !== 'meteo' && !(await conta())) return json({ codice: 'limite' }, 429)
 
