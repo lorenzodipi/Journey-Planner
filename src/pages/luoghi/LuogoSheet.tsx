@@ -106,7 +106,7 @@ export function LuogoSheet({ trip, place, open, onClose, focusPosition }: Props)
   useEffect(() => {
     if (!open || !place?.googlePlaceId) return
     let active = true
-    dettagliLuogo(place.googlePlaceId)
+    dettagliLuogo(place.googlePlaceId, undefined, true)
       .then((l) => active && setDaGoogle(l))
       .catch(() => undefined)
     return () => {

@@ -50,6 +50,7 @@ async function inCache(key: string, value: unknown, secondi: number): Promise<vo
 const PLACES = 'https://places.googleapis.com/v1'
 // Solo campi della fascia «Essentials» dei dettagli: `displayName` e `googleMapsUri` sono della fascia Pro (più cara).
 // Il nome arriva da fuori: dal suggerimento scelto (lo manda l'app) o dal link incollato (`leggi`). `googleMapsUri` non lo usa nessuno.
+// Solo per chi ha il premium, riaprendo un luogo già salvato, si aggiunge `displayName` (`conNome`): è l'unico caso senza altra fonte.
 const CAMPI_DETTAGLI = 'id,formattedAddress,location,addressComponents'
 
 interface Componente {
@@ -107,10 +108,10 @@ const vicino = (v: unknown) => {
   return p && typeof p.lat === 'number' && typeof p.lng === 'number' ? { circle: { center: { latitude: p.lat, longitude: p.lng }, radius: 50000 } } : undefined
 }
 
-async function dettagli(placeId: string, l: string, sessione?: string) {
+async function dettagli(placeId: string, l: string, sessione?: string, conNome = false) {
   const q = new URLSearchParams({ languageCode: l })
   if (sessione) q.set('sessionToken', sessione)
-  const p = (await places(`/places/${encodeURIComponent(placeId)}?${q}`, { campi: CAMPI_DETTAGLI })) as PlaceGoogle | null
+  const p = (await places(`/places/${encodeURIComponent(placeId)}?${q}`, { campi: conNome ? `${CAMPI_DETTAGLI},displayName` : CAMPI_DETTAGLI })) as PlaceGoogle | null
   return p ? luogo(p) : null
 }
 
@@ -335,7 +336,9 @@ Deno.serve(async (req) => {
       case 'dettagli': {
         const placeId = typeof corpo.placeId === 'string' ? corpo.placeId.slice(0, 300) : ''
         if (!placeId) return json({ codice: 'richiesta' }, 400)
-        const p = await dettagli(placeId, l, typeof corpo.sessione === 'string' ? corpo.sessione : undefined)
+        // il nome (fascia Pro) solo a chi ha il premium, controllato qui sul server
+        const conNome = corpo.conNome === true && (await haPremium(chi.user.id))
+        const p = await dettagli(placeId, l, typeof corpo.sessione === 'string' ? corpo.sessione : undefined, conNome)
         return p ? json(p) : json({ codice: 'non_trovato' }, 404)
       }
       case 'trova': {

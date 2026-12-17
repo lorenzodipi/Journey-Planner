@@ -78,8 +78,9 @@ export async function suggerisci(testo: string, sessione: string, vicino?: Vicin
   return r.suggerimenti ?? []
 }
 
-export function dettagliLuogo(placeId: string, sessione?: string): Promise<LuogoGoogle> {
-  return chiama<LuogoGoogle>('dettagli', { placeId, sessione })
+/** `conNome`: chiede anche il nome di Google (fascia più cara): il server lo dà solo ai premium, per tutti gli altri `nome` resta vuoto. */
+export function dettagliLuogo(placeId: string, sessione?: string, conNome = false): Promise<LuogoGoogle> {
+  return chiama<LuogoGoogle>('dettagli', { placeId, sessione, ...(conNome ? { conNome: true } : {}) })
 }
 
 /** Un link di Google Maps (anche corto, maps.app.goo.gl) → il luogo. */
