@@ -4,6 +4,8 @@
 import type { LuogoGoogle } from '../lib/google'
 import { showToast } from '../state/toast'
 import { Sv } from './icons'
+import logoChiaro from '../assets/google/GoogleMaps_Logo_DarkGray.svg'
+import logoScuro from '../assets/google/GoogleMaps_Logo_White.svg'
 import { t } from '../i18n'
 
 async function copia(testo: string, fatto: string) {
@@ -24,9 +26,10 @@ export function RiquadroGoogle({ luogo }: { luogo: LuogoGoogle }) {
   const piene = righe.filter(([, v]) => v.trim())
   return (
     <section className="fa-ggl" aria-label={t('Su Google Maps')}>
+      {/* il logo ufficiale di Google Maps, file originali senza modifiche (grigio scuro in chiaro, bianco in scuro), alto 18 px: da 16 a 19 lo chiede Google */}
       <h4 className="fa-ggl-t">
-        <Sv name="pin" size={16} />
-        {t('Su Google Maps')}
+        <img className="fa-ggl-l c" src={logoChiaro} alt="Google Maps" translate="no" width={98} height={18} />
+        <img className="fa-ggl-l s" src={logoScuro} alt="" aria-hidden="true" width={98} height={18} />
       </h4>
       {piene.length > 0 ? (
         <dl className="fa-dlc">
