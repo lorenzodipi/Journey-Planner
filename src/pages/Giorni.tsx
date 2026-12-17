@@ -172,10 +172,11 @@ function ElencoGiorni({ scelto }: { scelto?: string }) {
 
       {weather.length > 0 && !q ? (
         <div className="k-Meteo">
-          <div className="fa-mapinfo">
-            <FonteMeteo paesi={paesiDi(trip).map((c) => c.country)} punti={[trip.center]} />
-          </div>
           <ul className="chips" role="list" tabIndex={0} aria-label={t('Meteo delle città, scorri in orizzontale')}>
+            {/* la fonte è la prima della riga, davanti alle città */}
+            <li className="fonte-i">
+              <FonteMeteo paesi={paesiDi(trip).map((c) => c.country)} punti={[trip.center]} piccola />
+            </li>
             {weather.map(({ city, w }) => (
               <li className="chip" key={city} aria-label={t('{city}, {t} gradi', { city, t: w!.t })}>
                 <Wx kind={wxKind(w!.code)} size={24} />

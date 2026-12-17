@@ -123,13 +123,13 @@ function usePopoverFermo(btn: React.RefObject<HTMLElement | null>) {
  * «i» in fondo alla riga di un titolo: apre un riquadro con la spiegazione (react-aria: focus, lettore di schermo).
  * Resta aperto finché non si tocca lo sfondo (`Velo`) o si preme Esc.
  */
-export function Info({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
+export function Info({ label, children, className, size = 22 }: { label: string; children: ReactNode; className?: string; /** lato dell'icona: l'area di tocco resta da 44 px */ size?: number }) {
   const btn = useRef<HTMLButtonElement>(null)
   const p = usePopoverFermo(btn)
   return (
     <AriaDialogTrigger isOpen={p.aperto} onOpenChange={p.onOpenChange}>
       <AriaButton ref={btn} className={cx('fa-info', className)} aria-label={label}>
-        <Sv name="info" size={22} />
+        <Sv name="info" size={size} />
       </AriaButton>
       {p.aperto ? <Velo onChiudi={p.chiudi} dentro={p.dentro} /> : null}
       <AriaPopover className="fa-pop fa-infopop" placement="bottom end" offset={8} UNSTABLE_portalContainer={p.dentro} isNonModal>

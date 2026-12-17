@@ -17,10 +17,10 @@ export function paeseDaCoordinate(lat: number, lng: number): 'JP' | 'KR' | '' {
 }
 
 /** `paesi`: i codici ISO dei paesi dei dati che si vedono; `punti`: i loro centri (si guarda anche lì, se il paese non è scritto). */
-export function FonteMeteo({ paesi, punti = [] }: { paesi: string[]; punti?: { lat: number; lng: number }[] }) {
+export function FonteMeteo({ paesi, punti = [], piccola = false }: { paesi: string[]; punti?: { lat: number; lng: number }[]; /** nella riga delle città: icona più piccola (l'area di tocco resta da 44 px) */ piccola?: boolean }) {
   const locali = [...new Set([...paesi, ...punti.map((p) => paeseDaCoordinate(p.lat, p.lng))])].filter((c) => PER_PAESE[c])
   return (
-    <Info label={t('Fonte dei dati meteo')} className="fa-fontemeteo-i">
+    <Info label={t('Fonte dei dati meteo')} className="fa-fontemeteo-i" size={piccola ? 18 : 22}>
       <div className="fa-fontemeteo" translate="no">
         <p>Source: Includes weather data from Google.</p>
         {locali.map((c) => (
