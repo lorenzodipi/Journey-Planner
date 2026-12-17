@@ -46,16 +46,14 @@ export function RiquadroGoogle({ luogo }: { luogo: LuogoGoogle }) {
           ))}
         </dl>
       ) : null}
-      <span className="fa-help">
-        {piene.length > 0 ? (
-          // un solo elemento dentro la riga flex di `.fa-help`, perché il testo non si spezzi in colonne
+      {piene.length > 0 ? (
+        <span className="fa-help">
+          {/* un solo elemento dentro la riga flex di `.fa-help`, perché il testo non si spezzi in colonne */}
           <span>
-            {t('Posizione presa da Google Maps.')} <b>{t('Nome e indirizzo li scrivi tu')}</b>: {t('se ti servono, copiali da qui.')}
+            <b>{t('Nome e indirizzo li scrivi tu')}</b>: {t('se ti servono, copiali da qui.')}
           </span>
-        ) : (
-          t('Posizione presa da Google Maps.')
-        )}
-      </span>
+        </span>
+      ) : null}
     </section>
   )
 }

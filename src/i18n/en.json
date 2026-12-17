@@ -2505,7 +2505,6 @@
  "Copia la città": "Copy the city",
  "Città copiata": "City copied",
  "Su Google Maps": "On Google Maps",
- "Posizione presa da Google Maps.": "Location taken from Google Maps.",
  "In anteprima demo la ricerca su Google Maps non c’è: collega Supabase.": "Google Maps search isn’t available in the demo preview: connect Supabase.",
  "Google Maps non risponde. Controlla la connessione e riprova.": "Google Maps isn’t responding. Check your connection and try again.",
  "Hai fatto troppe ricerche oggi: riprova domani.": "You’ve made too many searches today: try again tomorrow.",
