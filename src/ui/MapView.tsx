@@ -175,8 +175,6 @@ export function MapView({ pins, center, selectedId, onSelect, cluster, onCluster
     const m = map.current
     if (!m) return
     const list = pinsRef.current
-    for (const mk of markers.current.values()) togliPin(mk)
-    markers.current.clear()
     // inquadra tutto solo se cambia l'insieme dei pin (non a ogni selezione) e la persona non ha ancora mosso la mappa:
     // dopo, la mappa resta dov'è anche cambiando filtri o togliendo un luogo. Unica eccezione: nessun pin rimasto è in
     // vista (la mappa sembrerebbe vuota), allora si inquadra.
@@ -210,21 +208,41 @@ export function MapView({ pins, center, selectedId, onSelect, cluster, onCluster
       } else groups.push({ pins: [p], x, y })
     }
     zoomDisegnato.current = punti ? (zoom ?? -1) : -1
+    // Cosa deve esserci ora, con una chiave che cambia solo se cambia ciò che si vede: i pin uguali a prima restano
+    // dove sono (zoomando non lampeggiano), si aggiungono solo i nuovi e poi si tolgono quelli che non servono più.
+    const voci: { chiave: string; crea: () => Pin }[] = []
     for (const g of groups) {
       if (g.pins.length > 1) {
         const ids = g.pins.map((p) => p.id)
         const at = proiezione!.fromPointToLatLng(new google.maps.Point(g.x / punti, g.y / punti))
         if (!at) continue
-        const pin = creaPin(m, { lat: at.lat(), lng: at.lng(), contenuto: clusterElement(ids.length), titolo: ids.length === 1 ? t('1 luogo qui') : t('{n} luoghi qui', { n: ids.length }), cliccabile: true })
-        pin.addListener('click', () => onClusterRef.current?.(ids))
-        markers.current.set(`c:${ids.join(',')}`, pin)
+        voci.push({
+          chiave: `c:${ids.join(',')}:${at.lat().toFixed(6)},${at.lng().toFixed(6)}`,
+          crea: () => {
+            const pin = creaPin(m, { lat: at.lat(), lng: at.lng(), contenuto: clusterElement(ids.length), titolo: ids.length === 1 ? t('1 luogo qui') : t('{n} luoghi qui', { n: ids.length }), cliccabile: true })
+            pin.addListener('click', () => onClusterRef.current?.(ids))
+            return pin
+          },
+        })
         continue
       }
       const p = g.pins[0]
       const scelto = p.id === selectedIdRef.current
-      const pin = creaPin(m, { lat: p.lat, lng: p.lng, contenuto: faPinElement(p, scelto), titolo: p.name, cliccabile: true, z: scelto ? 10 : undefined })
-      pin.addListener('click', () => onSelectRef.current(p.id))
-      markers.current.set(p.id, pin)
+      voci.push({
+        chiave: `p:${p.id}:${p.symbol ?? ''}:${p.name}:${p.lat},${p.lng}:${scelto}`,
+        crea: () => {
+          const pin = creaPin(m, { lat: p.lat, lng: p.lng, contenuto: faPinElement(p, scelto), titolo: p.name, cliccabile: true, z: scelto ? 10 : undefined })
+          pin.addListener('click', () => onSelectRef.current(p.id))
+          return pin
+        },
+      })
+    }
+    const volute = new Set(voci.map((v) => v.chiave))
+    for (const v of voci) if (!markers.current.has(v.chiave)) markers.current.set(v.chiave, v.crea())
+    for (const [chiave, mk] of markers.current) {
+      if (volute.has(chiave)) continue
+      togliPin(mk)
+      markers.current.delete(chiave)
     }
   }
 
