@@ -30,6 +30,7 @@ import { Accesso } from './pages/accesso/Accesso'
 import { PaginaLegale } from './pages/legale/PaginaLegale'
 import { EmailConfermata } from './pages/legale/EmailConfermata'
 import { CambiaPasswordPage } from './pages/altro/CambiaPasswordPage'
+import { SpillePage } from './pages/altro/SpillePage'
 import { Luoghi } from './pages/Luoghi'
 import { Oggi } from './pages/Oggi'
 import { TrasportiPage } from './pages/trasporti/TrasportiPage'
@@ -139,6 +140,9 @@ export function App() {
       <Route path="/altro/account/password">
         <CambiaPasswordPage />
       </Route>
+      <Route path="/altro/account/spille">
+        <SpillePage senzaSchede />
+      </Route>
       <Route path="/privacy">
         <PaginaLegale tipo="privacy" />
       </Route>
@@ -228,6 +232,9 @@ export function App() {
           </Route>
           <Route path="/altro/account/password">
             <CambiaPasswordPage />
+          </Route>
+          <Route path="/altro/account/spille">
+            <SpillePage />
           </Route>
           <Route path="/privacy">
             <PaginaLegale tipo="privacy" />

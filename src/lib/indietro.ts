@@ -12,6 +12,7 @@ export const percorsoAttuale = () => '/' + location.hash.replace(/^#?\/?/, '').s
 const MADRE_PROPRIA: Record<string, string> = {
   '/altro/registro': '/altro/impostazioni',
   '/altro/account/password': '/altro/account',
+  '/altro/account/spille': '/altro/account',
   // fuori dall'account: tutte salgono ad «Accedi», il codice torna all'email
   '/iscrizione': '/',
   '/iscrizione/conferma': '/',

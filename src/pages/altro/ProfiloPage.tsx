@@ -10,7 +10,7 @@ import { useTrips } from '../../state/trip'
 import { Avatar, Campo, Pulsante } from '../../faraway/base'
 import { useLocation } from 'wouter'
 import { Foglio, useConferma } from '../../faraway/Foglio'
-import { GrigliaSpille } from '../../faraway/Spilla'
+import { AnteprimaSpille } from '../../faraway/Spilla'
 import { Riga } from '../../faraway/Righe'
 import { Affianca, BarraIndietro, Colonna, Schermata } from '../../faraway/shell'
 import { EliminaAccount, scaricaTuttiIDati } from './EliminaAccount'
@@ -122,8 +122,7 @@ export function ProfiloPage({ senzaSchede: fuori = false }: { senzaSchede?: bool
         <h2 className="fa-h3" style={{ margin: 0 }}>{tt('Spille')}</h2>
         <span className="fa-m">{tt('{n} su {tot}', { n: prese, tot: lista.length })}</span>
       </div>
-      <p className="fa-m" style={{ margin: 0 }}>{tt('Si aggiornano alla fine di ogni viaggio.')}</p>
-      <GrigliaSpille spille={lista} />
+      <AnteprimaSpille spille={lista} onTutte={() => navigate('/altro/account/spille')} />
       {auth.status === 'signed-in' ? (
         <>
           <h2 className="fa-h3" style={{ margin: '16px 0 0' }}>{tt('Privacy e dati')}</h2>

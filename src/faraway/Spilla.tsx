@@ -1,9 +1,9 @@
 // Spille in pixel art (#45): l'immagine, la griglia del Profilo e la card di «Com'è andata». Regole in src/lib/spille.ts.
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { descrizioneSpilla, GRUPPI_SPILLE, nomeMetallo, type Spilla } from '../lib/spille'
 import { LATO_SPILLA, pixelSpilla } from './spilleDisegni'
 import { Barra } from './base'
-import { Affianca } from './shell'
+import { Sv } from './icons'
 import { Modale } from './Modale'
 import { t as tt } from '../i18n'
 
@@ -59,32 +59,84 @@ function Casella({ s, onApri }: { s: Spilla; onApri: (s: Spilla) => void }) {
   )
 }
 
-/** Tutte le spille, a gruppi, ognuno nella sua card; da 840 px due colonne indipendenti bilanciate sul numero di spille. */
+/** Tutte le spille, a gruppi senza card: titolo del gruppo, sotto le spille; cambiando gruppo si va a capo con un titolo nuovo. */
 export function GrigliaSpille({ spille }: { spille: Spilla[] }) {
   const [aperta, setAperta] = useState<Spilla | null>(null)
   return (
     <>
-    <PopupSpilla s={aperta} onClose={() => setAperta(null)} />
-    <Affianca pesi={GRUPPI_SPILLE.map((g) => spille.filter((s) => s.gruppo === g.id).length)}>
-      {GRUPPI_SPILLE.map((g) => {
-        const lista = spille.filter((s) => s.gruppo === g.id)
-        const prese = lista.filter((s) => s.livello > 0).length
-        return (
-          <section key={g.id} className="fa-card xl pad fa-spille-g" aria-label={g.nome}>
-            <div className="t">
-              <h3>{g.nome}</h3>
-              <span>{tt('{n} su {tot}', { n: prese, tot: lista.length })}</span>
-            </div>
-            <ul className="fa-spille">
-              {lista.map((s) => (
-                <Casella key={s.id} s={s} onApri={setAperta} />
-              ))}
-            </ul>
-          </section>
-        )
-      })}
-    </Affianca>
+      <PopupSpilla s={aperta} onClose={() => setAperta(null)} />
+      <div className="fa-spille-tutte">
+        {GRUPPI_SPILLE.map((g) => {
+          const lista = spille.filter((s) => s.gruppo === g.id)
+          const prese = lista.filter((s) => s.livello > 0).length
+          return (
+            <section key={g.id} className="fa-spille-g" aria-label={g.nome}>
+              <div className="t">
+                <h2>{g.nome}</h2>
+                <span>{tt('{n} su {tot}', { n: prese, tot: lista.length })}</span>
+              </div>
+              <ul className="fa-spille">
+                {lista.map((s) => (
+                  <Casella key={s.id} s={s} onApri={setAperta} />
+                ))}
+              </ul>
+            </section>
+          )
+        })}
+      </div>
     </>
+  )
+}
+
+const LARGHEZZA_PICCOLA = 76
+const SPAZIO_PICCOLA = 8
+
+/** Quante spille piccole ci stanno in una riga della larghezza data. */
+export function colonneSpille(larghezza: number): number {
+  return Math.max(2, Math.floor((larghezza + SPAZIO_PICCOLA) / (LARGHEZZA_PICCOLA + SPAZIO_PICCOLA)))
+}
+
+/**
+ * Anteprima per il Profilo: al massimo due righe di spille piccole (immagine e nome), prima quelle già prese, senza card.
+ * Sotto, un link discreto che porta alla pagina con tutte.
+ */
+export function AnteprimaSpille({ spille, onTutte }: { spille: Spilla[]; onTutte: () => void }) {
+  const [aperta, setAperta] = useState<Spilla | null>(null)
+  const [colonne, setColonne] = useState(4)
+  const ref = useRef<HTMLUListElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const misura = () => setColonne(colonneSpille(el.clientWidth))
+    misura()
+    const ro = new ResizeObserver(misura)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  // prime le spille prese (dal livello più alto), poi le altre nell'ordine di sempre
+  const ordine = [...spille].sort((a, b) => b.livello - a.livello)
+  const viste = ordine.slice(0, colonne * 2)
+  return (
+    <div className="fa-spille-anteprima">
+      <PopupSpilla s={aperta} onClose={() => setAperta(null)} />
+      <ul className="fa-spille piccole" ref={ref} style={{ gridTemplateColumns: `repeat(${colonne}, minmax(0, 1fr))` }}>
+        {viste.map((s) => {
+          const nascosta = s.segreta && s.livello === 0
+          return (
+            <li key={s.id} className={`fa-spilla-c${s.livello === 0 ? ' da' : ''}`}>
+              <Tocca s={s} onApri={setAperta}>
+                <ImmagineSpilla s={s} size={60} />
+                <b>{nascosta ? <span aria-label={tt('Spilla segreta')}>???</span> : s.titolo}</b>
+              </Tocca>
+            </li>
+          )
+        })}
+      </ul>
+      <button type="button" className="fa-lnk" style={{ justifySelf: 'start', display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: 0 }} onClick={onTutte}>
+        {tt('Vedi tutte le spille')}
+        <Sv name="chev" size={16} />
+      </button>
+    </div>
   )
 }
 
