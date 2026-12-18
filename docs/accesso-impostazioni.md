@@ -18,6 +18,12 @@ Queste impostazioni le fa Lorenzo nei pannelli (chiavi e password non vanno mai 
 - **Allow new users to sign up**: accenderlo solo dopo i punti 1 e 2 (con il servizio di prova di Supabase le email arrivano solo agli indirizzi del team).
 - Protezione delle password già rubate di Supabase: solo nel piano Pro. Intanto la fa l'app (Have I Been Pwned, k-anonymity).
 
+## Codice d'invito (per ora)
+- Le iscrizioni chiedono un codice d'invito (migrazione 0070). Il codice sta solo nel database: Supabase → SQL Editor → `select codice from public.codici_invito where attivo;`.
+- Un codice nuovo: `insert into public.codici_invito (codice, nota) values ('…', 'per chi');`. Uno da spegnere: `update public.codici_invito set attivo = false where codice = '…';`.
+- Per aprire le iscrizioni a tutti: `update public.codici_invito set attivo = false;` (poi si può togliere il campo dall'app).
+- Serve «Confirm email» acceso: chi nasce già confermato non passa dal controllo.
+
 ## 3. Cloudflare Turnstile (verifica anti-robot)
 - Cloudflare → Turnstile → Add widget, modalità **Managed**; domini: `faraway-travel.it`, `localhost`.
 - La **site key** (pubblica) va nella variabile `VITE_TURNSTILE_SITE_KEY`: variabile di build di Cloudflare per il sito, variabile di GitHub Actions per le app, `.env.local` in locale.

@@ -60,7 +60,7 @@ interface AuthValue {
   session: Session | null
   signIn: (email: string, password: string, captcha?: string) => Promise<ErroreAccesso | null>
   /** Iscrizione: l'account resta inattivo finché non si apre il link nell'email. Errore o `null`. */
-  signUp: (dati: { nome: string; email: string; password: string; captcha?: string }) => Promise<string | null>
+  signUp: (dati: { nome: string; email: string; password: string; invito: string; captcha?: string }) => Promise<string | null>
   /** Rimanda l'email con il link di conferma. */
   rimandaConferma: (email: string, captcha?: string) => Promise<string | null>
   /** Recupero, passo 1: manda il codice (la risposta è la stessa anche se l'email non ha un account). */
@@ -245,7 +245,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       segnaSceltaViaggio()
       return null
     },
-    async signUp({ nome, email, password, captcha }) {
+    async signUp({ nome, email, password, invito, captcha }) {
       if (!supabase) return t('Supabase non è configurato.')
       const { error } = await attendi(() =>
         supabase!.auth.signUp({
@@ -255,13 +255,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             // il link dell'email apre il sito (anche dall'app): conferma l'account e dice di tornare ad accedere
             emailRedirectTo: `${SITO}/email-confermata`,
             ...(captcha ? { captchaToken: captcha } : {}),
+            // il codice d'invito lo controlla il database (0070) e non resta salvato;
             // il nome del profilo, l'età minima dichiarata (solo l'esito) e la versione dei testi accettati, con la data
-            data: { display_name: nome.trim().slice(0, 40), eta_minima: true, testi_legali: VERSIONE_TESTI_LEGALI, testi_accettati_il: new Date().toISOString() },
+            data: { display_name: nome.trim().slice(0, 40), codice_invito: invito.trim(), eta_minima: true, testi_legali: VERSIONE_TESTI_LEGALI, testi_accettati_il: new Date().toISOString() },
           },
         }),
       )
       // un'email già iscritta non dà errore (Supabase non dice se un indirizzo ha un account): si mostra la stessa schermata
-      return error ? translateError(error) : null
+      if (!error) return null
+      // il codice d'invito sbagliato (0070) fa fallire la creazione dell'utente nel database
+      if (/database error saving new user|codice_invito_non_valido/i.test(error.message)) return t('Il codice d’invito non è giusto. Controllalo con chi te l’ha dato.')
+      return translateError(error)
     },
     async rimandaConferma(email, captcha) {
       if (!supabase) return t('Supabase non è configurato.')

@@ -2724,5 +2724,10 @@
  "Le regole del servizio": "The rules of the service",
  "Le iscrizioni mai confermate: le cancelliamo 24 ore dopo, insieme all’email e al nome.": "Sign-ups that are never confirmed: we delete them after 24 hours, together with the email and name.",
  "Apri il link che ti abbiamo mandato. Dopo 24 ore il link scade e l’iscrizione si annulla: puoi rifarla da «Crea un account».": "Open the link we sent you. After 24 hours the link expires and the sign-up is cancelled: you can do it again from “Create an account”.",
- "Il link vale 24 ore: dopo, l’iscrizione si annulla e va rifatta. Non trovi l’email? Guarda anche nella posta indesiderata.": "The link is valid for 24 hours: after that the sign-up is cancelled and has to be done again. Can’t find the email? Check your spam folder too."
+ "Il link vale 24 ore: dopo, l’iscrizione si annulla e va rifatta. Non trovi l’email? Guarda anche nella posta indesiderata.": "The link is valid for 24 hours: after that the sign-up is cancelled and has to be done again. Can’t find the email? Check your spam folder too.",
+ "Il codice d’invito non è giusto. Controllalo con chi te l’ha dato.": "The invite code isn’t right. Check it with whoever gave it to you.",
+ "Scrivi il codice d’invito che hai ricevuto.": "Enter the invite code you received.",
+ "Codice d’invito": "Invite code",
+ "es. ABCD-1234": "e.g. ABCD-1234",
+ "Per ora ci si iscrive solo con un invito.": "For now you can only sign up with an invite."
 }

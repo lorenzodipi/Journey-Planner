@@ -1319,6 +1319,37 @@ await asUser(null, 'postgres')
   check('0068 nessuna funzione SECURITY DEFINER si chiama da anon', esposte.length === 0, esposte.join(', '))
 }
 
+
+// 0070: iscrizione solo con il codice d'invito, controllato sul server; il codice non resta nell'utente
+{
+  await asUser(null, 'postgres')
+  await db.exec(`alter table auth.users add column if not exists raw_user_meta_data jsonb, add column if not exists invited_at timestamptz, add column if not exists email_confirmed_at timestamptz`)
+  await runMigration('0070_codice_invito.sql')
+  await runMigration('0070_codice_invito.sql') // si può rilanciare
+  const codici = (await db.query(`select codice from public.codici_invito where attivo`)).rows
+  check('0070 c\'è un codice attivo, generato a caso', codici.length === 1 && /^FARAWAY-[0-9A-F]{8}$/.test(codici[0].codice))
+  const cod = codici[0].codice
+  const nuovo = (id, meta, extra = '') => db.query(`insert into auth.users (id, email, raw_user_meta_data${extra ? ', ' + extra.split('=')[0] : ''}) values ($1, $2, $3${extra ? ', ' + extra.split('=')[1] : ''})`, [id, `${id.slice(-4)}@invito.test`, meta])
+  await throws('0070 senza codice non ci si iscrive', () => nuovo('a0700000-0000-0000-0000-000000000001', { display_name: 'X' }))
+  await throws('0070 con un codice sbagliato non ci si iscrive', () => nuovo('a0700000-0000-0000-0000-000000000001', { codice_invito: 'FARAWAY-00000000' }))
+  await nuovo('a0700000-0000-0000-0000-000000000001', { display_name: 'X', codice_invito: `  ${cod.toLowerCase()} ` })
+  const meta = (await db.query(`select raw_user_meta_data m from auth.users where id = 'a0700000-0000-0000-0000-000000000001'`)).rows[0].m
+  check('0070 con il codice giusto ci si iscrive, e il codice non resta salvato', meta.display_name === 'X' && !('codice_invito' in meta))
+  await nuovo('a0700000-0000-0000-0000-000000000002', {}, 'invited_at=now()')
+  check('0070 chi è invitato da Supabase non ha bisogno del codice', true)
+  await asUser(A)
+  await throws('0070 l\'app non legge i codici', () => db.query(`select codice from public.codici_invito`))
+  await asUser(null, 'anon')
+  await throws('0070 senza accesso niente codici', () => db.query(`select codice from public.codici_invito`))
+  await asUser(null, 'postgres')
+  await db.exec(`update public.codici_invito set attivo = false`)
+  await nuovo('a0700000-0000-0000-0000-000000000003', {})
+  check('0070 senza codici attivi l\'iscrizione è libera', true)
+  const esposte = (await db.query(`select p.proname as fn from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')`)).rows.map((r) => r.fn)
+  check('0070 nessuna funzione SECURITY DEFINER si chiama da anon', esposte.length === 0, esposte.join(', '))
+}
+
 // service_role (script di import): solo le tabelle concesse, nessuna cancellazione
 await asUser(null, 'service_role')
 const svcTrip = (await db.query(`select id from trips limit 1`)).rows
