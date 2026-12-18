@@ -80,12 +80,12 @@ export function CambiaPasswordPage() {
         <Pulsante type="submit" isLoading={busy} isDisabled={!online || demo}>
           {t('Salva la nuova password')}
         </Pulsante>
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0 16px', paddingTop: 8 }}>
-          <span className="fa-m">{t('Non ricordi quella attuale?')}</span>
-          <button type="button" className="fa-lnk" style={{ paddingRight: 0 }} onClick={() => void dimenticata()} disabled={demo}>
+        <p className="fa-m fa-fraselnk">
+          <span>{t('Non ricordi quella attuale?')}</span>
+          <button type="button" className="fa-lnk" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }} onClick={() => void dimenticata()} disabled={demo}>
             {t('Ricevi un codice via email')}
           </button>
-        </div>
+        </p>
       </form>
     </Schermata>
   )
