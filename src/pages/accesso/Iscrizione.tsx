@@ -80,9 +80,9 @@ export function Iscrizione({ email, setEmail }: { email: string; setEmail: (v: s
               <Campo label={t('Il tuo nome')} autoComplete="name" autoCapitalize="words" placeholder={t('Come vuoi essere chiamato')} maxLength={40} value={nome} onChange={setNome} error={errNome} />
               <Campo label={t('Email')} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" placeholder={t('nome@esempio.it')} value={email} onChange={setEmail} error={errEmail} onBlur={() => setEmailToccata(true)} />
               <CampoPassword label={t('Password')} autoComplete="new-password" value={password} onChange={(v) => (setPassword(v), setRubata(false))} error={errPassword} />
-              <Regole c={c} />
+              <Regole c={c} iniziata={password.length > 0} />
               <CampoPassword label={t('Ripeti la password')} autoComplete="new-password" placeholder={t('Scrivila di nuovo')} value={ripeti} onChange={setRipeti} error={errRipeti} />
-              <RegolaUguale c={c} />
+              <RegolaUguale c={c} iniziata={ripeti.length > 0} />
               <Casella checked={eta} onChange={setEta} error={errEta}>
                 {t('Ho almeno {n} anni', { n: ETA_MINIMA })}
               </Casella>

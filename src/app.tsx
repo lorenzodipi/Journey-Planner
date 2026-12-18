@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useState } from 'react'
 import { Redirect, Route, Router, Switch, useLocation } from 'wouter'
 import type { ReactNode } from 'react'
 import { navigate as hashNavigate, useHashLocation } from 'wouter/use-hash-location'
-import { navigateClean } from './lib/indietro'
+import { navigateClean, percorsoAttuale } from './lib/indietro'
 import { paginaPermessa } from './lib/ruolo'
 import { alCambioDiPagina, seguiPosizioni } from './lib/posizioni'
 import { prendiPaginaDopoUscita, SCEGLI_DOPO_ACCESSO, useAuth } from './lib/auth'
@@ -73,6 +73,9 @@ function SoloPaginePermesse({ trip }: { trip: Parameters<typeof paginaPermessa>[
   return null
 }
 
+/** Pagine di `Accesso` (fuori dall'account) che una ricarica non deve riportare ad «Accedi». */
+const PAGINE_SENZA_ACCESSO = ['/iscrizione', '/iscrizione/conferma', '/recupero', '/recupero/codice', '/recupero/nuova', '/privacy', '/termini']
+
 export function App() {
   const auth = useAuth()
   const { active: trip, status, refresh } = useTrips()
@@ -107,8 +110,12 @@ export function App() {
 
   // uscendo dall'account (o con la sessione scaduta) l'indirizzo torna a «/»: chi entra dopo non deve ritrovarsi nell'ultima pagina vista
   // dall'account precedente (es. il Profilo), ma nella scelta del viaggio
+  // Ricaricando la pagina senza accesso (Crea account, Password dimenticata?, Privacy…) si resta dov'eri: il ritorno a «/» vale
+  // solo per chi è appena uscito o ha la sessione scaduta su una pagina dell'account.
   useEffect(() => {
-    if (auth.status === 'signed-out') navigateClean(prendiPaginaDopoUscita(), { replace: true })
+    if (auth.status !== 'signed-out') return
+    if (PAGINE_SENZA_ACCESSO.includes(percorsoAttuale())) return
+    navigateClean(prendiPaginaDopoUscita(), { replace: true })
   }, [auth.status])
 
   // avvio, errore e caricamento con gli stati del design system (#25, #49)

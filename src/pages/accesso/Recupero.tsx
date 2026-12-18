@@ -178,9 +178,9 @@ export function RecuperoNuova() {
       <form onSubmit={invia} noValidate data-invio style={{ display: 'grid', gap: 16 }}>
         <ModaleErrore errore={errore} onClose={() => setErrore(null)} />
         <CampoPassword label={t('Nuova password')} autoComplete="new-password" value={password} onChange={(v) => (setPassword(v), setRubata(false))} error={rubata ? t('Questa password è comparsa in una fuga di dati: scegline un’altra.') : provato && !c.valida ? t('La password non rispetta ancora le regole qui sotto.') : null} />
-        <Regole c={c} />
+        <Regole c={c} iniziata={password.length > 0} />
         <CampoPassword label={t('Ripeti la password')} autoComplete="new-password" placeholder={t('Scrivila di nuovo')} value={ripeti} onChange={setRipeti} error={provato && c.valida && !c.uguali ? t('Le due password non coincidono.') : null} />
-        <RegolaUguale c={c} />
+        <RegolaUguale c={c} iniziata={ripeti.length > 0} />
         <div style={{ paddingTop: 8 }}>
           <Pulsante type="submit" isLoading={busy} isDisabled={!online}>
             {t('Salva e accedi')}

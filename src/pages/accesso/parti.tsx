@@ -43,35 +43,37 @@ export function CampoPassword({ label, value, onChange, autoComplete, error, hin
   )
 }
 
-function Regola({ ok, testo }: { ok: boolean; testo: string }) {
+/** Finché nel campo non c'è almeno un carattere le regole sono grigie con il trattino; poi rosse con la X o verdi con la spunta. */
+function Regola({ ok, testo, iniziata }: { ok: boolean; testo: string; iniziata: boolean }) {
+  const colore = !iniziata ? 'var(--ink-muted)' : ok ? 'var(--success)' : 'var(--danger)'
   return (
-    <span className="fa-help" style={{ color: ok ? 'var(--success)' : 'var(--danger)', fontWeight: 500 }}>
-      <Sv name={ok ? 'check' : 'close'} size={16} />
-      <span className="sr-only">{ok ? t('Rispettata:') : t('Manca:')}</span>
+    <span className="fa-help" style={{ color: colore, fontWeight: iniziata ? 500 : 400 }}>
+      <Sv name={!iniziata ? 'minus' : ok ? 'check' : 'close'} size={16} />
+      <span className="sr-only">{!iniziata || !ok ? t('Manca:') : t('Rispettata:')}</span>
       {testo}
     </span>
   )
 }
 
-/** Le regole della password nuova, sotto il campo: rosse con la X finché mancano, verdi con la spunta quando ci sono. */
-export function Regole({ c }: { c: ControlliPassword }) {
+/** Le regole della password nuova, sotto il campo (`iniziata`: nel campo c'è già qualcosa). */
+export function Regole({ c, iniziata }: { c: ControlliPassword; iniziata: boolean }) {
   return (
     <div style={{ display: 'grid', gap: 4, marginTop: -8 }} aria-live="polite">
-      <Regola ok={c.lunga} testo={t('Almeno 8 caratteri')} />
-      <Regola ok={c.maiuscola} testo={t('Una lettera maiuscola')} />
-      <Regola ok={c.minuscola} testo={t('Una lettera minuscola')} />
-      <Regola ok={c.numero} testo={t('Un numero')} />
-      <Regola ok={c.speciale} testo={t('Un carattere speciale, come ! ? # @')} />
-      {c.nonTroppo ? null : <Regola ok={false} testo={t('Non più di 72 caratteri')} />}
+      <Regola iniziata={iniziata} ok={c.lunga} testo={t('Almeno 8 caratteri')} />
+      <Regola iniziata={iniziata} ok={c.maiuscola} testo={t('Una lettera maiuscola')} />
+      <Regola iniziata={iniziata} ok={c.minuscola} testo={t('Una lettera minuscola')} />
+      <Regola iniziata={iniziata} ok={c.numero} testo={t('Un numero')} />
+      <Regola iniziata={iniziata} ok={c.speciale} testo={t('Un carattere speciale, come ! ? # @')} />
+      {c.nonTroppo ? null : <Regola iniziata ok={false} testo={t('Non più di 72 caratteri')} />}
     </div>
   )
 }
 
 /** Sotto «Ripeti la password»: solo se è uguale a quella sopra. */
-export function RegolaUguale({ c }: { c: ControlliPassword }) {
+export function RegolaUguale({ c, iniziata }: { c: ControlliPassword; iniziata: boolean }) {
   return (
     <div style={{ marginTop: -8 }} aria-live="polite">
-      <Regola ok={c.uguali} testo={t('Uguale alla password')} />
+      <Regola iniziata={iniziata} ok={c.uguali} testo={t('Uguale alla password')} />
     </div>
   )
 }
