@@ -2684,8 +2684,6 @@
  "Salva e accedi": "Save and sign in",
  "Scegline una": "Choose one",
  "Almeno 8 caratteri": "At least 8 characters",
- "Le due password coincidono": "The two passwords match",
- "Le due password devono coincidere": "The two passwords must match",
  "La tua email": "Your email",
  "Il codice": "The code",
  "La nuova password": "The new password",
@@ -2735,5 +2733,8 @@
  "Una lettera minuscola": "One lowercase letter",
  "Un numero": "One number",
  "Un carattere speciale, come ! ? # @": "One special character, like ! ? # @",
- "Non più di 72 caratteri": "No more than 72 characters"
+ "Non più di 72 caratteri": "No more than 72 characters",
+ "Rispettata:": "Met:",
+ "Manca:": "Missing:",
+ "Uguale alla password": "Same as the password"
 }

@@ -7,7 +7,7 @@ import { t } from '../i18n'
 
 export function ModaleErrore({ errore, titolo, onClose }: { errore: ReactNode | null; titolo?: string; onClose: () => void }) {
   return (
-    <Modale open={errore !== null} alert title={titolo ?? t('Qualcosa non è andato')} icon={{ name: 'err', tone: 'danger' }} onClose={onClose} actions={<Pulsante onPress={onClose}>{t('Va bene')}</Pulsante>}>
+    <Modale open={errore !== null} alert title={titolo ?? t('Qualcosa non è andato')} icon={{ name: 'err', tone: 'danger' }} onClose={onClose} actions={<Pulsante className="err" onPress={onClose}>{t('Va bene')}</Pulsante>}>
       {errore}
     </Modale>
   )

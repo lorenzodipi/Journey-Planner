@@ -243,6 +243,17 @@ dialog.fa-dlg[open]>.fa-sheet{animation:fa-up 220ms cubic-bezier(.32,.72,0,1)}
    «Incolla / Seleziona tutto» e un tocco sul campo già attivo poteva chiudere la tastiera */
 
 /* ---- v2: bottoni in una riga, elimina come bottone rosso, rotta dei trasporti, niente scorrimento laterale ---- */
+.fa-btn.pri.err{background:var(--danger);color:#fff}
+.fa-btn.pri.err[data-pressed]{background:color-mix(in srgb,var(--danger) 84%,#000)}
+[data-theme="dark"] .fa-btn.pri.err{color:#1B0A0C}
+[data-theme="dark"] .fa-btn.pri.err[data-pressed]{background:color-mix(in srgb,var(--danger) 84%,#000);color:#fff}
+/* link in una frase («Hai già un account? Accedi»): vicino alle parole, senza il rientro di 8 px dei link da solo */
+.fa-fraselnk{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;column-gap:4px;margin:0;text-align:center}
+.fa-fraselnk .fa-lnk{padding:0}
+/* testi legali (Termini, Privacy): ci devono essere ma non in primo piano */
+.fa-legalepiccolo{font:400 12px/18px var(--font-sans);color:var(--ink-muted);margin:0}
+.fa-legalepiccolo .fa-lnk,.fa-lnk.piccolo{font:600 12px/18px var(--font-sans);padding:0}
+.fa-lnk.dimenticata{font:600 13px/18px var(--font-sans);padding:0}
 .fa-btn.del{background:color-mix(in srgb,var(--danger) 10%,var(--surface-card));border:1.5px solid var(--danger);color:var(--danger);width:auto;padding:0 16px;min-height:44px;box-shadow:none}
 .fa-btn.ico{width:44px;min-width:44px;padding:0;flex:0 0 44px}
 .acts2,.fa-acts{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin-top:16px}

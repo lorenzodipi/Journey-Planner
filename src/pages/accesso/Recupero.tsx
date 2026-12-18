@@ -14,7 +14,7 @@ import { Campo, Pulsante } from '../../faraway/base'
 import { BarraIndietro, Schermata } from '../../faraway/shell'
 import { ModaleErrore } from '../../faraway/ModaleErrore'
 import { useVerifica } from '../../faraway/Verifica'
-import { CampoPassword, Passi, Regole, useAttesaInvio } from './parti'
+import { CampoPassword, Passi, Regole, RegolaUguale, useAttesaInvio } from './parti'
 import { t } from '../../i18n'
 
 function Pagina({ passo, back, titolo, testo, children }: { passo: 1 | 2 | 3; back: string; titolo: string; testo: string; children: React.ReactNode }) {
@@ -178,8 +178,9 @@ export function RecuperoNuova() {
       <form onSubmit={invia} noValidate data-invio style={{ display: 'grid', gap: 16 }}>
         <ModaleErrore errore={errore} onClose={() => setErrore(null)} />
         <CampoPassword label={t('Nuova password')} autoComplete="new-password" value={password} onChange={(v) => (setPassword(v), setRubata(false))} error={rubata ? t('Questa password è comparsa in una fuga di dati: scegline un’altra.') : provato && !c.valida ? t('La password non rispetta ancora le regole qui sotto.') : null} />
+        <Regole c={c} />
         <CampoPassword label={t('Ripeti la password')} autoComplete="new-password" placeholder={t('Scrivila di nuovo')} value={ripeti} onChange={setRipeti} error={provato && c.valida && !c.uguali ? t('Le due password non coincidono.') : null} />
-        <Regole c={c} ripetuta={ripeti.length > 0} />
+        <RegolaUguale c={c} />
         <div style={{ paddingTop: 8 }}>
           <Pulsante type="submit" isLoading={busy} isDisabled={!online}>
             {t('Salva e accedi')}

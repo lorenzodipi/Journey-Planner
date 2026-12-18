@@ -12,7 +12,7 @@ import { Banner, Campo, Pulsante } from '../../faraway/base'
 import { Affianca, BarraIndietro, Colonna, Schermata } from '../../faraway/shell'
 import { ModaleErrore } from '../../faraway/ModaleErrore'
 import { useVerifica } from '../../faraway/Verifica'
-import { Casella, CampoPassword, Regole, Testata } from './parti'
+import { Casella, CampoPassword, Regole, RegolaUguale, Testata } from './parti'
 import { t } from '../../i18n'
 
 export function Iscrizione({ email, setEmail }: { email: string; setEmail: (v: string) => void }) {
@@ -80,20 +80,21 @@ export function Iscrizione({ email, setEmail }: { email: string; setEmail: (v: s
               <Campo label={t('Il tuo nome')} autoComplete="name" autoCapitalize="words" placeholder={t('Come vuoi essere chiamato')} maxLength={40} value={nome} onChange={setNome} error={errNome} />
               <Campo label={t('Email')} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" placeholder={t('nome@esempio.it')} value={email} onChange={setEmail} error={errEmail} onBlur={() => setEmailToccata(true)} />
               <CampoPassword label={t('Password')} autoComplete="new-password" value={password} onChange={(v) => (setPassword(v), setRubata(false))} error={errPassword} />
+              <Regole c={c} />
               <CampoPassword label={t('Ripeti la password')} autoComplete="new-password" placeholder={t('Scrivila di nuovo')} value={ripeti} onChange={setRipeti} error={errRipeti} />
-              <Regole c={c} ripetuta={ripeti.length > 0} />
+              <RegolaUguale c={c} />
               <Casella checked={eta} onChange={setEta} error={errEta}>
                 {t('Ho almeno {n} anni', { n: ETA_MINIMA })}
               </Casella>
-              <p className="fa-m" style={{ margin: 0 }}>
+              <p className="fa-legalepiccolo">
                 {/* la frase intera si traduce una volta sola; i due link prendono il posto dei segnaposto */}
                 {t('Creando l’account accetti i {termini} e confermi di aver letto l’{privacy}.', { termini: '\u0001', privacy: '\u0002' })
                   .split(/(\u0001|\u0002)/)
                   .map((x, i) =>
                     x === '\u0001' ? (
-                      <Link key={i} href="/termini" className="fa-lnk" style={{ padding: 0 }}>{t('Termini d’uso')}</Link>
+                      <Link key={i} href="/termini" className="fa-lnk">{t('Termini d’uso')}</Link>
                     ) : x === '\u0002' ? (
-                      <Link key={i} href="/privacy" className="fa-lnk" style={{ padding: 0 }}>{t('Informativa sulla privacy')}</Link>
+                      <Link key={i} href="/privacy" className="fa-lnk">{t('Informativa sulla privacy')}</Link>
                     ) : (
                       x
                     ),
@@ -103,8 +104,9 @@ export function Iscrizione({ email, setEmail }: { email: string; setEmail: (v: s
               <Pulsante type="submit" isLoading={busy} isDisabled={!online || !verifica.pronta || !pronto}>
                 {t('Crea l’account')}
               </Pulsante>
-              <p className="fa-m" style={{ margin: 0, textAlign: 'center' }}>
-                {t('Hai già un account?')} <Link href="/" className="fa-lnk">{t('Accedi')}</Link>
+              <p className="fa-m fa-fraselnk">
+                <span>{t('Hai già un account?')}</span>
+                <Link href="/" className="fa-lnk" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>{t('Accedi')}</Link>
               </p>
             </div>
           </Colonna>

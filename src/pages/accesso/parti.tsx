@@ -43,23 +43,35 @@ export function CampoPassword({ label, value, onChange, autoComplete, error, hin
   )
 }
 
-/** Le regole della password nuova, ognuna con la spunta quando è rispettata. */
-export function Regole({ c, ripetuta }: { c: ControlliPassword; ripetuta: boolean }) {
-  const riga = (ok: boolean, testo: string) => (
-    <span className="fa-help" style={ok ? { color: 'var(--success)', fontWeight: 500 } : undefined}>
-      <Sv name={ok ? 'check' : 'minus'} size={16} />
+function Regola({ ok, testo }: { ok: boolean; testo: string }) {
+  return (
+    <span className="fa-help" style={{ color: ok ? 'var(--success)' : 'var(--danger)', fontWeight: 500 }}>
+      <Sv name={ok ? 'check' : 'close'} size={16} />
+      <span className="sr-only">{ok ? t('Rispettata:') : t('Manca:')}</span>
       {testo}
     </span>
   )
+}
+
+/** Le regole della password nuova, sotto il campo: rosse con la X finché mancano, verdi con la spunta quando ci sono. */
+export function Regole({ c }: { c: ControlliPassword }) {
   return (
-    <div style={{ display: 'grid', gap: 4 }} aria-live="polite">
-      {riga(c.lunga, t('Almeno 8 caratteri'))}
-      {riga(c.maiuscola, t('Una lettera maiuscola'))}
-      {riga(c.minuscola, t('Una lettera minuscola'))}
-      {riga(c.numero, t('Un numero'))}
-      {riga(c.speciale, t('Un carattere speciale, come ! ? # @'))}
-      {c.nonTroppo ? null : riga(false, t('Non più di 72 caratteri'))}
-      {ripetuta ? riga(c.uguali, c.uguali ? t('Le due password coincidono') : t('Le due password devono coincidere')) : null}
+    <div style={{ display: 'grid', gap: 4, marginTop: -8 }} aria-live="polite">
+      <Regola ok={c.lunga} testo={t('Almeno 8 caratteri')} />
+      <Regola ok={c.maiuscola} testo={t('Una lettera maiuscola')} />
+      <Regola ok={c.minuscola} testo={t('Una lettera minuscola')} />
+      <Regola ok={c.numero} testo={t('Un numero')} />
+      <Regola ok={c.speciale} testo={t('Un carattere speciale, come ! ? # @')} />
+      {c.nonTroppo ? null : <Regola ok={false} testo={t('Non più di 72 caratteri')} />}
+    </div>
+  )
+}
+
+/** Sotto «Ripeti la password»: solo se è uguale a quella sopra. */
+export function RegolaUguale({ c }: { c: ControlliPassword }) {
+  return (
+    <div style={{ marginTop: -8 }} aria-live="polite">
+      <Regola ok={c.uguali} testo={t('Uguale alla password')} />
     </div>
   )
 }

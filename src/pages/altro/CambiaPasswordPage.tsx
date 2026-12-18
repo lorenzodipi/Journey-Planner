@@ -11,7 +11,7 @@ import { Banner, Pulsante } from '../../faraway/base'
 import { ModaleErrore } from '../../faraway/ModaleErrore'
 import { useConferma } from '../../faraway/Foglio'
 import { BarraIndietro, Schermata } from '../../faraway/shell'
-import { CampoPassword, Regole } from '../accesso/parti'
+import { CampoPassword, Regole, RegolaUguale } from '../accesso/parti'
 import { t } from '../../i18n'
 
 export function CambiaPasswordPage() {
@@ -73,8 +73,9 @@ export function CambiaPasswordPage() {
         ) : null}
         <CampoPassword label={t('Password attuale')} autoComplete="current-password" value={attuale} onChange={(v) => (setAttuale(v), setErrore(null))} error={provato && !attuale ? t('Scrivi la password che usi ora.') : null} />
         <CampoPassword label={t('Nuova password')} autoComplete="new-password" value={nuova} onChange={(v) => (setNuova(v), setRubata(false))} error={rubata ? t('Questa password è comparsa in una fuga di dati: scegline un’altra.') : provato && !c.valida ? t('La password non rispetta ancora le regole qui sotto.') : null} />
+        <Regole c={c} />
         <CampoPassword label={t('Ripeti la nuova password')} autoComplete="new-password" placeholder={t('Scrivila di nuovo')} value={ripeti} onChange={setRipeti} error={provato && c.valida && !c.uguali ? t('Le due password non coincidono.') : null} />
-        <Regole c={c} ripetuta={ripeti.length > 0} />
+        <RegolaUguale c={c} />
         <p className="fa-m" style={{ margin: 0 }}>{t('Meglio una che non usi altrove. Salvandola, gli altri dispositivi escono dall’account.')}</p>
         <Pulsante type="submit" isLoading={busy} isDisabled={!online || demo}>
           {t('Salva la nuova password')}

@@ -100,7 +100,7 @@ export function Accedi({ email, setEmail }: { email: string; setEmail: (v: strin
                   onBlur={() => email && setToccata(true)}
                 />
                 <CampoPassword label={t('Password')} autoComplete="current-password" value={password} onChange={(v) => (setPassword(v), setError(null))} />
-                <Link href="/recupero" className="fa-lnk" style={{ justifySelf: 'end', marginTop: -8, display: 'inline-flex', alignItems: 'center' }}>
+                <Link href="/recupero" className="fa-lnk dimenticata" style={{ justifySelf: 'end', marginTop: -8, display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>
                   {t('Password dimenticata?')}
                 </Link>
               </div>
@@ -110,8 +110,8 @@ export function Accedi({ email, setEmail }: { email: string; setEmail: (v: strin
                 <Pulsante type="submit" isLoading={busy} isDisabled={!online || !email || !password || !verifica.pronta}>
                   {t('Accedi')}
                 </Pulsante>
-                <p className="fa-m" style={{ margin: 0, textAlign: 'center' }}>
-                  {t('Non hai ancora un account?')}{' '}
+                <p className="fa-m fa-fraselnk">
+                  <span>{t('Non hai ancora un account?')}</span>
                   <Link href="/iscrizione" className="fa-lnk" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>
                     {t('Registrati ora')}
                   </Link>
@@ -124,10 +124,10 @@ export function Accedi({ email, setEmail }: { email: string; setEmail: (v: strin
               </div>
 
               <div style={{ display: 'grid', gap: 16, paddingTop: 8 }}>
-                <p className="fa-c" style={{ margin: 0, textAlign: 'center' }}>
-                  <Link href="/privacy" className="fa-lnk">{t('Privacy')}</Link>
-                  {' · '}
-                  <Link href="/termini" className="fa-lnk">{t('Termini d’uso')}</Link>
+                <p className="fa-legalepiccolo" style={{ textAlign: 'center', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 8 }}>
+                  <Link href="/privacy" className="fa-lnk piccolo" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>{t('Privacy')}</Link>
+                  <span aria-hidden="true">·</span>
+                  <Link href="/termini" className="fa-lnk piccolo" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>{t('Termini d’uso')}</Link>
                 </p>
               </div>
             </div>
