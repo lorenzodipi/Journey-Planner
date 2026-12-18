@@ -5,7 +5,8 @@ import { navigate as hashNavigate, useHashLocation } from 'wouter/use-hash-locat
 import { navigateClean } from './lib/indietro'
 import { paginaPermessa } from './lib/ruolo'
 import { alCambioDiPagina, seguiPosizioni } from './lib/posizioni'
-import { SCEGLI_DOPO_ACCESSO, useAuth } from './lib/auth'
+import { prendiPaginaDopoUscita, SCEGLI_DOPO_ACCESSO, useAuth } from './lib/auth'
+import { paginaPubblicaDa } from './lib/legale'
 import { useTrips } from './state/trip'
 import { AlloggiPage } from './pages/alloggi/AlloggiPage'
 import { NotificheHost } from './state/NotificheHost'
@@ -25,7 +26,10 @@ import { Giorni } from './pages/Giorni'
 import { Giorno } from './pages/Giorno'
 import { ImpostazioniPage } from './pages/altro/ImpostazioniPage'
 import { ProfiloPage } from './pages/altro/ProfiloPage'
-import { Login } from './pages/Login'
+import { Accesso } from './pages/accesso/Accesso'
+import { PaginaLegale } from './pages/legale/PaginaLegale'
+import { EmailConfermata } from './pages/legale/EmailConfermata'
+import { CambiaPasswordPage } from './pages/altro/CambiaPasswordPage'
 import { Luoghi } from './pages/Luoghi'
 import { Oggi } from './pages/Oggi'
 import { TrasportiPage } from './pages/trasporti/TrasportiPage'
@@ -82,13 +86,13 @@ export function App() {
   })
   useEffect(() => {
     // l'accesso avviene con l'app già aperta: rileggo il segno quando si entra
-    if (auth.status !== 'signed-in') return
+    if (auth.status !== 'signed-in' || auth.recupero) return
     try {
       setDaScegliere(localStorage.getItem(SCEGLI_DOPO_ACCESSO) === '1')
     } catch {
       // ignorato
     }
-  }, [auth.status])
+  }, [auth.status, auth.recupero])
   useEffect(() => {
     // senza viaggi si resta in «Tutti i viaggi»: un viaggio che arriva (invito accettato) non si apre da solo,
     // lo apre chi usa l'app; il primo viaggio creato o duplicato si apre da sé (onChosen)
@@ -104,7 +108,7 @@ export function App() {
   // uscendo dall'account (o con la sessione scaduta) l'indirizzo torna a «/»: chi entra dopo non deve ritrovarsi nell'ultima pagina vista
   // dall'account precedente (es. il Profilo), ma nella scelta del viaggio
   useEffect(() => {
-    if (auth.status === 'signed-out') navigateClean('/', { replace: true })
+    if (auth.status === 'signed-out') navigateClean(prendiPaginaDopoUscita(), { replace: true })
   }, [auth.status])
 
   // avvio, errore e caricamento con gli stati del design system (#25, #49)
@@ -125,14 +129,28 @@ export function App() {
       <Route path="/altro/account">
         <ProfiloPage senzaSchede />
       </Route>
+      <Route path="/altro/account/password">
+        <CambiaPasswordPage />
+      </Route>
+      <Route path="/privacy">
+        <PaginaLegale tipo="privacy" />
+      </Route>
+      <Route path="/termini">
+        <PaginaLegale tipo="termini" />
+      </Route>
       <Route>
         <ViaggiPage onChosen={onChosen} />
       </Route>
     </Switch>
   )
+  // pagine pubbliche del sito (https://faraway-travel.it/privacy, /termini, /email-confermata): si aprono con o senza accesso
+  const pubblica = __NATIVE__ ? null : paginaPubblicaDa(location.pathname, import.meta.env.BASE_URL)
+  if (pubblica === 'email-confermata') return screen(<EmailConfermata />)
+  if (pubblica) return screen(<PaginaLegale tipo={pubblica} fuori />)
   if (auth.status === 'loading') return screen(<SchermataCaricamento />)
   if (auth.status === 'unreachable') return screen(<SchermataErrore title={title} onRetry={auth.retry} onSaved={saved ? auth.useSaved : undefined} />)
-  if (auth.status === 'signed-out') return <Login />
+  // fuori dall'account, e durante il recupero della password fino a quando la nuova non è salvata
+  if (auth.status === 'signed-out' || auth.recupero) return screen(<Accesso />)
   if (status === 'loading') return screen(<SchermataCaricamento />)
   if (status === 'error') return screen(<SchermataErrore title={title} onRetry={() => void refresh()} />)
 
@@ -200,6 +218,15 @@ export function App() {
           <Route path="/altro/impostazioni" component={ImpostazioniPage} />
           <Route path="/altro/account">
             <ProfiloPage />
+          </Route>
+          <Route path="/altro/account/password">
+            <CambiaPasswordPage />
+          </Route>
+          <Route path="/privacy">
+            <PaginaLegale tipo="privacy" />
+          </Route>
+          <Route path="/termini">
+            <PaginaLegale tipo="termini" />
           </Route>
           <Route>
             <main className="screen legacy">

@@ -6,6 +6,7 @@ import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js'
 import { attendi } from './attesa'
 import { cancellaDatiLocali } from './datiLocali'
 import { CHIAVE_SESSIONE, isSupabaseConfigured, supabase } from './supabase'
+import { SITO, VERSIONE_TESTI_LEGALI } from './legale'
 import { t } from '../i18n'
 
 /** Segnata all'accesso, tolta quando si sceglie il viaggio: l'app apre «Tutti i viaggi» invece dell'ultima pagina. */
@@ -48,11 +49,34 @@ export function lastUid(): string | null {
   }
 }
 
+/** Errore dell'accesso: `daConfermare` quando l'account c'è ma l'email non è ancora confermata. */
+export interface ErroreAccesso {
+  messaggio: string
+  daConfermare?: boolean
+}
+
 interface AuthValue {
   status: AuthStatus
   session: Session | null
-  signIn: (email: string, password: string) => Promise<string | null>
-  signOut: () => Promise<void>
+  signIn: (email: string, password: string, captcha?: string) => Promise<ErroreAccesso | null>
+  /** Iscrizione: l'account resta inattivo finché non si apre il link nell'email. Errore o `null`. */
+  signUp: (dati: { nome: string; email: string; password: string; captcha?: string }) => Promise<string | null>
+  /** Rimanda l'email con il link di conferma. */
+  rimandaConferma: (email: string, captcha?: string) => Promise<string | null>
+  /** Recupero, passo 1: manda il codice (la risposta è la stessa anche se l'email non ha un account). */
+  inviaCodice: (email: string, captcha?: string) => Promise<string | null>
+  /** Recupero, passo 2: controlla il codice. Se va bene si è dentro, ma l'app resta nel recupero (`recupero`) fino al passo 3. */
+  verificaCodice: (email: string, codice: string) => Promise<string | null>
+  /** Recupero, passo 3: salva la nuova password, chiude le altre sessioni ed entra. */
+  salvaNuovaPassword: (password: string) => Promise<string | null>
+  /** Esce dal recupero a metà (dopo il codice): si torna fuori dall'account. */
+  annullaRecupero: () => Promise<void>
+  /** Cambio password da dentro l'app: serve quella attuale. Chiude le sessioni sugli altri dispositivi. */
+  cambiaPassword: (attuale: string, nuova: string) => Promise<string | null>
+  /** Codice di recupero verificato, password nuova ancora da scegliere: l'app mostra il passo 3, non i viaggi. */
+  recupero: boolean
+  /** Esce dall'account; `dopo` = la pagina fuori dall'account dove andare (es. «/recupero»), altrimenti «Accedi». */
+  signOut: (dopo?: string) => Promise<void>
   /** Il nome scelto per il profilo: è quello proposto in ogni nuovo viaggio (vuoto se non scelto). */
   profileName: string
   /** Cambia il nome del profilo; stringa vuota = tornare al nome dell'account. Restituisce un errore, o `null`. */
@@ -66,7 +90,15 @@ interface AuthValue {
 const AuthContext = createContext<AuthValue>({
   status: 'loading',
   session: null,
-  signIn: async () => t('Non pronto'),
+  signIn: async () => ({ messaggio: t('Non pronto') }),
+  signUp: async () => t('Non pronto'),
+  rimandaConferma: async () => t('Non pronto'),
+  inviaCodice: async () => t('Non pronto'),
+  verificaCodice: async () => t('Non pronto'),
+  salvaNuovaPassword: async () => t('Non pronto'),
+  annullaRecupero: async () => undefined,
+  cambiaPassword: async () => t('Non pronto'),
+  recupero: false,
   signOut: async () => undefined,
   profileName: '',
   setProfileName: async () => t('Non pronto'),
@@ -74,11 +106,37 @@ const AuthContext = createContext<AuthValue>({
   useSaved: () => undefined,
 })
 
-function translateError(message: string): string {
-  if (/invalid login credentials/i.test(message)) return t('Email o password non corrette. Controlla i dati e riprova.')
+/** Messaggio per chi usa l'app da un errore di Supabase Auth (mai il testo tecnico). */
+export function translateError(e: { message: string; code?: string; status?: number }): string {
+  const { message, code } = e
+  if (code === 'invalid_credentials' || /invalid login credentials/i.test(message)) return t('Email o password non corrette. Controlla i dati e riprova.')
+  if (code === 'email_not_confirmed' || /email not confirmed/i.test(message)) return t('Conferma prima la tua email: apri il link che ti abbiamo mandato.')
+  if (code === 'otp_expired' || /token has expired|otp.*(expired|invalid)|invalid.*otp/i.test(message)) return t('Il codice non è giusto o è scaduto. Controllalo o fatti mandare un codice nuovo.')
+  if (code === 'over_email_send_rate_limit' || /only request this after|email rate limit/i.test(message)) return t('Hai già chiesto un’email da poco. Aspetta un minuto e riprova.')
+  if (code === 'over_request_rate_limit' || e.status === 429) return t('Troppi tentativi di fila. Aspetta qualche minuto e riprova.')
+  if (code === 'same_password' || /should be different from the old/i.test(message)) return t('La nuova password deve essere diversa da quella di prima.')
+  if (code === 'weak_password' || /password should be|weak password|known to be weak/i.test(message)) return t('Questa password non è abbastanza sicura: usane una più lunga, che non usi altrove.')
+  if (code === 'signup_disabled' || /signups not allowed/i.test(message)) return t('Le iscrizioni sono chiuse per ora.')
+  if (code === 'captcha_failed' || /captcha/i.test(message)) return t('Non siamo riusciti a verificare che non sei un robot. Riprova.')
   if (/failed to fetch|network/i.test(message)) return t('Nessuna connessione: per il primo accesso serve la rete.')
-  if (/email not confirmed/i.test(message)) return t('Email non confermata: conferma l’utente dalla dashboard di Supabase.')
   return describeError({ message })
+}
+
+let paginaDopoUscita: string | null = null
+/** La pagina dove andare appena usciti dall'account (una sola volta), o «/». */
+export function prendiPaginaDopoUscita(): string {
+  const p = paginaDopoUscita ?? '/'
+  paginaDopoUscita = null
+  return p
+}
+
+/** Dopo l'accesso si sceglie il viaggio (riaprendo l'app senza uscire, invece, si torna dov'eri). */
+function segnaSceltaViaggio() {
+  try {
+    localStorage.setItem(SCEGLI_DOPO_ACCESSO, '1')
+  } catch {
+    // ignorato
+  }
 }
 
 /**
@@ -104,6 +162,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const [attempt, setAttempt] = useState(0)
   const [nomeTelefono, setNomeTelefono] = useState(leggiNomeTelefono)
+  const [recupero, setRecupero] = useState(false)
 
   useEffect(() => {
     if (!supabase) return
@@ -161,12 +220,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value: AuthValue = {
     status,
     session,
+    recupero,
     profileName: nomeProfiloDa(session?.user, nomeTelefono),
     async setProfileName(name) {
       const nuovo = name.trim().slice(0, 40)
       if (supabase && session) {
         const { error } = await attendi(() => supabase!.auth.updateUser({ data: { display_name: nuovo, profile_name: null } }))
-        if (error) return translateError(error.message)
+        if (error) return translateError(error)
       }
       // sul telefono si tiene sempre una copia: serve in demo, con i dati salvati e se il servizio non risponde
       try {
@@ -178,19 +238,78 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setNomeTelefono(nuovo)
       return null
     },
-    async signIn(email, password) {
+    async signIn(email, password, captcha) {
+      if (!supabase) return { messaggio: t('Supabase non è configurato.') }
+      const { error } = await attendi(() => supabase!.auth.signInWithPassword({ email: email.trim(), password, ...(captcha ? { options: { captchaToken: captcha } } : {}) }))
+      if (error) return { messaggio: translateError(error), ...(error.code === 'email_not_confirmed' || /email not confirmed/i.test(error.message) ? { daConfermare: true } : {}) }
+      segnaSceltaViaggio()
+      return null
+    },
+    async signUp({ nome, email, password, captcha }) {
       if (!supabase) return t('Supabase non è configurato.')
-      const { error } = await attendi(() => supabase!.auth.signInWithPassword({ email: email.trim(), password }))
-      if (error) return translateError(error.message)
-      // subito dopo l'accesso si sceglie il viaggio (riaprendo l'app senza uscire, invece, si torna dov'eri)
-      try {
-        localStorage.setItem(SCEGLI_DOPO_ACCESSO, '1')
-      } catch {
-        // ignorato
+      const { error } = await attendi(() =>
+        supabase!.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            // il link dell'email apre il sito (anche dall'app): conferma l'account e dice di tornare ad accedere
+            emailRedirectTo: `${SITO}/email-confermata`,
+            ...(captcha ? { captchaToken: captcha } : {}),
+            // il nome del profilo, l'età minima dichiarata (solo l'esito) e la versione dei testi accettati, con la data
+            data: { display_name: nome.trim().slice(0, 40), eta_minima: true, testi_legali: VERSIONE_TESTI_LEGALI, testi_accettati_il: new Date().toISOString() },
+          },
+        }),
+      )
+      // un'email già iscritta non dà errore (Supabase non dice se un indirizzo ha un account): si mostra la stessa schermata
+      return error ? translateError(error) : null
+    },
+    async rimandaConferma(email, captcha) {
+      if (!supabase) return t('Supabase non è configurato.')
+      const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: `${SITO}/email-confermata`, ...(captcha ? { captchaToken: captcha } : {}) } })
+      return error ? translateError(error) : null
+    },
+    async inviaCodice(email, captcha) {
+      if (!supabase) return t('Supabase non è configurato.')
+      const { error } = await attendi(() => supabase!.auth.resetPasswordForEmail(email.trim(), captcha ? { captchaToken: captcha } : undefined))
+      return error ? translateError(error) : null
+    },
+    async verificaCodice(email, codice) {
+      if (!supabase) return t('Supabase non è configurato.')
+      // prima del codice: appena entrati l'app deve restare sul passo 3, non aprire i viaggi
+      setRecupero(true)
+      const { error } = await attendi(() => supabase!.auth.verifyOtp({ email: email.trim(), token: codice.replace(/\s/g, ''), type: 'recovery' }))
+      if (error) {
+        setRecupero(false)
+        return translateError(error)
       }
       return null
     },
-    async signOut() {
+    async salvaNuovaPassword(password) {
+      if (!supabase) return t('Supabase non è configurato.')
+      const { error } = await attendi(() => supabase!.auth.updateUser({ password }))
+      if (error) return translateError(error)
+      // chi aveva la password vecchia (un telefono perso, per esempio) resta fuori
+      await supabase.auth.signOut({ scope: 'others' }).catch(() => undefined)
+      segnaSceltaViaggio()
+      setRecupero(false)
+      return null
+    },
+    async annullaRecupero() {
+      setRecupero(false)
+      await supabase?.auth.signOut({ scope: 'local' })
+    },
+    async cambiaPassword(attuale, nuova) {
+      if (!supabase || !session?.user.email) return t('Supabase non è configurato.')
+      // si controlla la password attuale (vale anche come nuovo accesso recente, che Supabase può chiedere)
+      const prova = await attendi(() => supabase!.auth.signInWithPassword({ email: session.user.email!, password: attuale }))
+      if (prova.error) return prova.error.code === 'invalid_credentials' || /invalid login credentials/i.test(prova.error.message) ? t('La password attuale non è giusta.') : translateError(prova.error)
+      const { error } = await attendi(() => supabase!.auth.updateUser({ password: nuova }))
+      if (error) return translateError(error)
+      await supabase.auth.signOut({ scope: 'others' }).catch(() => undefined)
+      return null
+    },
+    async signOut(dopo) {
+      paginaDopoUscita = dopo ?? null
       await supabase?.auth.signOut()
       // sul telefono non resta niente dell'account: copia dei viaggi, coda, nome, file, avvisi (vedi `cancellaDatiLocali`)
       cancellaDatiLocali()

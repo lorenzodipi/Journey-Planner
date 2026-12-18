@@ -194,6 +194,10 @@ interface InputProps {
   /** Aiuto positivo («Diviso in quattro: …»): pillola tinta acqua. */
   positive?: ReactNode
   autoComplete?: string
+  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters'
+  autoCorrect?: 'on' | 'off'
+  spellCheck?: boolean
+  pattern?: string
   required?: boolean
   maxLength?: number
   min?: string

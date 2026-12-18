@@ -1,0 +1,9 @@
+<!-- Supabase → Authentication → Emails → «Reset password». Oggetto: Il tuo codice per Faraway: {{ .Token }} -->
+<!-- Solo il codice, nessun link: l'app lo chiede al passo 2 di «Password dimenticata?» (verifyOtp, type «recovery»). -->
+<div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#191510">
+  <h1 style="font-size:24px;line-height:30px;margin:0 0 16px">Il tuo codice</h1>
+  <p style="font-size:16px;line-height:24px;margin:0 0 16px">Scrivi questo codice in Faraway per scegliere una nuova password:</p>
+  <p style="font-size:32px;line-height:40px;font-weight:600;letter-spacing:8px;margin:0 0 24px">{{ .Token }}</p>
+  <p style="font-size:14px;line-height:20px;color:#56524B;margin:0 0 8px">Vale 15 minuti. Non darlo a nessuno: Faraway non te lo chiederà mai per telefono o per email. Se non l’hai chiesto tu, ignora questa email: la tua password resta quella di prima.</p>
+  <p style="font-size:14px;line-height:20px;color:#56524B;margin:0">Enter this code in Faraway to choose a new password. It’s valid for 15 minutes. If you didn’t ask for it, ignore this email.</p>
+</div>

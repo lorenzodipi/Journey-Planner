@@ -9,7 +9,18 @@ import { segnaRitorno } from './posizioni'
 export const percorsoAttuale = () => '/' + location.hash.replace(/^#?\/?/, '').split('?')[0]
 
 /** Pagine che non salgono alla scheda della loro sezione: il Registro modifiche si apre dalle Impostazioni e torna lì. */
-const MADRE_PROPRIA: Record<string, string> = { '/altro/registro': '/altro/impostazioni' }
+const MADRE_PROPRIA: Record<string, string> = {
+  '/altro/registro': '/altro/impostazioni',
+  '/altro/account/password': '/altro/account',
+  // fuori dall'account: tutte salgono ad «Accedi», il codice torna all'email
+  '/iscrizione': '/',
+  '/iscrizione/conferma': '/',
+  '/recupero': '/',
+  '/recupero/codice': '/recupero',
+  '/recupero/nuova': '/',
+  '/privacy': '/',
+  '/termini': '/',
+}
 
 /** Le pagine dell'app, per riconoscere se si è arrivati da una di queste («da» vale solo se è una pagina vera). */
 const PAGINE = [
@@ -19,6 +30,8 @@ const PAGINE = [
   /^\/spese(\/(budget|dettaglio|bilancio))?$/,
   /^\/altro(\/(viaggiatori|alloggi|voli|trasporti|checklist|prenotazioni|documenti|registro|impostazioni|account))?$/,
   /^\/viaggi$/,
+  /^\/altro\/account\/password$/,
+  /^\/(privacy|termini)$/,
 ]
 const ePagina = (p: string) => PAGINE.some((r) => r.test(p))
 

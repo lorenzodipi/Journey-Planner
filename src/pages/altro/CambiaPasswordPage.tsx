@@ -1,0 +1,94 @@
+// Cambia password (dal Profilo): quella attuale, la nuova scritta due volte. Gli altri dispositivi escono dall'account.
+// Chi non ricorda quella attuale esce e usa «Password dimenticata?» (codice via email).
+import { useState } from 'react'
+import { useAuth } from '../../lib/auth'
+import { navigateClean } from '../../lib/indietro'
+import { controlliPassword, volteRubata } from '../../lib/password'
+import { useOnline } from '../../state/online'
+import { useTrips } from '../../state/trip'
+import { showToast } from '../../state/toast'
+import { Banner, Pulsante } from '../../faraway/base'
+import { useConferma } from '../../faraway/Foglio'
+import { BarraIndietro, Schermata } from '../../faraway/shell'
+import { CampoPassword, Regole } from '../accesso/parti'
+import { t } from '../../i18n'
+
+export function CambiaPasswordPage() {
+  const auth = useAuth()
+  const trips = useTrips()
+  const online = useOnline()
+  const [attuale, setAttuale] = useState('')
+  const [nuova, setNuova] = useState('')
+  const [ripeti, setRipeti] = useState('')
+  const [provato, setProvato] = useState(false)
+  const [rubata, setRubata] = useState(false)
+  const [errore, setErrore] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [ask, confirmNode] = useConferma()
+  const c = controlliPassword(nuova, ripeti)
+  const demo = auth.status !== 'signed-in'
+
+  async function invia(e: { preventDefault(): void }) {
+    e.preventDefault()
+    if (busy || !online || demo) return
+    setProvato(true)
+    setErrore(null)
+    if (!attuale || !c.lunga || !c.uguali) return
+    setBusy(true)
+    const volte = await volteRubata(nuova)
+    if (volte && volte > 0) {
+      setRubata(true)
+      setBusy(false)
+      return
+    }
+    const m = await auth.cambiaPassword(attuale, nuova)
+    setBusy(false)
+    if (m) return setErrore(m)
+    showToast(t('Password cambiata. Gli altri dispositivi sono usciti dall’account.'))
+    navigateClean('/altro/account', { replace: true })
+  }
+
+  async function dimenticata() {
+    const perse = trips.pending > 0 ? ' ' + t('Le modifiche non ancora inviate ({n}) andranno perse: se puoi, torna online e aspetta che partano.', { n: trips.pending }) : ''
+    const ok = await ask({
+      title: t('Usare un codice via email?'),
+      message: t('Esci dall’account e ti mandiamo un codice per scegliere una password nuova.') + perse,
+      confirm: t('Esci e ricevi il codice'),
+      cancel: t('Annulla'),
+      destructive: trips.pending > 0,
+    })
+    if (!ok) return
+    await auth.signOut('/recupero')
+  }
+
+  return (
+    <Schermata tabs={false} bar={<BarraIndietro title={t('Cambia password')} back="/altro/account" />} overlay={confirmNode}>
+      <form onSubmit={invia} noValidate data-invio style={{ display: 'grid', gap: 16, maxWidth: 560 }}>
+        {errore ? (
+          <Banner tone="cor" icon="err">
+            {errore}
+          </Banner>
+        ) : null}
+        {demo ? (
+          <Banner tone="az" icon="info">
+            {t('Nell’anteprima non c’è un account: la password non si può cambiare.')}
+          </Banner>
+        ) : null}
+        <CampoPassword label={t('Password attuale')} autoComplete="current-password" value={attuale} onChange={(v) => (setAttuale(v), setErrore(null))} error={provato && !attuale ? t('Scrivi la password che usi ora.') : null} />
+        <CampoPassword label={t('Nuova password')} autoComplete="new-password" value={nuova} onChange={(v) => (setNuova(v), setRubata(false))} error={rubata ? t('Questa password è comparsa in una fuga di dati: scegline un’altra.') : provato && !c.lunga ? t('La password deve avere almeno 8 caratteri.') : null} />
+        <CampoPassword label={t('Ripeti la nuova password')} autoComplete="new-password" placeholder={t('Scrivila di nuovo')} value={ripeti} onChange={setRipeti} error={provato && c.lunga && !c.uguali ? t('Le due password non coincidono.') : null} />
+        <Regole c={c} ripetuta={ripeti.length > 0} />
+        <p className="fa-m" style={{ margin: 0 }}>{t('Meglio una che non usi altrove. Salvandola, gli altri dispositivi escono dall’account.')}</p>
+        <Pulsante type="submit" isLoading={busy} isDisabled={!online || demo}>
+          {t('Salva la nuova password')}
+        </Pulsante>
+        <div style={{ display: 'grid', justifyItems: 'start', paddingTop: 8 }}>
+          <span className="fa-m">{t('Non ricordi quella attuale?')}</span>
+          <button type="button" className="fa-lnk" style={{ paddingLeft: 0 }} onClick={() => void dimenticata()} disabled={demo}>
+            {t('Ricevi un codice via email')}
+          </button>
+        </div>
+      </form>
+    </Schermata>
+  )
+}

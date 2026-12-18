@@ -1162,3 +1162,23 @@ dialog.fa-mod:focus{outline:none}
 .fa-senzacontorno{box-shadow:none!important}
 .k-Meteo .chips .fonte-i{display:flex;align-items:center;flex:none;list-style:none}
 .k-Meteo .chips .fonte-i .fa-info{margin:0 -9px 0 -13px}
+
+/* Casella di spunta (iscrizione: «Ho almeno 14 anni»): area di tocco da 44 px, quadratino da 24 */
+.fa-casella{display:flex;align-items:flex-start;gap:12px;min-height:44px;cursor:pointer;font:500 16px/24px var(--font-sans);color:var(--ink)}
+.fa-casella input{appearance:none;-webkit-appearance:none;flex:none;box-sizing:border-box;width:24px;height:24px;margin:10px 0;border:2px solid var(--border-strong);border-radius:6px;background:var(--surface-card);display:grid;place-items:center;cursor:pointer}
+.fa-casella input:checked{background:var(--azzurro);border-color:var(--azzurro)}
+.fa-casella input:checked::after{content:"";width:6px;height:12px;border:solid var(--on-azzurro);border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+.fa-casella input:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.fa-casella>span{padding-top:10px;min-width:0}
+/* accesso: passi del recupero della password */
+.fa-passi{display:flex;gap:8px}
+.fa-passi i{flex:1;height:4px;border-radius:9999px;background:var(--hairline)}
+.fa-passi i.on{background:var(--azzurro)}
+/* codice dell'email: cifre larghe e distanziate */
+.fa-codice input{font:600 24px/32px var(--font-sans);letter-spacing:.3em;font-variant-numeric:tabular-nums}
+/* pagine legali: testo da leggere, righe non troppo lunghe */
+.fa-legale{display:grid;gap:16px;max-width:680px}
+.fa-legale h2{font:600 20px/28px var(--font-display);margin:16px 0 0}
+.fa-legale p,.fa-legale ul{margin:0;font:400 16px/26px var(--font-sans);color:var(--ink);overflow-wrap:anywhere}
+.fa-legale ul{padding-left:24px;display:grid;gap:8px;list-style:disc}
+.fa-legale .fa-m{color:var(--ink-muted)}

@@ -120,6 +120,12 @@ export function ImpostazioniPage() {
         <SezioniDati ask={ask} />
       </Affianca>
 
+      <h2 className="fa-h3" style={{ margin: '8px 0 0' }}>{t('Privacy e termini')}</h2>
+      <div className="fa-list">
+        <Riga icon={<Sv name="lock" size={22} />} title={t('Informativa sulla privacy')} sub={t('Quali dati usiamo e perché')} onPress={() => navigate('/privacy')} />
+        <Riga icon={<Sv name="file" size={22} />} title={t('Termini d’uso')} sub={t('Le regole del servizio')} onPress={() => navigate('/termini')} />
+      </div>
+
       <p className="fa-c" style={{ margin: '8px 0 0', textAlign: 'center', color: 'var(--ink-muted)' }}>
         {t('Faraway 1.0{v0}', { v0: build ? ` · ${new Date(Date.parse(build)).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })}` : '' })}
       </p>

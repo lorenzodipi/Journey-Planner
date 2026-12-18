@@ -8,6 +8,7 @@ import { todayYmd } from '../../lib/dates'
 import { discOf, initials, useMe } from '../../state/me'
 import { useTrips } from '../../state/trip'
 import { Avatar, Campo, Pulsante } from '../../faraway/base'
+import { useLocation } from 'wouter'
 import { Foglio, useConferma } from '../../faraway/Foglio'
 import { GrigliaSpille } from '../../faraway/Spilla'
 import { Affianca, BarraIndietro, Colonna, Schermata } from '../../faraway/shell'
@@ -28,6 +29,7 @@ export function ProfiloPage({ senzaSchede: fuori = false }: { senzaSchede?: bool
   const [errore, setErrore] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [ask, confirmNode] = useConferma()
+  const [, navigate] = useLocation()
   const nome = auth.profileName || me?.name || (email ? email.split('@')[0].replace(/^./, (c) => c.toUpperCase()) : tt('Anteprima demo'))
   const n = numeriProfilo(t.trips)
   const uid = auth.session?.user.id
@@ -88,6 +90,11 @@ export function ProfiloPage({ senzaSchede: fuori = false }: { senzaSchede?: bool
             <Pulsante color="secondary" iconLeading="pencil" onPress={() => (setBozza(auth.profileName || nome), setErrore(null), setCambia(true))}>
               {tt('Cambia il nome')}
             </Pulsante>
+            {auth.status === 'signed-in' ? (
+              <Pulsante color="secondary" iconLeading="lock" onPress={() => navigate('/altro/account/password')}>
+                {tt('Cambia password')}
+              </Pulsante>
+            ) : null}
             {email ? <p className="fa-c" style={{ margin: 0, color: 'var(--ink-muted)' }}>{email}</p> : null}
           </section>
         </Colonna>
