@@ -24,9 +24,11 @@ interface ModaleProps {
   icon?: { name: SvName; tone: 'ok' | 'danger' }
   /** Conferme: si chiudono solo con i pulsanti, non toccando il velo. */
   alert?: boolean
+  /** Pulsanti affiancati sulla stessa riga (vanno a capo se lo spazio non basta, per esempio con il testo ingrandito). */
+  azioniInRiga?: boolean
 }
 
-export function Modale({ open, title, children, actions, onClose, icon, alert, chiudi }: ModaleProps) {
+export function Modale({ open, title, children, actions, onClose, icon, alert, chiudi, azioniInRiga }: ModaleProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const bodyId = useId()
@@ -73,7 +75,7 @@ export function Modale({ open, title, children, actions, onClose, icon, alert, c
           <div id={bodyId} className="tx">
             {children}
           </div>
-          {actions ? <div className="ac">{actions}</div> : null}
+          {actions ? <div className={cx('ac', azioniInRiga && 'riga')}>{actions}</div> : null}
         </div>
       ) : null}
     </dialog>

@@ -13,6 +13,7 @@ import { useConflitto } from '../../faraway/useConflitto'
 import { ora } from '../../lib/formati'
 import { useEffect, useRef, useState } from 'react'
 import { formatDuration, parseDuration } from '../../lib/duration'
+import { linkMapsDaPlaceId } from '../../lib/mapsUrl'
 import { dettagliLuogo, estraiLinkMaps, luogoDaLink, nuovaSessione, sembraLinkMaps, suggerisci, type LuogoGoogle, type Suggerimento } from '../../lib/google'
 import { RiquadroGoogle } from '../../faraway/RiquadroGoogle'
 import { cleanSpec, type OpeningSpec } from '../../lib/opening'
@@ -155,7 +156,7 @@ export function LuogoSheet({ trip, place, open, onClose, focusPosition }: Props)
     }
     if (l.placeId && l.lat != null && l.lng != null) {
       setGoogle({ placeId: l.placeId, coordsAt: new Date().toISOString(), lat: l.lat, lng: l.lng })
-      if (!mapsUrl.trim()) setMapsUrl(`https://www.google.com/maps/place/?q=place_id:${l.placeId}`)
+      if (!mapsUrl.trim()) setMapsUrl(linkMapsDaPlaceId(l.placeId, l.lat, l.lng))
     }
   }
 

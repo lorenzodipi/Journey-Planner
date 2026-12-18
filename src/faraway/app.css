@@ -679,6 +679,8 @@ dialog.fa-mod .tt{margin:0;font:600 20px/26px var(--font-display,inherit);letter
 dialog.fa-mod .tx{margin:0;font:400 16px/24px var(--font-sans,inherit);color:var(--ink-muted);text-wrap:pretty}
 dialog.fa-mod .ac{display:grid;gap:8px;width:100%;margin-top:16px}
 dialog.fa-mod .ac .fa-btn{width:100%}
+dialog.fa-mod .ac.riga{grid-template-columns:repeat(auto-fit,minmax(128px,1fr))}
+dialog.fa-mod .tx .campo{margin-top:8px;text-align:left}
 [data-theme="dark"] dialog.fa-mod .box{box-shadow:0 0 0 1px var(--hairline),0 24px 48px -16px rgba(0,0,0,.6)}
 dialog.fa-mod:focus{outline:none}
 /* nello scuro «Tieni …» ha la stessa costruzione di «Elimina …», come nel foglio di conferma */

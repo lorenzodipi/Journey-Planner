@@ -1360,6 +1360,59 @@ await asUser(null, 'postgres')
   }
   check('0071 il rifiuto è generico e non nomina il codice d\'invito', msg === 'iscrizione_non_riuscita', msg)
   await db.exec(`update public.codici_invito set attivo = false`)
+
+  // 0072: eliminazione logica dell'account
+  await asUser(null, 'postgres')
+  await db.exec(`
+    alter table auth.users add column if not exists encrypted_password text, add column if not exists phone text,
+      add column if not exists raw_app_meta_data jsonb default '{}', add column if not exists banned_until timestamptz,
+      add column if not exists deleted_at timestamptz, add column if not exists updated_at timestamptz;
+    create table if not exists auth.identities (id uuid default gen_random_uuid(), user_id uuid);
+    create table if not exists auth.sessions (id uuid default gen_random_uuid(), user_id uuid);
+    create table if not exists auth.one_time_tokens (id uuid default gen_random_uuid(), user_id uuid);
+    create table if not exists auth.mfa_factors (id uuid default gen_random_uuid(), user_id uuid);
+  `)
+  await runMigration('0072_elimina_account.sql')
+  await runMigration('0072_elimina_account.sql') // si può rilanciare
+  const U = 'a0720000-0000-0000-0000-00000000000'
+  await db.exec(`insert into auth.users (id, email, encrypted_password) values ('${U}1','u1@test.it','x'),('${U}2','u2@test.it','x'),('${U}3','u3@test.it','x'),('${U}4','u4@test.it','x')`)
+  await db.exec(`insert into auth.identities (user_id) values ('${U}1'); insert into auth.sessions (user_id) values ('${U}1')`)
+  const tc = (await db.query(`insert into trips (title, owner_id, timezone, theme) values ('Condiviso','${U}1','Asia/Tokyo','japan') returning id`)).rows[0].id
+  const ts = (await db.query(`insert into trips (title, owner_id, timezone, theme) values ('Solo mio','${U}1','Asia/Tokyo','japan') returning id`)).rows[0].id
+  await db.exec(`delete from trip_members where trip_id in ('${tc}','${ts}')`)
+  await db.exec(`insert into trip_members (trip_id, user_id, role, created_at) values
+    ('${tc}','${U}1','owner','2026-01-01'),('${tc}','${U}3','viewer','2026-01-02'),('${tc}','${U}4','editor','2026-01-04'),('${tc}','${U}2','editor','2026-01-03'),
+    ('${ts}','${U}1','owner','2026-01-01')`)
+  await db.exec(`insert into trip_travelers (trip_id, name, user_id) values ('${tc}','Uno','${U}1')`)
+  await db.exec(`insert into documents (trip_id, file_path, name, owner_id, visibility) values ('${tc}','${tc}/privato.pdf','Privato','${U}1','private'),('${tc}','${tc}/comune.pdf','Comune','${U}1','all'),('${ts}','${ts}/suo.pdf','Suo','${U}1','all')`)
+  await asUser(U + '1')
+  const file = (await db.query(`select public.account_file_da_togliere() as f`)).rows[0].f
+  check('0072 i file da togliere sono quelli dei viaggi solo suoi e dei documenti non condivisi', file.length === 2 && file.includes(`${ts}/suo.pdf`) && file.includes(`${tc}/privato.pdf`) && !file.includes(`${tc}/comune.pdf`), JSON.stringify(file))
+  await db.query(`select public.elimina_account()`)
+  await asUser(null, 'postgres')
+  const own = (await db.query(`select owner_id from trips where id = $1`, [tc])).rows[0]?.owner_id
+  check('0072 il viaggio condiviso passa al primo entrato che può modificare', own === U + '2', String(own))
+  const ruolo = (await db.query(`select role from trip_members where trip_id = $1 and user_id = $2`, [tc, U + '2'])).rows[0]?.role
+  check('0072 il nuovo creatore ha il ruolo owner', ruolo === 'owner', String(ruolo))
+  check('0072 chi elimina non è più membro', (await db.query(`select 1 from trip_members where user_id = $1`, [U + '1'])).rows.length === 0)
+  check('0072 il viaggio solo suo non c\'è più', (await db.query(`select 1 from trips where id = $1`, [ts])).rows.length === 0)
+  const tr = (await db.query(`select name, user_id from trip_travelers where trip_id = $1`, [tc])).rows[0]
+  check('0072 il suo nome resta nel viaggio condiviso ma senza account', tr?.name === 'Uno' && tr.user_id === null, JSON.stringify(tr))
+  check('0072 il documento privato sparisce, quello comune resta senza proprietario', (await db.query(`select owner_id, name from documents where trip_id = $1`, [tc])).rows.map((r) => r.name + ':' + r.owner_id).join() === 'Comune:null')
+  const ut = (await db.query(`select email, encrypted_password, banned_until, deleted_at, raw_user_meta_data from auth.users where id = $1`, [U + '1'])).rows[0]
+  check('0072 l\'account è anonimizzato e disattivato', ut.email.endsWith('@account-eliminato.invalid') && !ut.encrypted_password && ut.banned_until !== null && ut.deleted_at !== null && ut.raw_user_meta_data.account_eliminato === true, JSON.stringify(ut))
+  check('0072 accessi e sessioni tolti', (await db.query(`select 1 from auth.identities where user_id = $1 union all select 1 from auth.sessions where user_id = $1`, [U + '1'])).rows.length === 0)
+  await asUser(U + '3')
+  await db.query(`select public.elimina_account()`)
+  await asUser(null, 'postgres')
+  check('0072 chi non è creatore esce senza cambiare il creatore', (await db.query(`select owner_id from trips where id = $1`, [tc])).rows[0].owner_id === U + '2')
+  await asUser(null, 'anon')
+  await throws('0072 senza accesso non si elimina nessun account', () => db.query(`select public.elimina_account()`))
+  await throws('0072 senza accesso non si leggono i file', () => db.query(`select public.account_file_da_togliere()`))
+  await asUser(null, 'postgres')
+  const esp72 = (await db.query(`select p.proname as fn from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')`)).rows.map((r) => r.fn)
+  check('0072 nessuna funzione SECURITY DEFINER si chiama da anon', esp72.length === 0, esp72.join(', '))
 }
 
 // service_role (script di import): solo le tabelle concesse, nessuna cancellazione

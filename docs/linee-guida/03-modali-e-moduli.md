@@ -108,3 +108,5 @@ Lo stesso blocco ha **lo stesso nome e lo stesso ordine** in tutti i fogli.
 - Ritmo: 24 px dal disco al titolo, 8 px tra titolo e testo (stanno insieme), 24 px dal testo ai pulsanti, 8 px tra un pulsante e l'altro (i pulsanti stanno insieme).
 - Le conferme (`alert`) non si chiudono toccando il velo, solo con i pulsanti, Esc o indietro.
 - All'apertura il focus va al modale, non al primo pulsante.
+
+- **Modale con due pulsanti sulla stessa riga**: `azioniInRiga` su `Modale` (colonne da almeno 128 px che vanno a capo, anche con il testo ingrandito). Quando un modale ne sostituisce un altro, il primo chiudendosi manda `onClose`: ogni modale chiude tutto solo se è quello in vista (vedi `EliminaAccount`).

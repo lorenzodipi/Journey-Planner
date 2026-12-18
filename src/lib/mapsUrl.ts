@@ -56,9 +56,22 @@ export function parseMapsUrl(raw: string): MapsInfo | null {
   return null
 }
 
+/**
+ * Link di Google Maps che apre proprio quel luogo: la forma ufficiale «search» con `query` (obbligatoria, qui le coordinate) e
+ * `query_place_id`. La vecchia forma `…/maps/place/?q=place_id:<id>` non è valida: Maps la cerca come testo e non trova niente.
+ */
+export function linkMapsDaPlaceId(placeId: string, lat: number | null, lng: number | null, nome = ''): string {
+  const query = lat != null && lng != null ? `${lat},${lng}` : nome || placeId
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}&query_place_id=${encodeURIComponent(placeId)}`
+}
+
 /** Link per aprire il luogo in Google Maps (usa quello salvato, altrimenti le coordinate o il nome). */
 export function mapsLinkFor(p: { mapsUrl?: string; lat: number | null; lng: number | null; name: string; city?: string }): string {
-  if (p.mapsUrl) return p.mapsUrl
+  if (p.mapsUrl) {
+    // i link fatti dalle versioni precedenti (`?q=place_id:<id>`) non funzionano in Maps: si riscrivono al volo, senza toccare i dati salvati
+    const vecchio = /[?&]q=place_id:([^&\s#]+)/i.exec(p.mapsUrl)
+    return vecchio ? linkMapsDaPlaceId(decodeURIComponent(vecchio[1]), p.lat, p.lng, p.name) : p.mapsUrl
+  }
   const query = p.lat != null && p.lng != null ? `${p.lat},${p.lng}` : [p.name, p.city].filter(Boolean).join(' ')
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`
 }

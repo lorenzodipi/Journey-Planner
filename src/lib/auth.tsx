@@ -5,9 +5,12 @@ import type { ReactNode } from 'react'
 import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js'
 import { attendi } from './attesa'
 import { cancellaDatiLocali } from './datiLocali'
-import { CHIAVE_SESSIONE, isSupabaseConfigured, supabase } from './supabase'
+import { CHIAVE_SESSIONE, isSupabaseConfigured, provaPassword, supabase } from './supabase'
 import { SITO, VERSIONE_TESTI_LEGALI } from './legale'
 import { t } from '../i18n'
+
+/** Cartella dello Storage con i file dei viaggi (stessa di `bookingFiles.ts`). */
+const BUCKET_FILE = 'bookings'
 
 /** Segnata all'accesso, tolta quando si sceglie il viaggio: l'app apre «Tutti i viaggi» invece dell'ultima pagina. */
 export const SCEGLI_DOPO_ACCESSO = 'jp.scegliDopoAccesso'
@@ -73,6 +76,10 @@ interface AuthValue {
   annullaRecupero: () => Promise<void>
   /** Cambio password da dentro l'app: serve quella attuale. Chiude le sessioni sugli altri dispositivi. */
   cambiaPassword: (attuale: string, nuova: string) => Promise<string | null>
+  /** Controlla la password dell'account senza cambiare nulla (per le azioni definitive). Errore o `null`. */
+  verificaPassword: (password: string) => Promise<string | null>
+  /** Elimina l'account (logico: anonimizzato e disattivato, 0072): toglie i file, passa i viaggi condivisi al primo entrato ed esce. Errore o `null`. */
+  eliminaAccount: () => Promise<string | null>
   /** Codice di recupero verificato, password nuova ancora da scegliere: l'app mostra il passo 3, non i viaggi. */
   recupero: boolean
   /** Esce dall'account; `dopo` = la pagina fuori dall'account dove andare (es. «/recupero»), altrimenti «Accedi». */
@@ -98,6 +105,8 @@ const AuthContext = createContext<AuthValue>({
   salvaNuovaPassword: async () => t('Non pronto'),
   annullaRecupero: async () => undefined,
   cambiaPassword: async () => t('Non pronto'),
+  verificaPassword: async () => t('Non pronto'),
+  eliminaAccount: async () => t('Non pronto'),
   recupero: false,
   signOut: async () => undefined,
   profileName: '',
@@ -322,6 +331,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { error } = await attendi(() => supabase!.auth.updateUser({ password: nuova }))
       if (error) return translateError(error)
       await supabase.auth.signOut({ scope: 'others' }).catch(() => undefined)
+      return null
+    },
+    async verificaPassword(password) {
+      if (!supabase || !session?.user.email) return t('Supabase non è configurato.')
+      const prova = await attendi(() => provaPassword(session.user.email!, password))
+      if (prova.error) return prova.error.code === 'invalid_credentials' || /invalid login credentials/i.test(prova.error.message) ? t('La password non è giusta.') : translateError(prova.error)
+      return null
+    },
+    async eliminaAccount() {
+      if (!supabase || !session) return t('Supabase non è configurato.')
+      const client = supabase
+      try {
+        const r = await attendi(async () => {
+          // 1. i file da togliere dallo Storage, finché la sessione vale (i viaggi solo tuoi e i documenti non condivisi)
+          const { data: percorsi, error: e1 } = await client.rpc('account_file_da_togliere')
+          if (e1) return e1
+          const lista = (percorsi as string[] | null) ?? []
+          for (let i = 0; i < lista.length; i += 50) {
+            const { error } = await client.storage.from(BUCKET_FILE).remove(lista.slice(i, i + 50))
+            if (error) return error
+          }
+          // 2. l'eliminazione vera e propria sul server
+          const { error: e2 } = await client.rpc('elimina_account')
+          return e2
+        })
+        if (r) return describeError(r)
+      } catch (e) {
+        return describeError(e)
+      }
+      paginaDopoUscita = null
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined)
+      cancellaDatiLocali()
+      setNomeTelefono('')
       return null
     },
     async signOut(dopo) {

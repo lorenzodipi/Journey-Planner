@@ -2,7 +2,7 @@
 // Le pagine sono pubbliche: sul sito https://faraway-travel.it/privacy e /termini anche senza accesso, nell'app #/privacy e #/termini.
 
 /** Versione dei Termini e dell'Informativa: si salva nell'utente all'iscrizione. Cambiando i testi si cambia anche questa. */
-export const VERSIONE_TESTI_LEGALI = '2026-12-18'
+export const VERSIONE_TESTI_LEGALI = '2026-12-19'
 
 /** Titolare del trattamento: persona fisica finché non c'è una partita IVA. */
 export const TITOLARE = 'Lorenzo Di Palma'

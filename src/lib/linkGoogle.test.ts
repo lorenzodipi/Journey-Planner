@@ -1,3 +1,4 @@
+import { linkMapsDaPlaceId, mapsLinkFor } from './mapsUrl'
 import { describe, expect, it } from 'vitest'
 import { estraiLinkMaps, placeIdDalLink, sembraLinkMaps } from './google'
 import { leggi } from '../../supabase/functions/google/link'
@@ -43,6 +44,22 @@ describe('il link dentro il testo del campo', () => {
   })
   it('l’id del luogo dal link fatto dall’app', () => {
     expect(placeIdDalLink('https://www.google.com/maps/place/?q=place_id:ChIJabc')).toBe('ChIJabc')
+    expect(placeIdDalLink(linkMapsDaPlaceId('ChIJabc_1-x', 35.6586, 139.7454))).toBe('ChIJabc_1-x')
+    expect(placeIdDalLink('https://www.google.com/maps/search/?api=1&query=Kotoku-in&query_place_id=ChIJxyz')).toBeNull()
     expect(placeIdDalLink(LUNGO)).toBeNull()
+  })
+})
+
+describe('link per aprire il luogo in Maps', () => {
+  it('il link nuovo ha query e query_place_id', () => {
+    expect(linkMapsDaPlaceId('ChIJabc', 35.5, 139.5)).toBe('https://www.google.com/maps/search/?api=1&query=35.5%2C139.5&query_place_id=ChIJabc')
+  })
+  it('un link vecchio salvato (q=place_id:) si riscrive al volo', () => {
+    const l = mapsLinkFor({ mapsUrl: 'https://www.google.com/maps/place/?q=place_id:ChIJabc', lat: 35.5, lng: 139.5, name: 'X' })
+    expect(l).toContain('query_place_id=ChIJabc')
+    expect(l).not.toContain('q=place_id:')
+  })
+  it('un altro link salvato resta com’è', () => {
+    expect(mapsLinkFor({ mapsUrl: 'https://maps.app.goo.gl/abc', lat: null, lng: null, name: 'X' })).toBe('https://maps.app.goo.gl/abc')
   })
 })

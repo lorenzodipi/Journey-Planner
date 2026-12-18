@@ -11,7 +11,9 @@ import { Avatar, Campo, Pulsante } from '../../faraway/base'
 import { useLocation } from 'wouter'
 import { Foglio, useConferma } from '../../faraway/Foglio'
 import { GrigliaSpille } from '../../faraway/Spilla'
+import { Riga } from '../../faraway/Righe'
 import { Affianca, BarraIndietro, Colonna, Schermata } from '../../faraway/shell'
+import { EliminaAccount, scaricaTuttiIDati } from './EliminaAccount'
 import { t as tt } from '../../i18n'
 
 /** `senzaSchede`: aperto dalla scelta del viaggio, dove non si è dentro un viaggio e la barra delle schede (Oggi, Giorni…) non ha senso. */
@@ -25,6 +27,7 @@ export function ProfiloPage({ senzaSchede: fuori = false }: { senzaSchede?: bool
   const me = useMe(trip)
   const email = auth.session?.user.email ?? ''
   const [cambia, setCambia] = useState(false)
+  const [elimina, setElimina] = useState(false)
   const [bozza, setBozza] = useState('')
   const [errore, setErrore] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -78,6 +81,7 @@ export function ProfiloPage({ senzaSchede: fuori = false }: { senzaSchede?: bool
           </form>
         </Foglio>
         {confirmNode}
+        <EliminaAccount aperto={elimina} onClose={() => setElimina(false)} />
         </>
       }
     >
@@ -120,6 +124,17 @@ export function ProfiloPage({ senzaSchede: fuori = false }: { senzaSchede?: bool
       </div>
       <p className="fa-m" style={{ margin: 0 }}>{tt('Si aggiornano alla fine di ogni viaggio.')}</p>
       <GrigliaSpille spille={lista} />
+      {auth.status === 'signed-in' ? (
+        <>
+          <h2 className="fa-h3" style={{ margin: '16px 0 0' }}>{tt('Privacy e dati')}</h2>
+          <div className="fa-list">
+            <Riga icon="i-sez-shield" title={tt('Privacy policy')} onPress={() => navigate('/privacy')} />
+            <Riga icon="i-sez-file" title={tt('Termini d’uso')} onPress={() => navigate('/termini')} />
+            <Riga icon="i-azi-download" title={tt('Scarica i tuoi dati')} sub={tt('Un file con tutti i tuoi viaggi')} onPress={() => void scaricaTuttiIDati(t.trips)} />
+            <Riga icon="i-azi-trash" title={<span style={{ color: 'var(--danger)' }}>{tt('Elimina l’account')}</span>} onPress={() => setElimina(true)} />
+          </div>
+        </>
+      ) : null}
       {auth.status === 'signed-in' ? (
         <div style={{ marginTop: 8 }}>
           <Pulsante color="tertiary-destructive" iconLeading="out" onPress={() => void esci()}>

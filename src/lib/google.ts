@@ -117,9 +117,17 @@ export function estraiLinkMaps(testo: string): string {
   return buoni.length > 0 ? buoni[buoni.length - 1] : t
 }
 
-/** L'id del luogo, se il link è quello che fa l'app (`…/maps/place/?q=place_id:<id>`: solo place_id, niente nome). */
+/**
+ * L'id del luogo, se il link è quello che fa l'app (`…/maps/search/?api=1&query=<coordinate>&query_place_id=<id>`, o la forma
+ * vecchia `…/maps/place/?q=place_id:<id>`, che non funziona in Maps ma si legge ancora: niente nome, solo place_id).
+ */
 export function placeIdDalLink(testo: string): string | null {
-  return /[?&]q=place_id:([^&\s#]+)/i.exec(testo)?.[1] ?? null
+  const m = /[?&]q=place_id:([^&\s#]+)/i.exec(testo)
+  if (m) return m[1]
+  // solo il link dell'app: la ricerca è fatta di sole coordinate (un link scritto da altri, con il nome, si legge dal link)
+  if (!/\/maps\/search\/\?api=1&query=-?\d+(\.\d+)?(,|%2C)-?\d+(\.\d+)?&/i.test(testo)) return null
+  const q = /[?&]query_place_id=([^&\s#]+)/i.exec(testo)
+  return q ? decodeURIComponent(q[1]) : null
 }
 
 /**
