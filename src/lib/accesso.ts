@@ -12,3 +12,19 @@ export function erroreEmail(email: string): string | null {
   if (/\s/.test(v) || v.indexOf('@', i + 1) >= 0) return t('L’indirizzo non è scritto bene. Controllalo.')
   return null
 }
+
+/** Username: da 3 a 20 caratteri, solo lettere minuscole senza accenti, numeri, punto, trattino e trattino basso (per usi futuri). */
+export const USERNAME_MIN = 3
+export const USERNAME_MAX = 20
+export function normalizzaUsername(v: string): string {
+  return v.trim().toLowerCase()
+}
+export function erroreUsername(v: string): string | null {
+  const u = normalizzaUsername(v)
+  if (!u) return null
+  if (u.length < USERNAME_MIN) return t('Almeno {n} caratteri.', { n: USERNAME_MIN })
+  if (u.length > USERNAME_MAX) return t('Al massimo {n} caratteri.', { n: USERNAME_MAX })
+  if (!/^[a-z0-9._-]+$/.test(u)) return t('Solo lettere senza accenti, numeri, punto, trattino e trattino basso.')
+  if (!/^[a-z0-9]/.test(u) || !/[a-z0-9]$/.test(u)) return t('Deve cominciare e finire con una lettera o un numero.')
+  return null
+}

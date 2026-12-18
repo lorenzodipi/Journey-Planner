@@ -108,20 +108,22 @@ export function RecuperoCodice({ email }: { email: string }) {
     <Pagina passo={2} back="/recupero" titolo={t('Controlla la posta')} testo={t('Se esiste un account per {email}, ti abbiamo mandato un codice di 8 cifre. Vale un’ora.', { email: email.trim() })}>
       <form onSubmit={invia} noValidate data-invio style={{ display: 'grid', gap: 24 }}>
         <div className="fa-codice">
-          <Campo label={t('Codice')} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={10} placeholder="12345678" value={codice} onChange={(v) => (setCodice(v.replace(/[^\d\s]/g, '')), setErrore(null))} error={errore} hint={t('Non lo trovi? Guarda anche nella posta indesiderata.')} enterKeyHint="go" />
+          <Campo label={t('Codice')} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={10} placeholder={t('Inserisci il tuo codice')} value={codice} onChange={(v) => (setCodice(v.replace(/[^\d\s]/g, '')), setErrore(null))} error={errore} hint={t('Non lo trovi? Guarda anche nella posta indesiderata.')} enterKeyHint="go" />
         </div>
         {verifica.nodo}
         <Pulsante type="submit" isLoading={busy} isDisabled={!online || pulito.length < 6}>
           {t('Continua')}
         </Pulsante>
-        <div style={{ display: 'grid', justifyItems: 'center' }}>
-          <Pulsante color="tertiary" isDisabled={attesa.mancano > 0 || !verifica.pronta} onPress={() => void rimanda()}>
-            {attesa.mancano > 0 ? t('Rimanda il codice tra {n} s', { n: attesa.mancano }) : t('Rimanda il codice')}
-          </Pulsante>
-          <Link href="/recupero" className="fa-lnk" style={{ display: 'inline-flex', alignItems: 'center' }}>
-            {t('Cambia email')}
-          </Link>
-        </div>
+        {/* sotto «Continua»: una scritta con il conto alla rovescia, che a zero diventa un link per rimandare */}
+        <p className="fa-m" style={{ margin: 0, textAlign: 'center' }}>
+          {attesa.mancano > 0 || !verifica.pronta ? (
+            attesa.mancano > 0 ? t('Rimanda il codice tra {n} s', { n: attesa.mancano }) : t('Rimanda il codice')
+          ) : (
+            <button type="button" className="fa-lnk" style={{ display: 'inline-flex', alignItems: 'center', padding: 0 }} onClick={() => void rimanda()}>
+              {t('Rimanda il codice')}
+            </button>
+          )}
+        </p>
       </form>
     </Pagina>
   )
@@ -171,10 +173,10 @@ export function RecuperoNuova() {
       return setErrore(m)
     }
     navigateClean('/', { replace: true })
-    showToast(t('Password cambiata'))
+    showToast(t('Password cambiata. Ora accedi con quella nuova.'))
   }
   return (
-    <Pagina passo={3} back="/" titolo={t('Scegli una nuova password')} testo={t('Dopo averla salvata entri subito, e gli altri dispositivi escono dall’account.')}>
+    <Pagina passo={3} back="/" titolo={t('Scegli una nuova password')} testo={t('Dopo averla salvata torni ad Accedi con quella nuova. Tutti i dispositivi escono dall’account.')}>
       <form onSubmit={invia} noValidate data-invio style={{ display: 'grid', gap: 16 }}>
         <ModaleErrore errore={errore} onClose={() => setErrore(null)} />
         <CampoPassword label={t('Nuova password')} autoComplete="new-password" value={password} onChange={(v) => (setPassword(v), setRubata(false))} error={rubata ? t('Questa password è comparsa in una fuga di dati: scegline un’altra.') : provato && !c.valida ? t('La password non rispetta ancora le regole qui sotto.') : null} />
@@ -183,7 +185,7 @@ export function RecuperoNuova() {
         <RegolaUguale c={c} iniziata={ripeti.length > 0} />
         <div style={{ paddingTop: 8 }}>
           <Pulsante type="submit" isLoading={busy} isDisabled={!online}>
-            {t('Salva e accedi')}
+            {t('Salva la password')}
           </Pulsante>
         </div>
       </form>

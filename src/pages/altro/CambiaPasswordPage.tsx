@@ -76,13 +76,13 @@ export function CambiaPasswordPage() {
         <Regole c={c} iniziata={nuova.length > 0} />
         <CampoPassword label={t('Ripeti la nuova password')} autoComplete="new-password" placeholder={t('Scrivila di nuovo')} value={ripeti} onChange={setRipeti} error={provato && c.valida && !c.uguali ? t('Le due password non coincidono.') : null} />
         <RegolaUguale c={c} iniziata={ripeti.length > 0} />
-        <p className="fa-m" style={{ margin: 0 }}>{t('Meglio una che non usi altrove. Salvandola, gli altri dispositivi escono dall’account.')}</p>
+        <p className="fa-c" style={{ margin: 0 }}>{t('Meglio una che non usi altrove. Salvandola, gli altri dispositivi escono dall’account.')}</p>
         <Pulsante type="submit" isLoading={busy} isDisabled={!online || demo}>
           {t('Salva la nuova password')}
         </Pulsante>
-        <div style={{ display: 'grid', justifyItems: 'start', paddingTop: 8 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0 16px', paddingTop: 8 }}>
           <span className="fa-m">{t('Non ricordi quella attuale?')}</span>
-          <button type="button" className="fa-lnk" style={{ paddingLeft: 0 }} onClick={() => void dimenticata()} disabled={demo}>
+          <button type="button" className="fa-lnk" style={{ paddingRight: 0 }} onClick={() => void dimenticata()} disabled={demo}>
             {t('Ricevi un codice via email')}
           </button>
         </div>

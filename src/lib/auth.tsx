@@ -60,7 +60,7 @@ interface AuthValue {
   session: Session | null
   signIn: (email: string, password: string, captcha?: string) => Promise<ErroreAccesso | null>
   /** Iscrizione: l'account resta inattivo finché non si apre il link nell'email. Errore o `null`. */
-  signUp: (dati: { nome: string; email: string; password: string; invito: string; captcha?: string }) => Promise<string | null>
+  signUp: (dati: { nome: string; cognome: string; username: string; email: string; password: string; invito: string; captcha?: string }) => Promise<string | null>
   /** Rimanda l'email con il link di conferma. */
   rimandaConferma: (email: string, captcha?: string) => Promise<string | null>
   /** Recupero, passo 1: manda il codice (la risposta è la stessa anche se l'email non ha un account). */
@@ -245,7 +245,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       segnaSceltaViaggio()
       return null
     },
-    async signUp({ nome, email, password, invito, captcha }) {
+    async signUp({ nome, cognome, username, email, password, invito, captcha }) {
       if (!supabase) return t('Supabase non è configurato.')
       const { error } = await attendi(() =>
         supabase!.auth.signUp({
@@ -256,8 +256,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             emailRedirectTo: `${SITO}/email-confermata`,
             ...(captcha ? { captchaToken: captcha } : {}),
             // il codice d'invito lo controlla il database (0070) e non resta salvato;
-            // il nome del profilo, l'età minima dichiarata (solo l'esito) e la versione dei testi accettati, con la data
-            data: { display_name: nome.trim().slice(0, 40), codice_invito: invito.trim(), eta_minima: true, testi_legali: VERSIONE_TESTI_LEGALI, testi_accettati_il: new Date().toISOString() },
+            // il nome del profilo (nome), il cognome, lo username (per usi futuri, non ancora unico), l'età minima dichiarata (solo l'esito) e la versione dei testi accettati, con la data
+            data: { display_name: nome.trim().slice(0, 40), family_name: cognome.trim().slice(0, 40), username: username.trim().toLowerCase(), codice_invito: invito.trim(), eta_minima: true, testi_legali: VERSIONE_TESTI_LEGALI, testi_accettati_il: new Date().toISOString() },
           },
         }),
       )
@@ -302,9 +302,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!supabase) return t('Supabase non è configurato.')
       const { error } = await attendi(() => supabase!.auth.updateUser({ password }))
       if (error) return translateError(error)
-      // chi aveva la password vecchia (un telefono perso, per esempio) resta fuori
-      await supabase.auth.signOut({ scope: 'others' }).catch(() => undefined)
-      segnaSceltaViaggio()
+      // dopo il recupero non si entra da soli: si esce da tutti i dispositivi (anche questo) e si torna ad «Accedi»
+      // con la password nuova; chi aveva la vecchia (un telefono perso, per esempio) resta fuori
+      await supabase.auth.signOut({ scope: 'global' }).catch(() => undefined)
+      cancellaDatiLocali()
+      setNomeTelefono('')
       setRecupero(false)
       return null
     },
