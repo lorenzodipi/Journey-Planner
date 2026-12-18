@@ -1,8 +1,8 @@
-// Accedi: email e password, «Password dimenticata?», «Crea un account», link a Privacy e Termini.
+// Accedi: email e password, «Password dimenticata?», sotto «Accedi» il link «Registrati ora», link a Privacy e Termini.
 // Con l'account ancora da confermare compare solo l'avviso: niente «Rimanda» qui. Dopo 24 ore l'iscrizione non confermata
-// si cancella (migrazione 0069) e si rifà da «Crea un account».
+// si cancella (migrazione 0069) e si rifà da «Registrati ora».
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation } from 'wouter'
+import { Link } from 'wouter'
 import { erroreEmail } from '../../lib/accesso'
 import { useAuth } from '../../lib/auth'
 import { chiediPasswordSalvata, proponiSalvaPassword, puoSalvarePassword } from '../../lib/salvaPassword'
@@ -16,7 +16,6 @@ import { t } from '../../i18n'
 export function Accedi({ email, setEmail }: { email: string; setEmail: (v: string) => void }) {
   const auth = useAuth()
   const online = useOnline()
-  const [, navigate] = useLocation()
   const [password, setPassword] = useState('')
   const [toccata, setToccata] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -77,7 +76,7 @@ export function Accedi({ email, setEmail }: { email: string; setEmail: (v: strin
             <div style={{ display: 'grid', gap: 24 }}>
               {daConfermare ? (
                 <Banner tone="az" icon="mail" title={t('Conferma prima la tua email')}>
-                  {t('Apri il link che ti abbiamo mandato. Se è scaduto (vale un’ora), rifai l’iscrizione da «Crea un account» con la stessa email.')}
+                  {t('Apri il link che ti abbiamo mandato. Se è scaduto (vale un’ora), rifai l’iscrizione da «Registrati ora» con la stessa email.')}
                 </Banner>
               ) : error ? (
                 <Banner tone="cor" icon="err">
@@ -114,6 +113,12 @@ export function Accedi({ email, setEmail }: { email: string; setEmail: (v: strin
                 <Pulsante type="submit" isLoading={busy} isDisabled={!online || !email || !password || !verifica.pronta}>
                   {t('Accedi')}
                 </Pulsante>
+                <p className="fa-m" style={{ margin: 0, textAlign: 'center' }}>
+                  {t('Non hai ancora un account?')}{' '}
+                  <Link href="/iscrizione" className="fa-lnk" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>
+                    {t('Registrati ora')}
+                  </Link>
+                </p>
                 {puoSalvarePassword() ? (
                   <Pulsante color="secondary" iconLeading="lock" onPress={() => void usaSalvata()} isDisabled={busy}>
                     {t('Usa una password salvata')}
@@ -122,10 +127,6 @@ export function Accedi({ email, setEmail }: { email: string; setEmail: (v: strin
               </div>
 
               <div style={{ display: 'grid', gap: 16, paddingTop: 8 }}>
-                <p className="fa-m" style={{ margin: 0, textAlign: 'center' }}>{t('Non hai ancora un account?')}</p>
-                <Pulsante color="secondary" onPress={() => navigate('/iscrizione')}>
-                  {t('Crea un account')}
-                </Pulsante>
                 <p className="fa-c" style={{ margin: 0, textAlign: 'center' }}>
                   <Link href="/privacy" className="fa-lnk">{t('Privacy')}</Link>
                   {' · '}

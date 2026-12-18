@@ -1,4 +1,4 @@
-// Crea account: codice d'invito (per ora, 0070), nome, email, password scritta due volte, «Ho almeno 14 anni», Termini e Privacy.
+// Crea account («Crea l’account» attivo solo con tutti i campi a posto): codice d'invito (per ora, 0070), nome, email, password scritta due volte, «Ho almeno 14 anni», Termini e Privacy.
 // L'account resta inattivo finché non si apre il link dell'email (Supabase, «Confirm email»): dopo l'invio si va
 // a «Conferma la tua email». Un'email già iscritta porta alla stessa schermata: non si dice se un indirizzo ha un account.
 import { useState } from 'react'
@@ -23,6 +23,7 @@ export function Iscrizione({ email, setEmail }: { email: string; setEmail: (v: s
   const [password, setPassword] = useState('')
   const [ripeti, setRipeti] = useState('')
   const [eta, setEta] = useState(false)
+  const [emailToccata, setEmailToccata] = useState(false)
   const [provato, setProvato] = useState(false)
   const [rubata, setRubata] = useState(false)
   const [errore, setErrore] = useState<string | null>(null)
@@ -32,9 +33,11 @@ export function Iscrizione({ email, setEmail }: { email: string; setEmail: (v: s
 
   const errInvito = provato && !invito.trim() ? t('Scrivi il codice d’invito che hai ricevuto.') : null
   const errNome = provato && !nome.trim() ? t('Scrivi come vuoi essere chiamato.') : null
-  const errEmail = provato ? (email.trim() ? erroreEmail(email) : t('Scrivi la tua email.')) : null
+  const errEmail = provato || (emailToccata && email.trim()) ? (email.trim() ? erroreEmail(email) : t('Scrivi la tua email.')) : null
   const errPassword = rubata ? t('Questa password è comparsa in una fuga di dati: scegline un’altra.') : provato && !c.lunga ? t('La password deve avere almeno 8 caratteri.') : null
   const errRipeti = provato && c.lunga && !c.uguali ? t('Le due password non coincidono.') : null
+  // «Crea l’account» si preme solo con tutto a posto: codice, nome, email valida, password lunga e ripetuta uguale, età
+  const pronto = !!invito.trim() && !!nome.trim() && !!email.trim() && !erroreEmail(email) && c.lunga && c.uguali && eta && !rubata
   const errEta = provato && !eta ? t('Per usare Faraway devi avere almeno {n} anni.', { n: ETA_MINIMA }) : null
 
   async function invia(e: { preventDefault(): void }) {
@@ -78,7 +81,7 @@ export function Iscrizione({ email, setEmail }: { email: string; setEmail: (v: s
               ) : null}
               <Campo label={t('Codice d’invito')} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} placeholder={t('es. ABCD-1234')} maxLength={40} value={invito} onChange={(v) => (setInvito(v), setErrore(null))} error={errInvito} hint={t('Per ora ci si iscrive solo con un invito.')} />
               <Campo label={t('Il tuo nome')} autoComplete="name" autoCapitalize="words" placeholder={t('Come vuoi essere chiamato')} maxLength={40} value={nome} onChange={setNome} error={errNome} />
-              <Campo label={t('Email')} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" placeholder={t('nome@esempio.it')} value={email} onChange={setEmail} error={errEmail} />
+              <Campo label={t('Email')} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" placeholder={t('nome@esempio.it')} value={email} onChange={setEmail} error={errEmail} onBlur={() => setEmailToccata(true)} />
               <CampoPassword label={t('Password')} autoComplete="new-password" value={password} onChange={(v) => (setPassword(v), setRubata(false))} error={errPassword} />
               <CampoPassword label={t('Ripeti la password')} autoComplete="new-password" placeholder={t('Scrivila di nuovo')} value={ripeti} onChange={setRipeti} error={errRipeti} />
               <Regole c={c} ripetuta={ripeti.length > 0} />
@@ -100,7 +103,7 @@ export function Iscrizione({ email, setEmail }: { email: string; setEmail: (v: s
                   )}
               </p>
               {verifica.nodo}
-              <Pulsante type="submit" isLoading={busy} isDisabled={!online || !verifica.pronta}>
+              <Pulsante type="submit" isLoading={busy} isDisabled={!online || !verifica.pronta || !pronto}>
                 {t('Crea l’account')}
               </Pulsante>
               <p className="fa-m" style={{ margin: 0, textAlign: 'center' }}>

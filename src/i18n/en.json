@@ -2647,7 +2647,6 @@
  "Conferma prima la tua email": "Confirm your email first",
  "Password dimenticata?": "Forgot your password?",
  "Non hai ancora un account?": "Don’t have an account yet?",
- "Crea un account": "Create an account",
  "Privacy": "Privacy",
  "Conferma la tua email": "Confirm your email",
  "Ti abbiamo mandato un link a {email}. Aprilo per attivare l’account: finché non lo apri non puoi accedere.": "We’ve sent a link to {email}. Open it to activate your account: until you do, you can’t sign in.",
@@ -2729,5 +2728,6 @@
  "Se esiste un account per {email}, ti abbiamo mandato un codice di 8 cifre. Vale un’ora.": "If there’s an account for {email}, we’ve sent it an 8-digit code. It’s valid for one hour.",
  "Il codice ha 8 cifre.": "The code has 8 digits.",
  "Il link vale un’ora. Se scade, rifai l’iscrizione con la stessa email e ti mandiamo un link nuovo. Non trovi l’email? Guarda anche nella posta indesiderata.": "The link is valid for one hour. If it expires, sign up again with the same email and we’ll send you a new link. Can’t find the email? Check your spam folder too.",
- "Apri il link che ti abbiamo mandato. Se è scaduto (vale un’ora), rifai l’iscrizione da «Crea un account» con la stessa email.": "Open the link we sent you. If it has expired (it’s valid for one hour), sign up again from “Create an account” with the same email."
+ "Apri il link che ti abbiamo mandato. Se è scaduto (vale un’ora), rifai l’iscrizione da «Registrati ora» con la stessa email.": "Open the link we sent you. If it has expired (it’s valid for one hour), sign up again from “Sign up now” with the same email.",
+ "Registrati ora": "Sign up now"
 }
