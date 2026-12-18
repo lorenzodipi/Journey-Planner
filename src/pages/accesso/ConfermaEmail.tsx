@@ -36,7 +36,7 @@ export function ConfermaEmail({ email }: { email: string }) {
             {email.trim() ? t('Ti abbiamo mandato un link a {email}. Aprilo per attivare l’account: finché non lo apri non puoi accedere.', { email: email.trim() }) : t('Ti abbiamo mandato un link. Aprilo per attivare l’account: finché non lo apri non puoi accedere.')}
           </p>
         </div>
-        <p className="fa-m" style={{ margin: 0 }}>{t('Il link vale 24 ore: dopo, l’iscrizione si annulla e va rifatta. Non trovi l’email? Guarda anche nella posta indesiderata.')}</p>
+        <p className="fa-m" style={{ margin: 0 }}>{t('Il link vale un’ora. Se scade, rifai l’iscrizione con la stessa email e ti mandiamo un link nuovo. Non trovi l’email? Guarda anche nella posta indesiderata.')}</p>
         {errore ? (
           <Banner tone="cor" icon="err">
             {errore}

@@ -77,7 +77,7 @@ export function Accedi({ email, setEmail }: { email: string; setEmail: (v: strin
             <div style={{ display: 'grid', gap: 24 }}>
               {daConfermare ? (
                 <Banner tone="az" icon="mail" title={t('Conferma prima la tua email')}>
-                  {t('Apri il link che ti abbiamo mandato. Dopo 24 ore il link scade e l’iscrizione si annulla: puoi rifarla da «Crea un account».')}
+                  {t('Apri il link che ti abbiamo mandato. Se è scaduto (vale un’ora), rifai l’iscrizione da «Crea un account» con la stessa email.')}
                 </Banner>
               ) : error ? (
                 <Banner tone="cor" icon="err">

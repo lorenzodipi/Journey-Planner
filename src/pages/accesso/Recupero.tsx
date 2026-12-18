@@ -1,4 +1,4 @@
-// Password dimenticata, in tre passi: 1) l'email; 2) il codice di 6 cifre arrivato per email (non un link);
+// Password dimenticata, in tre passi: 1) l'email; 2) il codice di 8 cifre arrivato per email (vale un'ora) (non un link);
 // 3) la nuova password, scritta due volte. La risposta del passo 1 è sempre la stessa, che l'email abbia un account o no.
 // Dopo il codice si è già dentro (Supabase), ma l'app resta qui (`auth.recupero`) finché la password nuova non è salvata;
 // tornando indietro dal passo 3 si esce di nuovo dall'account.
@@ -54,7 +54,7 @@ export function RecuperoEmail({ email, setEmail }: { email: string; setEmail: (v
     navigate('/recupero/codice')
   }
   return (
-    <Pagina passo={1} back="/" titolo={t('Password dimenticata?')} testo={t('Scrivi l’email con cui ti sei iscritto: ti mandiamo un codice di 6 cifre per sceglierne una nuova.')}>
+    <Pagina passo={1} back="/" titolo={t('Password dimenticata?')} testo={t('Scrivi l’email con cui ti sei iscritto: ti mandiamo un codice per sceglierne una nuova.')}>
       <form onSubmit={invia} noValidate data-invio style={{ display: 'grid', gap: 24 }}>
         {errore ? (
           <Banner tone="cor" icon="err">
@@ -91,7 +91,7 @@ export function RecuperoCodice({ email }: { email: string }) {
   async function invia(e: { preventDefault(): void }) {
     e.preventDefault()
     if (busy || !online) return
-    if (pulito.length < 6) return setErrore(t('Il codice ha 6 cifre.'))
+    if (pulito.length < 6) return setErrore(t('Il codice ha 8 cifre.'))
     setBusy(true)
     setErrore(null)
     const m = await auth.verificaCodice(email, pulito)
@@ -108,10 +108,10 @@ export function RecuperoCodice({ email }: { email: string }) {
     showToast(t('Ti abbiamo mandato un codice nuovo'))
   }
   return (
-    <Pagina passo={2} back="/recupero" titolo={t('Controlla la posta')} testo={t('Se esiste un account per {email}, ti abbiamo mandato un codice di 6 cifre. Vale 15 minuti.', { email: email.trim() })}>
+    <Pagina passo={2} back="/recupero" titolo={t('Controlla la posta')} testo={t('Se esiste un account per {email}, ti abbiamo mandato un codice di 8 cifre. Vale un’ora.', { email: email.trim() })}>
       <form onSubmit={invia} noValidate data-invio style={{ display: 'grid', gap: 24 }}>
         <div className="fa-codice">
-          <Campo label={t('Codice')} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={10} placeholder="123456" value={codice} onChange={(v) => (setCodice(v.replace(/[^\d\s]/g, '')), setErrore(null))} error={errore} hint={t('Non lo trovi? Guarda anche nella posta indesiderata.')} enterKeyHint="go" />
+          <Campo label={t('Codice')} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={10} placeholder="12345678" value={codice} onChange={(v) => (setCodice(v.replace(/[^\d\s]/g, '')), setErrore(null))} error={errore} hint={t('Non lo trovi? Guarda anche nella posta indesiderata.')} enterKeyHint="go" />
         </div>
         {verifica.nodo}
         <Pulsante type="submit" isLoading={busy} isDisabled={!online || pulito.length < 6}>
