@@ -30,7 +30,7 @@ import { t as tt } from '../../i18n'
 
 function Stato({ d }: { d: DebitoSpesa }) {
   if (d.stato === 'contestato') return <Pillola tone="cor">{tt('Contestato')}</Pillola>
-  if (d.stato === 'pagato') return <Pillola tone="acq" icon="check">{tt('Pagato')}</Pillola>
+  if (d.stato === 'pagato') return d.pagato < 0.005 && d.scalato > 0 ? <Pillola tone="acq" icon="check">{tt('Scalato')}</Pillola> : <Pillola tone="acq" icon="check">{tt('Pagato')}</Pillola>
   if (d.stato === 'in_attesa') return <Pillola tone="soft" icon="clock">{d.verso === 'devo' ? tt('In attesa') : tt('Da confermare')}</Pillola>
   return <Pillola tone={d.verso === 'devo' ? 'cor' : 'mut'}>{d.verso === 'devo' ? tt('Da pagare') : tt('Da ricevere')}</Pillola>
 }
@@ -156,8 +156,8 @@ export function DebitiSpesa({ trip, spese, fx, me, abilitaPagamento, voce }: { t
                   <div className="top">
                     <Ic name={iconaSpesa(d.expense)} size={44} />
                     <span style={{ minWidth: 0 }}>
-                      <span className="t">{d.expense.label}</span>
-                      <span className="s">{testoVerso(d, nome(d.otherId))}</span>
+                      <span className="t">{d.rimborso ? tt('Rimborso · {v0}', { v0: d.expense.label }) : d.expense.label}</span>
+                      <span className="s">{d.stato === 'pagato' && d.pagato < 0.005 && d.scalato > 0 ? tt('Scalato dalla spesa') : testoVerso(d, nome(d.otherId))}</span>
                       <span className="s">{dataNumerica(d.expense.spentAt)}</span>
                     </span>
                     <span className="rt">
@@ -166,7 +166,7 @@ export function DebitiSpesa({ trip, spese, fx, me, abilitaPagamento, voce }: { t
                         {(() => {
                           const a = azioni(d)
                           // senza azioni resta lo spazio, così gli importi restano allineati
-                          return a.length > 0 ? <MenuAzioni label={tt('Azioni su {label}', { label: d.expense.label })} azioni={a} /> : <span className="fa-dots-vuoto" aria-hidden="true" />
+                          return a.length > 0 ? <MenuAzioni label={tt('Azioni su {label}', { label: d.rimborso ? tt('Rimborso · {v0}', { v0: d.expense.label }) : d.expense.label })} azioni={a} /> : <span className="fa-dots-vuoto" aria-hidden="true" />
                         })()}
                       </span>
                       <Stato d={d} />
@@ -175,6 +175,11 @@ export function DebitiSpesa({ trip, spese, fx, me, abilitaPagamento, voce }: { t
                   {d.eccedenza > 0 ? (
                     <span className="fa-m">
                       {verso === 'devo' ? tt('Hai dato {v0} in più.', { v0: formatMoney(d.eccedenza, cur) }) : tt('{v0} ti ha dato {v1} in più: se non torna, fai un reclamo dal menu.', { v0: nome(d.otherId), v1: formatMoney(d.eccedenza, cur) })}
+                    </span>
+                  ) : null}
+                  {d.scalato > 0 && !(d.stato === 'pagato' && d.pagato < 0.005) ? (
+                    <span className="fa-m">
+                      {d.rimborso ? tt('Scalati dalla spesa: {v0}.', { v0: formatMoney(d.scalato, cur) }) : tt('Rimborso già scalato: {v0}.', { v0: formatMoney(d.scalato, cur) })}
                     </span>
                   ) : null}
                   {d.stato === 'da_pagare' && d.pagato > 0 ? (

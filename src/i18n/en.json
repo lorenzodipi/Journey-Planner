@@ -2553,5 +2553,16 @@
  "Aggiungi almeno una nazione.": "Add at least one country.",
  "Scegli la nazione.": "Choose the country.",
  "Se vuoto, la nazione principale": "If empty, the main country",
- "Nazione": "Country"
+ "Nazione": "Country",
+ "Scalato": "Deducted",
+ "Rimborso · {v0}": "Refund · {v0}",
+ "Scalato dalla spesa": "Deducted from the expense",
+ "Scalati dalla spesa: {v0}.": "Deducted from the expense: {v0}.",
+ "Rimborso già scalato: {v0}.": "Refund already deducted: {v0}.",
+ "Solo i rimborsi: tocca per vedere tutte le voci": "Refunds only: tap to see all items",
+ "Solo i rimborsi": "Refunds only",
+ "Rimborsi": "Refunds",
+ "Voci": "Items",
+ "Spese e rimborsi": "Expenses and refunds",
+ "Solo le spese": "Expenses only"
 }

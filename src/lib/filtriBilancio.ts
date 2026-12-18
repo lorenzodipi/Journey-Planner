@@ -6,10 +6,13 @@ import type { DebitoSpesa } from './debitiSpese'
 import { LINGUA } from '../i18n'
 
 export type StatoFiltro = 'tutti' | 'aperti' | 'attesa' | 'pagati'
+/** tutte le voci, solo le spese o solo i rimborsi delle spese (0063) */
+export type TipoFiltro = '' | 'spese' | 'rimborsi'
 export type OrdinePer = 'predefinito' | 'data' | 'importo' | 'categoria' | 'persona'
 
 export interface FiltriBilancio {
   persona: string
+  tipo: TipoFiltro
   categoria: string
   stato: StatoFiltro
   /** aaaa-mm-gg, estremi compresi; vuoto = nessun limite */
@@ -26,12 +29,12 @@ export interface Ordine {
   inverso: boolean
 }
 
-export const FILTRI_VUOTI: FiltriBilancio = { persona: '', categoria: '', stato: 'tutti', dal: '', al: '', min: '', max: '' }
+export const FILTRI_VUOTI: FiltriBilancio = { persona: '', tipo: '', categoria: '', stato: 'tutti', dal: '', al: '', min: '', max: '' }
 export const ORDINE_BASE: Ordine = { per: 'predefinito', inverso: false }
 
 /** Quanti filtri sono attivi (non conta l'ordine). */
 export function filtriAttivi(f: FiltriBilancio): number {
-  return [f.persona, f.categoria, f.stato !== 'tutti', f.dal || f.al, f.min || f.max].filter(Boolean).length
+  return [f.persona, f.tipo, f.categoria, f.stato !== 'tutti', f.dal || f.al, f.min || f.max].filter(Boolean).length
 }
 
 /** Il giorno della spesa come aaaa-mm-gg, lo stesso che si legge sulla card. */
@@ -42,6 +45,8 @@ export function filtraBilancio(righe: readonly DebitoSpesa[], f: FiltriBilancio)
   const max = f.max.trim() ? parseAmount(f.max) : null
   return righe.filter((d) => {
     if (f.persona && d.otherId !== f.persona) return false
+    if (f.tipo === 'rimborsi' && !d.rimborso) return false
+    if (f.tipo === 'spese' && d.rimborso) return false
     if (f.categoria && categoriaDi(d.expense).toLowerCase() !== f.categoria.toLowerCase()) return false
     if (f.stato === 'aperti' && !(d.stato === 'da_pagare' || d.stato === 'contestato')) return false
     if (f.stato === 'attesa' && d.stato !== 'in_attesa') return false

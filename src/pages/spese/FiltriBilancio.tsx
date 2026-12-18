@@ -6,7 +6,7 @@ import { Foglio } from '../../faraway/Foglio'
 import { Sv } from '../../faraway/icons'
 import { cx } from '../../faraway/cx'
 import type { DebitoSpesa } from '../../lib/debitiSpese'
-import { filtriAttivi, FILTRI_VUOTI, ORDINE_BASE, type FiltriBilancio, type Ordine, type OrdinePer, type StatoFiltro } from '../../lib/filtriBilancio'
+import { filtriAttivi, FILTRI_VUOTI, ORDINE_BASE, type FiltriBilancio, type Ordine, type OrdinePer, type StatoFiltro, type TipoFiltro } from '../../lib/filtriBilancio'
 import { categoriaDi } from '../../lib/ricevuta'
 import { LINGUA, nomeCategoria, t } from '../../i18n'
 
@@ -50,6 +50,7 @@ export function FiltriBilancio({ righe, nome, cur, filtri, onFiltri, ordine, onO
   const persone = useMemo(() => [...new Set(righe.map((d) => d.otherId))].sort((a, b) => nome(a).localeCompare(nome(b), LINGUA)), [righe, nome])
   const categorie = useMemo(() => [...new Map(righe.map((d) => [categoriaDi(d.expense).toLowerCase(), categoriaDi(d.expense)])).values()].sort((a, b) => a.localeCompare(b, LINGUA)), [righe])
   const n = filtriAttivi(filtri)
+  const conRimborsi = righe.some((d) => d.rimborso)
   const rapidi = useMemo(() => {
     const c = (f: (d: DebitoSpesa) => boolean) => righe.some(f)
     return [
@@ -78,6 +79,11 @@ export function FiltriBilancio({ righe, nome, cur, filtri, onFiltri, ordine, onO
             {x.label}
           </Chip>
         ))}
+        {conRimborsi || filtri.tipo === 'rimborsi' ? (
+          <Chip on={filtri.tipo === 'rimborsi'} onPress={() => set('tipo', filtri.tipo === 'rimborsi' ? '' : 'rimborsi')} label={filtri.tipo === 'rimborsi' ? t('Solo i rimborsi: tocca per vedere tutte le voci') : t('Solo i rimborsi')}>
+            {t('Rimborsi')}
+          </Chip>
+        ) : null}
         {persone.length > 1
           ? persone.map((id) => (
               <Chip key={id} on={filtri.persona === id} onPress={() => set('persona', filtri.persona === id ? '' : id)} label={filtri.persona === id ? t('Solo {v0}: tocca per vederle tutte', { v0: nome(id) }) : t('Solo {v0}', { v0: nome(id) })}>
@@ -120,6 +126,18 @@ export function FiltriBilancio({ righe, nome, cur, filtri, onFiltri, ordine, onO
                   { value: 'inverso', label: VERSI[ordine.per][1] },
                 ]}
                 onChange={(v) => onOrdine({ ...ordine, inverso: v === 'inverso' })}
+              />
+            ) : null}
+            {conRimborsi || filtri.tipo ? (
+              <CampoScelta
+                label={t('Voci')}
+                value={filtri.tipo}
+                onChange={(v) => set('tipo', v as TipoFiltro)}
+                options={[
+                  { value: '', label: t('Spese e rimborsi') },
+                  { value: 'spese', label: t('Solo le spese') },
+                  { value: 'rimborsi', label: t('Solo i rimborsi') },
+                ]}
               />
             ) : null}
             {persone.length > 1 ? <CampoScelta label={t('Persona')} value={filtri.persona} onChange={(v) => set('persona', v)} options={[{ value: '', label: t('Tutte') }, ...persone.map((id) => ({ value: id, label: nome(id) }))]} /> : null}

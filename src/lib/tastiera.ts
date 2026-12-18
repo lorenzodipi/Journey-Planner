@@ -3,6 +3,9 @@
 // alta come lo schermo. La parte di finestra coperta dalla tastiera arriva nella variabile CSS --kb: pagine e fogli si
 // alzano di tanto. Poi il campo toccato scorre subito sopra la tastiera (`mostraCampo`), anche passando da un campo a
 // un altro con la tastiera già aperta. I campi con il tastierino delle operazioni (inputmode «none») fanno da soli.
+// Android: le WebView recenti, con l'app da bordo a bordo, restringono da sole la parte visibile della pagina (visualViewport)
+// e la spostano per mostrare il campo. Quella parte la tastiera non la copre più per noi: si toglie da --kb, altrimenti
+// pagine e fogli si alzano due volte e il campo finisce sopra lo schermo (il campo della percentuale nel foglio «Rimborso»).
 
 /** Spazio fra il campo e la tastiera (o la barra delle schede sopra la tastiera). */
 const MARGINE = 16
@@ -70,15 +73,31 @@ export async function setupTastiera(piattaforma: 'ios' | 'android'): Promise<voi
   window.addEventListener('resize', () => {
     if (!aperta) senzaTastiera = window.innerHeight
   })
-  const apri = (alta: number) => {
+  // altezza dell'ultima tastiera aperta, per rifare il conto quando la parte visibile della pagina cambia
+  let alta = 0
+  const conta = () => {
+    const ristretta = Math.max(0, senzaTastiera - window.innerHeight)
+    const vv = window.visualViewport
+    // Android: la parte che la WebView ha già tolto alla pagina visibile (con lo zoom a 1, come nell'app)
+    const giaTolta = piattaforma === 'android' && vv ? Math.max(0, window.innerHeight - vv.height * vv.scale) : 0
+    impostaCoperto(alta - ristretta - giaTolta)
+  }
+  const apri = (h: number) => {
     aperta = true
-    impostaCoperto(alta - Math.max(0, senzaTastiera - window.innerHeight))
+    alta = h
+    conta()
     mostraCampo()
   }
   const chiudi = () => {
     aperta = false
     impostaCoperto(0)
   }
+  if (piattaforma === 'android')
+    window.visualViewport?.addEventListener('resize', () => {
+      if (!aperta) return
+      conta()
+      mostraCampo()
+    })
   await Keyboard.addListener('keyboardWillShow', (i) => {
     // da qui il restringimento della finestra (se c'è) è della tastiera, non una nuova altezza a tastiera chiusa
     aperta = true
