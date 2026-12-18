@@ -2658,7 +2658,6 @@
  "Scrivi come vuoi essere chiamato.": "Write what you’d like to be called.",
  "Scrivi la tua email.": "Write your email.",
  "Questa password è comparsa in una fuga di dati: scegline un’altra.": "This password has appeared in a data breach: choose another one.",
- "La password deve avere almeno 8 caratteri.": "The password must be at least 8 characters long.",
  "Le due password non coincidono.": "The two passwords don’t match.",
  "Per usare Faraway devi avere almeno {n} anni.": "You must be at least {n} to use Faraway.",
  "Crea il tuo account": "Create your account",
@@ -2719,7 +2718,6 @@
  "Quali dati usiamo e perché": "What data we use and why",
  "Le regole del servizio": "The rules of the service",
  "Le iscrizioni mai confermate: le cancelliamo 24 ore dopo, insieme all’email e al nome.": "Sign-ups that are never confirmed: we delete them after 24 hours, together with the email and name.",
- "Il codice d’invito non è giusto. Controllalo con chi te l’ha dato.": "The invite code isn’t right. Check it with whoever gave it to you.",
  "Scrivi il codice d’invito che hai ricevuto.": "Enter the invite code you received.",
  "Codice d’invito": "Invite code",
  "es. ABCD-1234": "e.g. ABCD-1234",
@@ -2729,5 +2727,13 @@
  "Il codice ha 8 cifre.": "The code has 8 digits.",
  "Il link vale un’ora. Se scade, rifai l’iscrizione con la stessa email e ti mandiamo un link nuovo. Non trovi l’email? Guarda anche nella posta indesiderata.": "The link is valid for one hour. If it expires, sign up again with the same email and we’ll send you a new link. Can’t find the email? Check your spam folder too.",
  "Apri il link che ti abbiamo mandato. Se è scaduto (vale un’ora), rifai l’iscrizione da «Registrati ora» con la stessa email.": "Open the link we sent you. If it has expired (it’s valid for one hour), sign up again from “Sign up now” with the same email.",
- "Registrati ora": "Sign up now"
+ "Registrati ora": "Sign up now",
+ "Qualcosa non è andato": "Something went wrong",
+ "Non siamo riusciti a creare l’account. Controlla i dati e il codice d’invito e riprova.": "We couldn’t create the account. Check your details and the invite code, then try again.",
+ "La password non rispetta ancora le regole qui sotto.": "The password doesn’t meet the rules below yet.",
+ "Una lettera maiuscola": "One uppercase letter",
+ "Una lettera minuscola": "One lowercase letter",
+ "Un numero": "One number",
+ "Un carattere speciale, come ! ? # @": "One special character, like ! ? # @",
+ "Non più di 72 caratteri": "No more than 72 characters"
 }

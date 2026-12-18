@@ -8,6 +8,7 @@ import { useOnline } from '../../state/online'
 import { useTrips } from '../../state/trip'
 import { showToast } from '../../state/toast'
 import { Banner, Pulsante } from '../../faraway/base'
+import { ModaleErrore } from '../../faraway/ModaleErrore'
 import { useConferma } from '../../faraway/Foglio'
 import { BarraIndietro, Schermata } from '../../faraway/shell'
 import { CampoPassword, Regole } from '../accesso/parti'
@@ -33,7 +34,7 @@ export function CambiaPasswordPage() {
     if (busy || !online || demo) return
     setProvato(true)
     setErrore(null)
-    if (!attuale || !c.lunga || !c.uguali) return
+    if (!attuale || !c.valida || !c.uguali) return
     setBusy(true)
     const volte = await volteRubata(nuova)
     if (volte && volte > 0) {
@@ -64,19 +65,15 @@ export function CambiaPasswordPage() {
   return (
     <Schermata tabs={false} bar={<BarraIndietro title={t('Cambia password')} back="/altro/account" />} overlay={confirmNode}>
       <form onSubmit={invia} noValidate data-invio style={{ display: 'grid', gap: 16, maxWidth: 560 }}>
-        {errore ? (
-          <Banner tone="cor" icon="err">
-            {errore}
-          </Banner>
-        ) : null}
+        <ModaleErrore errore={errore} onClose={() => setErrore(null)} />
         {demo ? (
           <Banner tone="az" icon="info">
             {t('Nell’anteprima non c’è un account: la password non si può cambiare.')}
           </Banner>
         ) : null}
         <CampoPassword label={t('Password attuale')} autoComplete="current-password" value={attuale} onChange={(v) => (setAttuale(v), setErrore(null))} error={provato && !attuale ? t('Scrivi la password che usi ora.') : null} />
-        <CampoPassword label={t('Nuova password')} autoComplete="new-password" value={nuova} onChange={(v) => (setNuova(v), setRubata(false))} error={rubata ? t('Questa password è comparsa in una fuga di dati: scegline un’altra.') : provato && !c.lunga ? t('La password deve avere almeno 8 caratteri.') : null} />
-        <CampoPassword label={t('Ripeti la nuova password')} autoComplete="new-password" placeholder={t('Scrivila di nuovo')} value={ripeti} onChange={setRipeti} error={provato && c.lunga && !c.uguali ? t('Le due password non coincidono.') : null} />
+        <CampoPassword label={t('Nuova password')} autoComplete="new-password" value={nuova} onChange={(v) => (setNuova(v), setRubata(false))} error={rubata ? t('Questa password è comparsa in una fuga di dati: scegline un’altra.') : provato && !c.valida ? t('La password non rispetta ancora le regole qui sotto.') : null} />
+        <CampoPassword label={t('Ripeti la nuova password')} autoComplete="new-password" placeholder={t('Scrivila di nuovo')} value={ripeti} onChange={setRipeti} error={provato && c.valida && !c.uguali ? t('Le due password non coincidono.') : null} />
         <Regole c={c} ripetuta={ripeti.length > 0} />
         <p className="fa-m" style={{ margin: 0 }}>{t('Meglio una che non usi altrove. Salvandola, gli altri dispositivi escono dall’account.')}</p>
         <Pulsante type="submit" isLoading={busy} isDisabled={!online || demo}>

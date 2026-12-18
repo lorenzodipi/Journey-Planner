@@ -263,9 +263,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       )
       // un'email già iscritta non dà errore (Supabase non dice se un indirizzo ha un account): si mostra la stessa schermata
       if (!error) return null
-      // il codice d'invito sbagliato (0070) fa fallire la creazione dell'utente nel database
-      if (/database error saving new user|codice_invito_non_valido/i.test(error.message)) return t('Il codice d’invito non è giusto. Controllalo con chi te l’ha dato.')
-      return translateError(error)
+      // Nessun dettaglio che aiuti chi prova a indovinare: codice d'invito sbagliato (0070, il database rifiuta l'utente),
+      // email già presente o altro rifiuto del server danno tutti lo stesso messaggio. Restano distinti solo i casi che
+      // non dicono nulla dell'account: rete assente, troppi tentativi, verifica anti-robot.
+      const m = translateError(error)
+      const innocui = [
+        t('Troppi tentativi di fila. Aspetta qualche minuto e riprova.'),
+        t('Hai già chiesto un’email da poco. Aspetta un minuto e riprova.'),
+        t('Non siamo riusciti a verificare che non sei un robot. Riprova.'),
+        t('Nessuna connessione: per il primo accesso serve la rete.'),
+        t('Le iscrizioni sono chiuse per ora.'),
+        t('Questa password non è abbastanza sicura: usane una più lunga, che non usi altrove.'),
+      ]
+      return innocui.includes(m) ? m : t('Non siamo riusciti a creare l’account. Controlla i dati e il codice d’invito e riprova.')
     },
     async rimandaConferma(email, captcha) {
       if (!supabase) return t('Supabase non è configurato.')

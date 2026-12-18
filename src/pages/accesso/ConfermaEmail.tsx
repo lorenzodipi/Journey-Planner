@@ -3,9 +3,10 @@ import { useState } from 'react'
 import { Link, useLocation } from 'wouter'
 import { useAuth } from '../../lib/auth'
 import { showToast } from '../../state/toast'
-import { Banner, Pulsante } from '../../faraway/base'
+import { Pulsante } from '../../faraway/base'
 import { Sv } from '../../faraway/icons'
 import { BarraIndietro, Schermata } from '../../faraway/shell'
+import { ModaleErrore } from '../../faraway/ModaleErrore'
 import { useVerifica } from '../../faraway/Verifica'
 import { useAttesaInvio } from './parti'
 import { t } from '../../i18n'
@@ -37,11 +38,7 @@ export function ConfermaEmail({ email }: { email: string }) {
           </p>
         </div>
         <p className="fa-m" style={{ margin: 0 }}>{t('Il link vale un’ora. Se scade, rifai l’iscrizione con la stessa email e ti mandiamo un link nuovo. Non trovi l’email? Guarda anche nella posta indesiderata.')}</p>
-        {errore ? (
-          <Banner tone="cor" icon="err">
-            {errore}
-          </Banner>
-        ) : null}
+        <ModaleErrore errore={errore} onClose={() => setErrore(null)} />
         {verifica.nodo}
         <div style={{ display: 'grid', gap: 8 }}>
           <Pulsante onPress={() => navigate('/')}>{t('Ho confermato, accedi')}</Pulsante>

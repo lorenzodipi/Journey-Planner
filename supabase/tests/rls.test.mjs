@@ -1348,6 +1348,18 @@ await asUser(null, 'postgres')
   const esposte = (await db.query(`select p.proname as fn from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')`)).rows.map((r) => r.fn)
   check('0070 nessuna funzione SECURITY DEFINER si chiama da anon', esposte.length === 0, esposte.join(', '))
+  // 0071: il rifiuto non dice che il problema è il codice
+  await db.exec(`update public.codici_invito set attivo = true`)
+  await runMigration('0071_iscrizione_errore_generico.sql')
+  await runMigration('0071_iscrizione_errore_generico.sql') // si può rilanciare
+  let msg = ''
+  try {
+    await nuovo('a0700000-0000-0000-0000-000000000004', { codice_invito: 'FARAWAY-00000000' })
+  } catch (e) {
+    msg = String(e.message)
+  }
+  check('0071 il rifiuto è generico e non nomina il codice d\'invito', msg === 'iscrizione_non_riuscita', msg)
+  await db.exec(`update public.codici_invito set attivo = false`)
 }
 
 // service_role (script di import): solo le tabelle concesse, nessuna cancellazione

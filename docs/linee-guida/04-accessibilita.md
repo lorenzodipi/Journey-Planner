@@ -28,7 +28,7 @@ Obiettivo: **WCAG 2.2 livello AA** in chiaro e in scuro, su telefono, con VoiceO
 
 - Ogni campo ha `<label for>` (lo fa `Campo`). Il segnaposto non è un'etichetta.
 - `type` e `inputMode` giusti: `decimal` per gli importi, `email`, `tel`, `date`, `time`.
-- Validazione al salvataggio, mai disabilitando «Salva». Il campo sbagliato ha `aria-invalid`, l'errore è collegato con `aria-describedby` ed è annunciato; il foglio scorre al primo errore (`useVaiAllErrore`).
+- Validazione al salvataggio, mai disabilitando «Salva». Il campo sbagliato ha `aria-invalid`, l'errore è collegato con `aria-describedby` ed è annunciato; la pagina o il foglio scorre al primo errore, anche a un riquadro d'errore comparso (`useVaiAllErrore`, `data-errore`).
 - Testo dei campi a **16 px** almeno, così iOS non ingrandisce la pagina.
 
 ## Bersagli di tocco

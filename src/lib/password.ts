@@ -1,17 +1,46 @@
 // Regole delle password (iscrizione, nuova password, cambio password).
-// Supabase controlla la lunghezza sul server; il controllo delle password già rubate di Supabase c'è solo nel piano Pro,
+// Supabase controlla lunghezza e caratteri richiesti anche sul server; il controllo delle password già rubate di Supabase c'è solo nel piano Pro,
 // quindi qui si chiede a Have I Been Pwned con il metodo «k-anonymity»: parte solo l'inizio (5 caratteri) dell'impronta
 // SHA-1 della password, mai la password, e il confronto si fa sul telefono.
 
 export const LUNGHEZZA_MINIMA = 8
+/** Supabase (bcrypt) non accetta password più lunghe di 72 caratteri. */
+export const LUNGHEZZA_MASSIMA = 72
+/** I simboli che Supabase conta come «carattere speciale» (Password requirements: «digits and symbols»). */
+export const SIMBOLI = "!@#$%^&*()_+-=[]{};':\"|<>?,./`~"
 
 export interface ControlliPassword {
   lunga: boolean
+  /** Non oltre LUNGHEZZA_MASSIMA. */
+  nonTroppo: boolean
+  maiuscola: boolean
+  minuscola: boolean
+  numero: boolean
+  speciale: boolean
   uguali: boolean
+  /** Tutte le regole della password, senza contare la ripetizione. */
+  valida: boolean
 }
 
+// Lettere e cifre come le conta Supabase (solo A–Z, a–z, 0–9): le regole sono le stesse sul server, impostate nel pannello
+// (Authentication → Sign In / Providers → Email → Password requirements), così l'app non accetta ciò che il server rifiuta.
 export function controlliPassword(password: string, ripeti: string): ControlliPassword {
-  return { lunga: password.length >= LUNGHEZZA_MINIMA, uguali: password.length > 0 && password === ripeti }
+  const lunga = password.length >= LUNGHEZZA_MINIMA
+  const nonTroppo = password.length <= LUNGHEZZA_MASSIMA
+  const maiuscola = /[A-Z]/.test(password)
+  const minuscola = /[a-z]/.test(password)
+  const numero = /[0-9]/.test(password)
+  const speciale = [...password].some((ch) => SIMBOLI.includes(ch))
+  return {
+    lunga,
+    nonTroppo,
+    maiuscola,
+    minuscola,
+    numero,
+    speciale,
+    uguali: password.length > 0 && password === ripeti,
+    valida: lunga && nonTroppo && maiuscola && minuscola && numero && speciale,
+  }
 }
 
 async function sha1Maiuscolo(testo: string): Promise<string> {

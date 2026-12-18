@@ -1,7 +1,9 @@
-// Quando in un modulo compare (o cambia) un errore, la pagina scorre da sola fino a lui: chi preme «Salva» non deve cercarlo.
+// Regola generale: quando in una pagina o in un foglio compare (o cambia) un errore, si scorre da soli fino a lui: chi preme
+// «Salva» non deve cercarlo. Vale per i campi sbagliati (aria-invalid, aiuto rosso) e per i riquadri d'errore (Banner con
+// l'icona «err», data-errore). Gli errori di un invio al server si mostrano in un modale (ModaleErrore), già davanti.
 import { useEffect, type RefObject } from 'react'
 
-const ERRORI = '[aria-invalid="true"], .fa-help.bad'
+const ERRORI = '[aria-invalid="true"], .fa-help.bad, [data-errore]'
 
 export function useVaiAllErrore(ref: RefObject<HTMLElement | null>, attivo = true) {
   useEffect(() => {
@@ -22,7 +24,7 @@ export function useVaiAllErrore(ref: RefObject<HTMLElement | null>, attivo = tru
     const mo = new MutationObserver(() => {
       if (!frame) frame = requestAnimationFrame(guarda)
     })
-    mo.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-invalid'], characterData: true })
+    mo.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-invalid', 'data-errore'], characterData: true })
     return () => {
       mo.disconnect()
       if (frame) cancelAnimationFrame(frame)

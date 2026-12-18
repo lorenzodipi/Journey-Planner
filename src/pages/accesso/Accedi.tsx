@@ -9,6 +9,7 @@ import { chiediPasswordSalvata, proponiSalvaPassword, puoSalvarePassword } from 
 import { useOnline } from '../../state/online'
 import { Banner, Campo, Pulsante } from '../../faraway/base'
 import { Affianca, Colonna, Schermata } from '../../faraway/shell'
+import { ModaleErrore } from '../../faraway/ModaleErrore'
 import { useVerifica } from '../../faraway/Verifica'
 import { CampoPassword, Testata } from './parti'
 import { t } from '../../i18n'
@@ -74,15 +75,11 @@ export function Accedi({ email, setEmail }: { email: string; setEmail: (v: strin
           </Colonna>
           <Colonna lato="destra">
             <div style={{ display: 'grid', gap: 24 }}>
-              {daConfermare ? (
-                <Banner tone="az" icon="mail" title={t('Conferma prima la tua email')}>
-                  {t('Apri il link che ti abbiamo mandato. Se è scaduto (vale un’ora), rifai l’iscrizione da «Registrati ora» con la stessa email.')}
-                </Banner>
-              ) : error ? (
-                <Banner tone="cor" icon="err">
-                  {error}
-                </Banner>
-              ) : null}
+              <ModaleErrore
+                errore={daConfermare ? t('Apri il link che ti abbiamo mandato. Se è scaduto (vale un’ora), rifai l’iscrizione da «Registrati ora» con la stessa email.') : error}
+                titolo={daConfermare ? t('Conferma prima la tua email') : undefined}
+                onClose={() => (setError(null), setDaConfermare(false))}
+              />
               {!online ? (
                 <Banner tone="az" icon="wifi">
                   {t('Sei offline: per entrare serve la rete.')}

@@ -10,8 +10,9 @@ import { navigateClean } from '../../lib/indietro'
 import { controlliPassword, volteRubata } from '../../lib/password'
 import { useOnline } from '../../state/online'
 import { showToast } from '../../state/toast'
-import { Banner, Campo, Pulsante } from '../../faraway/base'
+import { Campo, Pulsante } from '../../faraway/base'
 import { BarraIndietro, Schermata } from '../../faraway/shell'
+import { ModaleErrore } from '../../faraway/ModaleErrore'
 import { useVerifica } from '../../faraway/Verifica'
 import { CampoPassword, Passi, Regole, useAttesaInvio } from './parti'
 import { t } from '../../i18n'
@@ -56,11 +57,7 @@ export function RecuperoEmail({ email, setEmail }: { email: string; setEmail: (v
   return (
     <Pagina passo={1} back="/" titolo={t('Password dimenticata?')} testo={t('Scrivi l’email con cui ti sei iscritto: ti mandiamo un codice per sceglierne una nuova.')}>
       <form onSubmit={invia} noValidate data-invio style={{ display: 'grid', gap: 24 }}>
-        {errore ? (
-          <Banner tone="cor" icon="err">
-            {errore}
-          </Banner>
-        ) : null}
+        <ModaleErrore errore={errore} onClose={() => setErrore(null)} />
         <Campo label={t('Email')} type="email" inputMode="email" autoComplete="username" autoCapitalize="none" placeholder={t('nome@esempio.it')} value={email} onChange={setEmail} error={errEmail} />
         {verifica.nodo}
         <Pulsante type="submit" isLoading={busy} isDisabled={!online || !verifica.pronta}>
@@ -158,7 +155,7 @@ export function RecuperoNuova() {
     if (busy || !online) return
     setProvato(true)
     setErrore(null)
-    if (!c.lunga || !c.uguali) return
+    if (!c.valida || !c.uguali) return
     setBusy(true)
     const volte = await volteRubata(password)
     if (volte && volte > 0) {
@@ -179,13 +176,9 @@ export function RecuperoNuova() {
   return (
     <Pagina passo={3} back="/" titolo={t('Scegli una nuova password')} testo={t('Dopo averla salvata entri subito, e gli altri dispositivi escono dall’account.')}>
       <form onSubmit={invia} noValidate data-invio style={{ display: 'grid', gap: 16 }}>
-        {errore ? (
-          <Banner tone="cor" icon="err">
-            {errore}
-          </Banner>
-        ) : null}
-        <CampoPassword label={t('Nuova password')} autoComplete="new-password" value={password} onChange={(v) => (setPassword(v), setRubata(false))} error={rubata ? t('Questa password è comparsa in una fuga di dati: scegline un’altra.') : provato && !c.lunga ? t('La password deve avere almeno 8 caratteri.') : null} />
-        <CampoPassword label={t('Ripeti la password')} autoComplete="new-password" placeholder={t('Scrivila di nuovo')} value={ripeti} onChange={setRipeti} error={provato && c.lunga && !c.uguali ? t('Le due password non coincidono.') : null} />
+        <ModaleErrore errore={errore} onClose={() => setErrore(null)} />
+        <CampoPassword label={t('Nuova password')} autoComplete="new-password" value={password} onChange={(v) => (setPassword(v), setRubata(false))} error={rubata ? t('Questa password è comparsa in una fuga di dati: scegline un’altra.') : provato && !c.valida ? t('La password non rispetta ancora le regole qui sotto.') : null} />
+        <CampoPassword label={t('Ripeti la password')} autoComplete="new-password" placeholder={t('Scrivila di nuovo')} value={ripeti} onChange={setRipeti} error={provato && c.valida && !c.uguali ? t('Le due password non coincidono.') : null} />
         <Regole c={c} ripetuta={ripeti.length > 0} />
         <div style={{ paddingTop: 8 }}>
           <Pulsante type="submit" isLoading={busy} isDisabled={!online}>

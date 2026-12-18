@@ -10,6 +10,7 @@ import { controlliPassword, volteRubata } from '../../lib/password'
 import { useOnline } from '../../state/online'
 import { Banner, Campo, Pulsante } from '../../faraway/base'
 import { Affianca, BarraIndietro, Colonna, Schermata } from '../../faraway/shell'
+import { ModaleErrore } from '../../faraway/ModaleErrore'
 import { useVerifica } from '../../faraway/Verifica'
 import { Casella, CampoPassword, Regole, Testata } from './parti'
 import { t } from '../../i18n'
@@ -34,10 +35,10 @@ export function Iscrizione({ email, setEmail }: { email: string; setEmail: (v: s
   const errInvito = provato && !invito.trim() ? t('Scrivi il codice d’invito che hai ricevuto.') : null
   const errNome = provato && !nome.trim() ? t('Scrivi come vuoi essere chiamato.') : null
   const errEmail = provato || (emailToccata && email.trim()) ? (email.trim() ? erroreEmail(email) : t('Scrivi la tua email.')) : null
-  const errPassword = rubata ? t('Questa password è comparsa in una fuga di dati: scegline un’altra.') : provato && !c.lunga ? t('La password deve avere almeno 8 caratteri.') : null
-  const errRipeti = provato && c.lunga && !c.uguali ? t('Le due password non coincidono.') : null
+  const errPassword = rubata ? t('Questa password è comparsa in una fuga di dati: scegline un’altra.') : provato && !c.valida ? t('La password non rispetta ancora le regole qui sotto.') : null
+  const errRipeti = provato && c.valida && !c.uguali ? t('Le due password non coincidono.') : null
   // «Crea l’account» si preme solo con tutto a posto: codice, nome, email valida, password lunga e ripetuta uguale, età
-  const pronto = !!invito.trim() && !!nome.trim() && !!email.trim() && !erroreEmail(email) && c.lunga && c.uguali && eta && !rubata
+  const pronto = !!invito.trim() && !!nome.trim() && !!email.trim() && !erroreEmail(email) && c.valida && c.uguali && eta && !rubata
   const errEta = provato && !eta ? t('Per usare Faraway devi avere almeno {n} anni.', { n: ETA_MINIMA }) : null
 
   async function invia(e: { preventDefault(): void }) {
@@ -45,7 +46,7 @@ export function Iscrizione({ email, setEmail }: { email: string; setEmail: (v: s
     if (busy || !online) return
     setProvato(true)
     setErrore(null)
-    if (!invito.trim() || !nome.trim() || !email.trim() || erroreEmail(email) || !c.lunga || !c.uguali || !eta) return
+    if (!invito.trim() || !nome.trim() || !email.trim() || erroreEmail(email) || !c.valida || !c.uguali || !eta) return
     setBusy(true)
     const volte = await volteRubata(password)
     if (volte && volte > 0) {
@@ -69,11 +70,7 @@ export function Iscrizione({ email, setEmail }: { email: string; setEmail: (v: s
           </Colonna>
           <Colonna lato="destra">
             <div style={{ display: 'grid', gap: 16 }}>
-              {errore ? (
-                <Banner tone="cor" icon="err">
-                  {errore}
-                </Banner>
-              ) : null}
+              <ModaleErrore errore={errore} onClose={() => setErrore(null)} />
               {!online ? (
                 <Banner tone="az" icon="wifi">
                   {t('Sei offline: per iscriversi serve la rete.')}

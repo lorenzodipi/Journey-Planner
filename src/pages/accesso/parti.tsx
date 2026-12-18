@@ -43,7 +43,7 @@ export function CampoPassword({ label, value, onChange, autoComplete, error, hin
   )
 }
 
-/** Le due regole della password nuova, con la spunta quando sono rispettate. */
+/** Le regole della password nuova, ognuna con la spunta quando è rispettata. */
 export function Regole({ c, ripetuta }: { c: ControlliPassword; ripetuta: boolean }) {
   const riga = (ok: boolean, testo: string) => (
     <span className="fa-help" style={ok ? { color: 'var(--success)', fontWeight: 500 } : undefined}>
@@ -54,6 +54,11 @@ export function Regole({ c, ripetuta }: { c: ControlliPassword; ripetuta: boolea
   return (
     <div style={{ display: 'grid', gap: 4 }} aria-live="polite">
       {riga(c.lunga, t('Almeno 8 caratteri'))}
+      {riga(c.maiuscola, t('Una lettera maiuscola'))}
+      {riga(c.minuscola, t('Una lettera minuscola'))}
+      {riga(c.numero, t('Un numero'))}
+      {riga(c.speciale, t('Un carattere speciale, come ! ? # @'))}
+      {c.nonTroppo ? null : riga(false, t('Non più di 72 caratteri'))}
       {ripetuta ? riga(c.uguali, c.uguali ? t('Le due password coincidono') : t('Le due password devono coincidere')) : null}
     </div>
   )

@@ -12,7 +12,7 @@ Queste impostazioni le fa Lorenzo nei pannelli (chiavi e password non vanno mai 
 - In Supabase → Authentication → Rate Limits: email per ora almeno 30 (con l'SMTP proprio si può alzare).
 
 ## 2. Supabase: email e accesso
-- Authentication → Sign In / Providers → Email (fatto il 18/12): **Confirm email** attivo; **Secure password change** attivo; lunghezza minima password **8**. Validità di codici e link **3600** secondi e codice di **8** cifre (valori già presenti): Supabase usa la stessa validità per il link di conferma e per il codice della password, quindi un'ora per entrambi. Le iscrizioni non confermate si cancellano comunque dopo 24 ore (0069); chi rifà l'iscrizione con la stessa email riceve un link nuovo.
+- Authentication → Sign In / Providers → Email (fatto il 18/12): **Confirm email** attivo; **Secure password change** attivo; lunghezza minima password **8**; **Password requirements**: «Lowercase, uppercase letters, digits and symbols» (le stesse regole dell'app, `src/lib/password.ts`). Validità di codici e link **3600** secondi e codice di **8** cifre (valori già presenti): Supabase usa la stessa validità per il link di conferma e per il codice della password, quindi un'ora per entrambi. Le iscrizioni non confermate si cancellano comunque dopo 24 ore (0069); chi rifà l'iscrizione con la stessa email riceve un link nuovo.
 - Authentication → URL Configuration: Site URL `https://faraway-travel.it`; Redirect URLs: `https://faraway-travel.it/**`.
 - Authentication → Emails → Templates: «Confirm signup» con `supabase/templates/conferma-iscrizione.html`, «Reset password» con `supabase/templates/codice-recupero.html` (oggetti scritti in cima ai file). I modelli si possono cambiare solo con l'SMTP proprio.
 - **Allow new users to sign up**: accenderlo solo dopo i punti 1 e 2 (con il servizio di prova di Supabase le email arrivano solo agli indirizzi del team).
@@ -22,7 +22,8 @@ Queste impostazioni le fa Lorenzo nei pannelli (chiavi e password non vanno mai 
 - Le iscrizioni chiedono un codice d'invito (migrazione 0070). Il codice sta solo nel database: Supabase → SQL Editor → `select codice from public.codici_invito where attivo;`.
 - Un codice nuovo: `insert into public.codici_invito (codice, nota) values ('…', 'per chi');`. Uno da spegnere: `update public.codici_invito set attivo = false where codice = '…';`.
 - Per aprire le iscrizioni a tutti: `update public.codici_invito set attivo = false;` (poi si può togliere il campo dall'app).
-- Serve «Confirm email» acceso: chi nasce già confermato non passa dal controllo.
+- Serve «Confirm email» acceso: chi nasce già confermato non passa dal controllo. Per lo stesso motivo restano spenti gli accessi con Google, Apple e gli altri fornitori (creerebbero utenti già confermati) finché c'è il codice.
+- Il rifiuto non dice il perché (0071: «iscrizione_non_riuscita»); l'app mostra un messaggio generico anche per un'email già presente.
 
 ## 3. Cloudflare Turnstile (verifica anti-robot)
 - Cloudflare → Turnstile → Add widget, modalità **Managed**; domini: `faraway-travel.it`, `localhost`.

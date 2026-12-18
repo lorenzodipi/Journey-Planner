@@ -497,7 +497,8 @@ export function Segmenti<T extends string>({ value, options, onChange, label }: 
 /** `azioniSotto`: se testo e pulsanti non stanno sulla stessa riga i pulsanti vanno a capo, invece di schiacciare il testo. */
 export function Banner({ tone, icon: ic, title, children, action, azioniSotto }: { tone: 'cor' | 'az' | 'ac'; icon: SvName; title?: ReactNode; children?: ReactNode; action?: ReactNode; azioniSotto?: boolean }) {
   return (
-    <div className={cx('fa-banner', tone, azioniSotto && 'sotto')} role="status">
+    // un riquadro d'errore che compare porta la pagina (o il foglio) fin lì: useVaiAllErrore lo cerca con data-errore
+    <div className={cx('fa-banner', tone, azioniSotto && 'sotto')} role="status" data-errore={ic === 'err' ? '' : undefined}>
       <Sv name={ic} size={20} />
       <span className="fa-banner-t" style={{ flex: 1, minWidth: 0 }}>
         {title ? <b>{title}</b> : null} {children}
