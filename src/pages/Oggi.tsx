@@ -36,6 +36,7 @@ import type { DayItem, ItemStatus, Trip } from '../types'
 import { Ic } from '../ui/Sprite'
 import { OggiDopo } from './OggiDopo'
 import { TappaSheet } from './giorno/TappaSheet'
+import { ModalePremium } from '../faraway/ModalePremium'
 import { useOttimizzaPercorso } from './giorno/ottimizzaPercorso'
 import { SlittaSheet } from './giorno/SlittaSheet'
 import { SpostaSheet } from './giorno/SpostaSheet'
@@ -386,6 +387,7 @@ function OggiDurante({ trip, now, today }: { trip: Trip; now: Date; today: strin
               {tt('Ottimizza percorso')}
             </Pulsante>
           ) : null}
+          <ModalePremium open={percorso.premiumAperto} onClose={percorso.chiudiPremium} titolo={tt('Serve il premium')}>{tt('«Ottimizza percorso» è una funzione dell’account premium. Con il premium le tappe senza orario si riordinano da sole sul tragitto più breve.')}</ModalePremium>
         </div>
       ) : null}
       {!finished && day && items.length === 0 ? (

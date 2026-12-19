@@ -44,6 +44,7 @@ import { SpostaSheet } from './giorno/SpostaSheet'
 import { SpesaSheet } from './spese/SpesaSheet'
 import { iconaSpesa } from '../lib/ricevuta'
 import { TappaSheet } from './giorno/TappaSheet'
+import { ModalePremium } from '../faraway/ModalePremium'
 import { useOttimizzaPercorso } from './giorno/ottimizzaPercorso'
 import { SpostamentoSheet } from './giorno/SpostamentoSheet'
 import { SlittaSheet } from './giorno/SlittaSheet'
@@ -311,6 +312,7 @@ export function DettaglioGiorno({ id, incastrato }: { id: string; incastrato?: b
                   {tt('Ottimizza percorso')}
                 </Pulsante>
               ) : null}
+          <ModalePremium open={ottimizzaPercorso.premiumAperto} onClose={ottimizzaPercorso.chiudiPremium} titolo={tt('Serve il premium')}>{tt('«Ottimizza percorso» è una funzione dell’account premium. Con il premium le tappe senza orario si riordinano da sole sul tragitto più breve.')}</ModalePremium>
             </div>
           )}
         </Colonna>

@@ -5,7 +5,7 @@ import { useRef, useState } from 'react'
 import { BOOKING_LABEL, BOOKING_NEW_TYPES } from '../../lib/bookingMeta'
 import { checkFile, fileDellaPrenotazione, limiteFile, MAX_FILE_PREMIUM, nomeDalPercorso } from '../../lib/bookingFiles'
 import { usePremium } from '../../lib/premium'
-import { Modale } from '../../faraway/Modale'
+import { ModalePremium } from '../../faraway/ModalePremium'
 import { dateInZone } from '../../lib/flights'
 import { amountToText, parseAmount } from '../../lib/money'
 import { oraPrenotazione, STATO_LABEL, tappeDi, tappeInAltroGiorno, tappePerScelta } from '../../lib/prenotazioni'
@@ -267,9 +267,9 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
         {errors.form ? <Errore>{errors.form}</Errore> : null}
       </form>
       {confirmNode}
-      <Modale open={limiteRaggiunto} alert title={tt('Hai raggiunto il limite di {n} file', { n: limite })} icon={{ name: 'file', tone: 'danger' }} onClose={() => setLimiteRaggiunto(false)} actions={<Pulsante color="primary" onPress={() => setLimiteRaggiunto(false)}>{tt('Ho capito')}</Pulsante>}>
+      <ModalePremium open={limiteRaggiunto} onClose={() => setLimiteRaggiunto(false)} titolo={tt('Hai raggiunto il limite di {n} file', { n: limite })}>
         {premium ? tt('Una prenotazione può avere al massimo {n} file. Toglierne uno per aggiungerne un altro.', { n: limite }) : tt('Senza premium una prenotazione può avere al massimo {n} file. Se ne vuoi di più serve l’account premium: ne puoi allegare fino a {max}.', { n: limite, max: MAX_FILE_PREMIUM })}
-      </Modale>
+      </ModalePremium>
       {avvisoData ? (
         <Foglio open title={tt('La tappa è in un altro giorno')} onClose={() => setAvvisoData(null)}>
           <p className="fa-m" style={{ margin: 0 }}>

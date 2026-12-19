@@ -1,10 +1,12 @@
 // «Ottimizza percorso» (#18): le tappe senza orario sul tragitto più breve dall'ultima con orario o dall'alloggio. Lo usano
 // la pagina del giorno e «Il programma di oggi» in Oggi, sotto «Aggiungi tappa».
+import { useState } from 'react'
 import { useInCorso } from '../../faraway/Attesa'
 import { formatDistance } from '../../lib/dayRoute'
 import { dayStays } from '../../lib/dayView'
 import { alloggiDelGiorno } from '../../lib/fattibilita'
 import { parseMapsUrl } from '../../lib/mapsUrl'
+import { usePremium } from '../../lib/premium'
 import { planRoute } from '../../lib/routeOrder'
 import { showToast } from '../../state/toast'
 import { useTrips } from '../../state/trip'
@@ -17,12 +19,15 @@ type Punti = ReadonlyMap<string, { lat?: number; lng?: number } | undefined>
 export function useOttimizzaPercorso(trip: Trip, day: Day | undefined, stopById: Punti) {
   const t = useTrips()
   const [occ, faiOcc] = useInCorso()
+  const premium = usePremium()
+  const [premiumAperto, setPremiumAperto] = useState(false)
   const stays = day ? dayStays(trip.stays, day.date) : null
   const casa = day ? alloggiDelGiorno(trip, day) : null
   const casaUrl = !casa || casa.escluso ? undefined : (casa.partenza ?? casa.arrivo ?? stays?.night)?.mapsUrl
   const homePoint = casaUrl ? parseMapsUrl(casaUrl) : null
   const plan = day ? planRoute(day.items.map((i) => ({ id: i.id, position: i.position, time: i.timeLock === 'locked' ? (i.time ?? '00:00') : i.time, lat: stopById.get(i.id)?.lat, lng: stopById.get(i.id)?.lng })), homePoint) : null
   const ottimizza = async () => {
+    if (!premium) return setPremiumAperto(true) // solo per il premium: il pulsante resta, al tocco si spiega
     if (!plan || !day) return
     if (plan.changed.length === 0) return showToast(tt('Il percorso è già il più corto'))
     const old = new Map(day.items.map((i) => [i.id, i.position ?? 0]))
@@ -34,5 +39,5 @@ export function useOttimizzaPercorso(trip: Trip, day: Day | undefined, stopById:
       run: () => void t.setItemPositions(previous).then((x) => x && showToast(x)),
     })
   }
-  return { possibile: !!plan && !!day && day.items.filter((i) => !i.time).length > 1, inCorso: occ === 'ottimizza', ottimizza }
+  return { possibile: !!plan && !!day && day.items.filter((i) => !i.time).length > 1, inCorso: occ === 'ottimizza', ottimizza, premiumAperto, chiudiPremium: () => setPremiumAperto(false) }
 }

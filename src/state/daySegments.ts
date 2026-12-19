@@ -1,3 +1,4 @@
+import { usePremium } from '../lib/premium'
 import { useMemo } from 'react'
 import { impostazioniViaggio, sceltoPer, spostamento, type Spostamento } from '../lib/spostamenti'
 import type { Day, Trip } from '../types'
@@ -11,10 +12,11 @@ import { useDayRoute } from './dayRoute'
 export function useDaySegments(trip: Trip, day: Day | undefined) {
   const route = useDayRoute(trip, day ?? { id: '', date: '', city: '', items: [] })
   const stopById = useMemo(() => new Map(route.stops.map((s) => [s.id, s])), [route.stops])
+  const premium = usePremium()
   const imp = useMemo(() => impostazioniViaggio(trip), [trip])
   const segments = useMemo(() => {
     const m = new Map<string, Spostamento>()
-    if (!day) return m
+    if (!day || !premium) return m // tempi e mezzi tra le tappe: solo per il premium
     const legByEnds = new Map(route.legs.map((l) => [`${l.fromId}>${l.toId}`, l]))
     for (let i = 1; i < day.items.length; i++) {
       const item = day.items[i]
@@ -26,6 +28,6 @@ export function useDaySegments(trip: Trip, day: Day | undefined) {
       m.set(item.id, spostamento(leg.straightM, { scelto: sceltoPer(item), minuti: item.arriveMinutes, via: leg.via?.mode, imp, strada, mezzi }))
     }
     return m
-  }, [day, route.legs, route.routes, route.mezzi, imp])
+  }, [day, route.legs, route.routes, route.mezzi, imp, premium])
   return { route, stopById, segments, imp }
 }

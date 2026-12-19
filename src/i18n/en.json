@@ -2766,5 +2766,7 @@
  "Una prenotazione può avere al massimo {n} file. Toglierne uno per aggiungerne un altro.": "A booking can have at most {n} files. Remove one to add another.",
  "Senza premium una prenotazione può avere al massimo {n} file. Se ne vuoi di più serve l’account premium: ne puoi allegare fino a {max}.": "Without premium a booking can have at most {n} files. If you want more you need a premium account: you can attach up to {max}.",
  "Ho capito": "Got it",
- "File {n}": "File {n}"
+ "File {n}": "File {n}",
+ "Serve il premium": "Premium needed",
+ "«Ottimizza percorso» è una funzione dell’account premium. Con il premium le tappe senza orario si riordinano da sole sul tragitto più breve.": "“Optimise route” is a premium feature. With premium, stops without a time are reordered on their own along the shortest route."
 }
