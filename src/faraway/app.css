@@ -1200,3 +1200,8 @@ dialog.fa-mod:focus{outline:none}
 .fa-legale p,.fa-legale ul{margin:0;font:400 16px/26px var(--font-sans);color:var(--ink);overflow-wrap:anywhere}
 .fa-legale ul{padding-left:24px;display:grid;gap:8px;list-style:disc}
 .fa-legale .fa-m{color:var(--ink-muted)}
+
+/* Sito dal computer: l'ora si scrive a mano; l'icona a destra apre comunque la rotellina (nell'app e sul telefono si apre al tocco sul campo) */
+@media (hover:hover) and (pointer:fine){
+  .fa-in input[type=time]::-webkit-calendar-picker-indicator{display:block;cursor:pointer;opacity:.6;margin:0}
+}

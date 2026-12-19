@@ -5,7 +5,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import { Button as AriaButton, Dialog as AriaDialog, DialogTrigger as AriaDialogTrigger, Link as AriaLink, Menu as AriaMenu, MenuItem as AriaMenuItem, MenuTrigger as AriaMenuTrigger, OverlayArrow as AriaOverlayArrow, Popover as AriaPopover, Switch as AriaSwitch, Radio as AriaRadio, RadioGroup as AriaRadioGroup } from 'react-aria-components'
 import { cx } from './cx'
-import { apriSelettore } from '../lib/picker'
+import { apriSelettore, selettoreAlTocco } from '../lib/picker'
 import { Loader } from './Loader'
 import { Sv, type SvName } from './icons'
 import { dentroTastierino, risultato, Tastierino, useTastierino } from './Tastierino'
@@ -330,7 +330,7 @@ export function Campo({ label, value, onChange, placeholder, type = 'text', inpu
         {textarea ? (
           <textarea ref={focoTa} id={id} value={value} placeholder={ph} onChange={(e) => onChange(e.currentTarget.value)} aria-invalid={error ? true : undefined} aria-describedby={described} maxLength={rest.maxLength} rows={3} />
         ) : (
-          <input ref={foco} id={id} type={type} inputMode={conTastierino ? 'none' : importo ? 'decimal' : inputMode} value={mostrato} placeholder={ph} onChange={(e) => { setAnteprima(false); onChange(e.currentTarget.value) }} onFocus={conTastierino ? () => setTastiera(true) : undefined} onBlur={(e) => { if (conTastierino && dentroTastierino(e.relatedTarget, e.currentTarget)) return; setAnteprima(false); risolvi(); setTastiera(false); onBlur?.() }} onKeyDown={(e) => { if (importo && e.key === 'Enter' && risultato(value) !== null) { e.preventDefault(); risolvi() } onKeyDown?.(e); if (type === 'search') chiudiTastieraAInvio(e) }} onClick={type === 'time' || type === 'date' ? (e) => { const el = e.currentTarget; if (da00 && type === 'time' && !value) flushSync(() => setAnteprima(true)); apriSelettore(el) } : undefined} aria-invalid={error ? true : undefined} aria-describedby={described} {...rest} />
+          <input ref={foco} id={id} type={type} inputMode={conTastierino ? 'none' : importo ? 'decimal' : inputMode} value={mostrato} placeholder={ph} onChange={(e) => { setAnteprima(false); onChange(e.currentTarget.value) }} onFocus={conTastierino ? () => setTastiera(true) : undefined} onBlur={(e) => { if (conTastierino && dentroTastierino(e.relatedTarget, e.currentTarget)) return; setAnteprima(false); risolvi(); setTastiera(false); onBlur?.() }} onKeyDown={(e) => { if (importo && e.key === 'Enter' && risultato(value) !== null) { e.preventDefault(); risolvi() } onKeyDown?.(e); if (type === 'search') chiudiTastieraAInvio(e) }} onClick={type === 'time' || type === 'date' ? (e) => { const el = e.currentTarget; if (da00 && type === 'time' && !value && selettoreAlTocco()) flushSync(() => setAnteprima(true)); apriSelettore(el) } : undefined} aria-invalid={error ? true : undefined} aria-describedby={described} {...rest} />
         )}
         {pickerVuoto ? <span className="ph" aria-hidden="true">{ph}</span> : null}
         {(type === 'search' || cancellabile) && !textarea && value ? <BottoneCancella campoId={id} etichetta={type === 'time' ? t('Togli l’ora') : undefined} rientra={type !== 'time'} onPulisci={() => onChange('')} /> : null}

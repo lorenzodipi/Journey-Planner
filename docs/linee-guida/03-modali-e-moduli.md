@@ -110,3 +110,5 @@ Lo stesso blocco ha **lo stesso nome e lo stesso ordine** in tutti i fogli.
 - All'apertura il focus va al modale, non al primo pulsante.
 
 - **Modale con due pulsanti sulla stessa riga**: `azioniInRiga` su `Modale` (colonne da almeno 128 px che vanno a capo, anche con il testo ingrandito). Quando un modale ne sostituisce un altro, il primo chiudendosi manda `onClose`: ogni modale chiude tutto solo se è quello in vista (vedi `EliminaAccount`).
+
+- **Campi ora (`Campo type="time"`)**: nell'app (Capacitor) e sul telefono la rotellina si apre al tocco sul campo (`apriSelettore()` in `src/lib/picker.ts`). Da sito sul computer (mouse: `(hover:hover) and (pointer:fine)`, `selettoreAlTocco()`) il clic non apre niente: l'ora si scrive a mano e l'icona a destra apre comunque la rotellina.
