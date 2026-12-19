@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Booking, ChecklistItem, DocKind, TicketCode, TicketKind, Visibilita } from '../types'
-import { cacheBookingFile, removeBookingFile, uploadBookingFile } from './bookingFiles'
+import { cacheBookingFile, fileDellaPrenotazione, removeBookingFile, uploadBookingFile } from './bookingFiles'
 import { client } from './db'
 import { bookingColumns, checklistColumns, type BookingInput, type ChecklistInput } from './planningData'
 import { templateToAdd } from './checklist'
@@ -68,34 +68,49 @@ const missingCostColumns = (error: { message?: string } | null) => /payer_ids|'c
 
 export async function createBooking(tripId: string, input: BookingInput, timeZone: string): Promise<void> {
   const db = client()
-  const filePath = input.file ? await uploadBookingFile(tripId, input.file) : null
+  const caricati: string[] = []
+  try {
+    for (const f of input.newFiles) caricati.push(await uploadBookingFile(tripId, f))
+  } catch (e) {
+    await Promise.all(caricati.map((p) => removeBookingFile(p).catch(() => undefined)))
+    throw e
+  }
   const id = crypto.randomUUID()
-  const { error } = await db.from('bookings').insert({ id, trip_id: tripId, file_path: filePath, ...bookingColumns(input, timeZone) })
+  const { error } = await db.from('bookings').insert({ id, trip_id: tripId, file_path: caricati[0] ?? null, ...(caricati.length > 1 ? { extra_files: caricati.slice(1) } : {}), ...bookingColumns(input, timeZone) })
   if (error) {
-    if (filePath) await removeBookingFile(filePath).catch(() => undefined) // niente file orfani
-    throw input.cost !== null && missingCostColumns(error) ? new Error(MIGRATION_0010) : error
+    await Promise.all(caricati.map((p) => removeBookingFile(p).catch(() => undefined))) // niente file orfani
+    throw errorePrenotazione(error, input.cost !== null && missingCostColumns(error))
   }
   if (input.itemIds) await setBookingItems(tripId, id, input.itemIds)
-  if (filePath && input.keepOffline) await cacheBookingFile(filePath).catch(() => undefined)
+  if (input.keepOffline) await Promise.all(caricati.map((p) => cacheBookingFile(p).catch(() => undefined)))
+}
+
+/** Errore del server → messaggio dell'app: il limite dei file e la migrazione mancante. */
+function errorePrenotazione(error: { message?: string }, costoMancante: boolean): Error | { message?: string } {
+  if (/limite_file_prenotazione/.test(error.message ?? '')) return new Error(t('Hai raggiunto il limite di file per questa prenotazione. Con l’account premium se ne possono allegare fino a 5.'))
+  return costoMancante ? new Error(MIGRATION_0010) : error
 }
 
 export async function updateBooking(booking: Booking, tripId: string, input: BookingInput, timeZone: string): Promise<void> {
   const db = client()
-  let filePath: string | null = booking.filePath ?? null
-  let uploaded: string | null = null
-  if (input.file) {
-    uploaded = await uploadBookingFile(tripId, input.file)
-    filePath = uploaded
-  } else if (input.removeFile) filePath = null
-  const { error } = await db.from('bookings').update({ file_path: filePath, ...bookingColumns(input, timeZone, booking.cost != null, booking) }).eq('id', booking.id)
+  const rimasti = fileDellaPrenotazione(booking).filter((p) => !input.removedPaths.includes(p))
+  const caricati: string[] = []
+  try {
+    for (const f of input.newFiles) caricati.push(await uploadBookingFile(tripId, f))
+  } catch (e) {
+    await Promise.all(caricati.map((p) => removeBookingFile(p).catch(() => undefined)))
+    throw e
+  }
+  const tutti = [...rimasti, ...caricati]
+  const { error } = await db.from('bookings').update({ file_path: tutti[0] ?? null, ...(tutti.length > 1 || booking.extraFiles?.length ? { extra_files: tutti.slice(1) } : {}), ...bookingColumns(input, timeZone, booking.cost != null, booking) }).eq('id', booking.id)
   if (error) {
-    if (uploaded) await removeBookingFile(uploaded).catch(() => undefined)
-    throw (input.cost !== null || booking.cost != null) && missingCostColumns(error) ? new Error(MIGRATION_0010) : error
+    await Promise.all(caricati.map((p) => removeBookingFile(p).catch(() => undefined)))
+    throw errorePrenotazione(error, (input.cost !== null || booking.cost != null) && missingCostColumns(error))
   }
   if (input.itemIds) await setBookingItems(tripId, booking.id, input.itemIds)
-  // il vecchio file si toglie solo dopo che la modifica è stata salvata
-  if (booking.filePath && booking.filePath !== filePath) await removeBookingFile(booking.filePath).catch(() => undefined)
-  if (filePath && input.keepOffline) await cacheBookingFile(filePath).catch(() => undefined)
+  // i vecchi file si tolgono solo dopo che la modifica è stata salvata
+  await Promise.all(fileDellaPrenotazione(booking).filter((p) => !tutti.includes(p)).map((p) => removeBookingFile(p).catch(() => undefined)))
+  if (input.keepOffline) await Promise.all(tutti.map((p) => cacheBookingFile(p).catch(() => undefined)))
 }
 
 /** Tappe collegate a una prenotazione (0031): sostituisce l'elenco. Scollegare non elimina nulla. */

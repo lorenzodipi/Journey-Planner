@@ -212,7 +212,7 @@ describe('intervalli dal–al: lo stesso giorno si salva e si rilegge', () => {
   })
 
   it('prenotazione valida un solo giorno: «dal» e «al» tornano uguali', () => {
-    const c = bookingColumns({ type: 'other', title: 'Biglietto', code: '', url: '', validFrom: '2026-11-22', validTo: '2026-11-22', keepOffline: false, notes: '', file: null, removeFile: false } as never, 'Asia/Tokyo')
+    const c = bookingColumns({ type: 'other', title: 'Biglietto', code: '', url: '', validFrom: '2026-11-22', validTo: '2026-11-22', keepOffline: false, notes: '', newFiles: [], removedPaths: [] } as never, 'Asia/Tokyo')
     expect(c.valid_from && dateInZone(c.valid_from, 'Asia/Tokyo')).toBe('2026-11-22')
     expect(c.valid_to && dateInZone(c.valid_to, 'Asia/Tokyo')).toBe('2026-11-22')
   })

@@ -6,7 +6,7 @@ import { TestoConLink } from '../../faraway/TestoConLink'
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useSearch } from 'wouter'
 import { BOOKING_BUDGET_CATEGORY, BOOKING_LABEL } from '../../lib/bookingMeta'
-import { isFileCached, openBookingFile } from '../../lib/bookingFiles'
+import { fileDellaPrenotazione, isFileCached, openBookingFile } from '../../lib/bookingFiles'
 import { formatShort } from '../../lib/dates'
 import { dateInZone } from '../../lib/flights'
 import { formatMoney } from '../../lib/money'
@@ -71,7 +71,7 @@ export function PrenotazioniPage() {
   }, [daAprire]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    void Promise.all(trip.bookings.filter((b) => b.filePath).map(async (b) => ((await isFileCached(b.filePath as string)) ? (b.filePath as string) : null))).then((r) => setOffline(new Set(r.filter((x): x is string => !!x))))
+    void Promise.all(trip.bookings.flatMap(fileDellaPrenotazione).map(async (p) => ((await isFileCached(p)) ? p : null))).then((r) => setOffline(new Set(r.filter((x): x is string => !!x))))
   }, [trip.bookings])
 
   async function copia(code: string) {
@@ -82,9 +82,9 @@ export function PrenotazioniPage() {
       showToast(tt('Non riesco a copiare: seleziona il codice a mano.'))
     }
   }
-  async function apri(b: Booking) {
+  async function apri(path: string) {
     try {
-      await openBookingFile(b.filePath as string)
+      await openBookingFile(path)
     } catch (e) {
       showToast(e ? describeError(e) : tt('Non riesco ad aprire il file.'))
     }
@@ -147,7 +147,7 @@ export function PrenotazioniPage() {
               const ora = oraPrenotazione(b, tz)
               const sub = sottotitolo(b, tz) || BOOKING_LABEL[b.type]
               const payer = trip.travelers.find((p) => p.id === b.paidBy)
-              const cached = !!b.filePath && offline.has(b.filePath)
+              const cached = fileDellaPrenotazione(b).length > 0 && fileDellaPrenotazione(b).every((p) => offline.has(p))
               const stato = statoDi(b)
               const tappe = trip.bookingLinks ? tappeDi(trip, b.id) : []
               const giornoB = b.validFrom ? giornoSpese(dateInZone(b.validFrom, tz), today) : ''
@@ -237,11 +237,11 @@ export function PrenotazioniPage() {
                               {tt('Link')}
                             </Pulsante>
                           ) : null}
-                          {b.filePath ? (
-                            <Pulsante size="sm" color="secondary" iconLeading="file" isLoading={occ === `apri:${b.id}`} onPress={() => void faiOcc(`apri:${b.id}`, () => apri(b))}>
-                              {tt('File')}
+                          {fileDellaPrenotazione(b).map((p, i, tutti) => (
+                            <Pulsante key={p} size="sm" color="secondary" iconLeading="file" isLoading={occ === `apri:${p}`} onPress={() => void faiOcc(`apri:${p}`, () => apri(p))}>
+                              {tutti.length > 1 ? tt('File {n}', { n: i + 1 }) : tt('File')}
                             </Pulsante>
-                          ) : null}
+                          ))}
                           {trip.bookingLinks && tappe.length === 0 ? (
                             <Pulsante size="sm" color="secondary" iconLeading="pin" onPress={() => setSheet({ booking: b })}>
                               {tt('Collega')}

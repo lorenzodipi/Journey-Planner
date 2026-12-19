@@ -3,7 +3,7 @@ import { bookingColumns, mapBookings, safeUrl, type BookingInput } from './plann
 
 const base: BookingInput = {
   type: 'train', title: ' Shinkansen ', code: '', url: '', validFrom: '2026-11-26', validTo: '2026-11-26',
-  keepOffline: true, notes: '', cost: null, currency: 'EUR', scope: 'per_person', payerIds: [], file: null, removeFile: false,
+  keepOffline: true, notes: '', cost: null, currency: 'EUR', scope: 'per_person', payerIds: [], newFiles: [], removedPaths: [],
 }
 
 describe('prenotazioni', () => {

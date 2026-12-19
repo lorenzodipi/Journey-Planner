@@ -11,6 +11,14 @@ import { t as tt } from '../i18n'
 const BUCKET = 'bookings'
 const CACHE = 'booking-files'
 export const MAX_FILE_BYTES = 10 * 1024 * 1024
+/** File per prenotazione: 2 senza premium, 5 con il premium (il blocco vero è sul server, 0073). */
+export const MAX_FILE_BASIC = 2
+export const MAX_FILE_PREMIUM = 5
+export const limiteFile = (premium: boolean) => (premium ? MAX_FILE_PREMIUM : MAX_FILE_BASIC)
+/** Tutti i file salvati di una prenotazione, nell'ordine. */
+export const fileDellaPrenotazione = (b: { filePath?: string; extraFiles?: string[] }): string[] => [...(b.filePath ? [b.filePath] : []), ...(b.extraFiles ?? [])]
+/** Nome leggibile dal percorso nel bucket («<viaggio>/<uuid>-nome.pdf» → «nome.pdf»). */
+export const nomeDalPercorso = (path: string): string => path.replace(/^.*\/(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-)?/, '')
 
 /** Nome file senza caratteri problematici, al massimo 60 caratteri. */
 export function safeFileName(name: string): string {
@@ -151,7 +159,7 @@ export async function syncOfflineFiles(trips: Trip[]): Promise<void> {
     if (!store) return
     const wanted = new Set<string>()
     for (const t of trips) {
-      for (const b of t.bookings) if (b.keepOffline && b.filePath) wanted.add(b.filePath)
+      for (const b of t.bookings) if (b.keepOffline) for (const f of fileDellaPrenotazione(b)) wanted.add(f)
       for (const d of t.documents ?? []) if (isDocOffline(d.id)) wanted.add(d.path) // solo i documenti che posso ancora vedere
       for (const c of t.ticketCodes ?? []) wanted.add(c.filePath) // i codici dei biglietti sono sempre sul telefono (#38)
     }

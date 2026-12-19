@@ -46,6 +46,8 @@ export interface BookingRow extends DivisioneRow {
   valid_from: string | null
   valid_to: string | null
   file_path: string | null
+  /** dalla migrazione 0073 */
+  extra_files?: string[] | null
   keep_offline: boolean
   notes: string | null
   // dalla migrazione 0010
@@ -148,6 +150,7 @@ export function mapBookings(rows: BookingRow[], tripId: string): Booking[] {
       validFrom: r.valid_from ?? undefined,
       validTo: r.valid_to ?? undefined,
       filePath: r.file_path ?? undefined,
+      ...(r.extra_files?.length ? { extraFiles: r.extra_files } : {}),
       keepOffline: r.keep_offline,
       notes: r.notes ?? undefined,
       cost: r.cost == null ? undefined : Number(r.cost),
@@ -255,10 +258,10 @@ export interface BookingInput extends DivisioneVoce {
   scope: Scope
   /** chi lo ha pagato; vuoto = tutti */
   payerIds: string[]
-  /** nuovo file da caricare (sostituisce quello attuale) */
-  file: File | null
-  /** togliere il file attuale senza sostituirlo */
-  removeFile: boolean
+  /** nuovi file da caricare (si aggiungono a quelli che restano) */
+  newFiles: File[]
+  /** percorsi dei file salvati da togliere */
+  removedPaths: string[]
   /** ora della prenotazione "HH:MM" (con `validFrom`); vuota = tutto il giorno */
   time?: string
   paidBy?: string

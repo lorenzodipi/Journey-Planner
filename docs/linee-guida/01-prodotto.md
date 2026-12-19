@@ -98,3 +98,5 @@ La barra in basso ha cinque schede. Ogni pagina interna appartiene a una scheda,
 - Non modificare mai la repo `stefanoVeni/iceland-roadtrip`: non è nostra.
 - Non committare dati personali (prenotazioni, polizze, indirizzi), file `.env` o la chiave `service_role` di Supabase. La repo è pubblica.
 - Non aggiungere funzioni che l'app non ha in un mock senza dirlo: i mock mostrano prima l'app com'è, poi le proposte.
+
+- **File delle prenotazioni** (0073): una prenotazione ha fino a **2 file senza premium, 5 con il premium** (`bookings.file_path` è il primo, `extra_files` gli altri; limiti in `src/lib/bookingFiles.ts`, `limiteFile()`). Nel foglio si vede l'elenco con «Rimuovi»; «Aggiungi un altro file» al limite apre il modale «Hai raggiunto il limite di N file» (senza premium spiega che con il premium se ne allegano fino a 5). Il blocco vero è sul server (trigger `limite_file_prenotazione`, che non impedisce di togliere file né di tenere quelli già salvati se il premium scade). Nella card un pulsante «File n» per ciascun file.

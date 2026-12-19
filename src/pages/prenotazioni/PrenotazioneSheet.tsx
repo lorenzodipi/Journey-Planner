@@ -3,7 +3,9 @@
 import { useConflitto } from '../../faraway/useConflitto'
 import { useRef, useState } from 'react'
 import { BOOKING_LABEL, BOOKING_NEW_TYPES } from '../../lib/bookingMeta'
-import { checkFile } from '../../lib/bookingFiles'
+import { checkFile, fileDellaPrenotazione, limiteFile, MAX_FILE_PREMIUM, nomeDalPercorso } from '../../lib/bookingFiles'
+import { usePremium } from '../../lib/premium'
+import { Modale } from '../../faraway/Modale'
 import { dateInZone } from '../../lib/flights'
 import { amountToText, parseAmount } from '../../lib/money'
 import { oraPrenotazione, STATO_LABEL, tappeDi, tappeInAltroGiorno, tappePerScelta } from '../../lib/prenotazioni'
@@ -68,8 +70,12 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
   const [currency, setCurrency] = useState(b?.currency ?? trip.localCurrency ?? trip.baseCurrency)
   const scope = 'total' as const
   const [who, setWho] = useState<string[]>(b?.forTravelers?.length ? b.forTravelers : all)
-  const [file, setFile] = useState<File | null>(null)
-  const [removeFile, setRemoveFile] = useState(false)
+  // file: quelli salvati che restano, quelli nuovi da caricare; il limite è 2 (5 con il premium)
+  const [salvati, setSalvati] = useState<string[]>(() => (b ? fileDellaPrenotazione(b) : []))
+  const [nuovi, setNuovi] = useState<File[]>([])
+  const premium = usePremium()
+  const limite = limiteFile(premium)
+  const [limiteRaggiunto, setLimiteRaggiunto] = useState(false)
   const [offline, setOffline] = useState(b?.keepOffline ?? true)
   const [notes, setNotes] = useState(b?.notes ?? '')
   const [status, setStatus] = useState<BookingStatus>(b?.status ?? 'confirmed')
@@ -86,7 +92,6 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
   const [busy, setBusy] = useState(false)
   const people = who.length === 0 ? all : who
   const pag = usePagamentoVoce({ trip, voce: b, meId: me?.id, people, totale: totaleVoce(cost, scope, people.length), currency })
-  const hasFile = !!b?.filePath && !removeFile
 
   async function submit(e: { preventDefault(): void }, saltaAvviso = false) {
     e.preventDefault()
@@ -101,14 +106,15 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
     if (pc) Object.assign(err, pc)
     const n = party.trim() ? Number(party) : null
     if (n !== null && (!Number.isInteger(n) || n < 1)) err.party = tt('Scrivi un numero di persone, per esempio 4.')
-    if (file) err.file = checkFile(file) ?? undefined
+    const fileErr = nuovi.map(checkFile).find(Boolean)
+    if (fileErr) err.file = fileErr
     if (richiedeTappa && !tappa) err.tappa = tt('Scegli la tappa a cui appartiene: la prenotazione sta sempre in una tappa.')
     setErrors(err)
     if (Object.values(err).some(Boolean) || pc === false) return
     const v = pag.valori()
     const input: BookingInput = {
       type, title, code, url, validFrom: date, validTo: until, keepOffline: offline, notes,
-      cost: amount, currency, scope, payerIds: amount !== null ? v.payerIds : [], file, removeFile,
+      cost: amount, currency, scope, payerIds: amount !== null ? v.payerIds : [], newFiles: nuovi, removedPaths: b ? fileDellaPrenotazione(b).filter((p) => !salvati.includes(p)) : [],
       time: date ? time : '', place, detail, partySize: n,
       ...(amount
         ? { paidBy: v.paidBy, payerAmounts: v.payerAmounts, splitMode: v.splitMode, splitShares: v.splitShares }
@@ -227,23 +233,27 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
         <Gruppo titolo={tt('Allegato')}>
           <div className="fa-fld">
             {tt('File')}
-            {hasFile && !file ? (
-              <div className="fa-chips wrap">
-                <span className="fa-m">{tt('C’è un file salvato.')}</span>
-                <Chip on={false} onPress={() => setRemoveFile(true)}>{tt('Rimuovi il file')}</Chip>
-              </div>
+            {salvati.length + nuovi.length > 0 ? (
+              <ul className="fa-filelista">
+                {salvati.map((p) => (
+                  <li key={p}>
+                    <span className="n">{nomeDalPercorso(p)}</span>
+                    <button type="button" className="fa-lnk" aria-label={tt('Rimuovi {nome}', { nome: nomeDalPercorso(p) })} onClick={() => setSalvati(salvati.filter((x) => x !== p))}>{tt('Rimuovi')}</button>
+                  </li>
+                ))}
+                {nuovi.map((f, i) => (
+                  <li key={`${f.name}-${i}`}>
+                    <span className="n">{f.name}</span>
+                    <button type="button" className="fa-lnk" aria-label={tt('Rimuovi {nome}', { nome: f.name })} onClick={() => setNuovi(nuovi.filter((_, j) => j !== i))}>{tt('Rimuovi')}</button>
+                  </li>
+                ))}
+              </ul>
             ) : null}
-            {removeFile && !file ? (
-              <span className="fa-m">
-                {tt('Il file verrà tolto al salvataggio.')}{' '}<button type="button" className="fa-lnk" onClick={() => setRemoveFile(false)}>{tt('Annulla')}</button>
-              </span>
-            ) : null}
-            {file ? <span className="fa-m">{hasFile ? tt('Sostituirà il file attuale: ') : ''}{file.name}</span> : null}
-            <input ref={fileRef} id="pr-file" type="file" accept="application/pdf,image/*" hidden onChange={(e) => (setFile(e.currentTarget.files?.[0] ?? null), setErrors({ ...errors, file: undefined }))} />
-            <Pulsante color="secondary" iconLeading="file" onPress={() => fileRef.current?.click()}>
-              {file || hasFile ? tt('Scegli un altro file') : tt('Allega PDF o immagine')}
+            <input ref={fileRef} id="pr-file" type="file" accept="application/pdf,image/*" hidden onChange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) { setNuovi([...nuovi, f]); setErrors({ ...errors, file: undefined }) } }} />
+            <Pulsante color="secondary" iconLeading="file" onPress={() => (salvati.length + nuovi.length >= limite ? setLimiteRaggiunto(true) : fileRef.current?.click())}>
+              {salvati.length + nuovi.length > 0 ? tt('Aggiungi un altro file') : tt('Allega PDF o immagine')}
             </Pulsante>
-            {errors.file ? <Errore>{errors.file}</Errore> : <span className="fa-help">{tt('PDF o immagine, fino a 10 MB.')}</span>}
+            {errors.file ? <Errore>{errors.file}</Errore> : <span className="fa-help">{tt('PDF o immagine, fino a 10 MB ciascuno. Fino a {n} file.', { n: limite })}</span>}
           </div>
           <Interruttore label={tt('Disponibile offline')} hint={tt('Il file resta sul telefono e si apre anche senza rete.')} isSelected={offline} onChange={setOffline} />
         </Gruppo>
@@ -257,6 +267,9 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
         {errors.form ? <Errore>{errors.form}</Errore> : null}
       </form>
       {confirmNode}
+      <Modale open={limiteRaggiunto} alert title={tt('Hai raggiunto il limite di {n} file', { n: limite })} icon={{ name: 'file', tone: 'danger' }} onClose={() => setLimiteRaggiunto(false)} actions={<Pulsante color="primary" onPress={() => setLimiteRaggiunto(false)}>{tt('Ho capito')}</Pulsante>}>
+        {premium ? tt('Una prenotazione può avere al massimo {n} file. Toglierne uno per aggiungerne un altro.', { n: limite }) : tt('Senza premium una prenotazione può avere al massimo {n} file. Se ne vuoi di più serve l’account premium: ne puoi allegare fino a {max}.', { n: limite, max: MAX_FILE_PREMIUM })}
+      </Modale>
       {avvisoData ? (
         <Foglio open title={tt('La tappa è in un altro giorno')} onClose={() => setAvvisoData(null)}>
           <p className="fa-m" style={{ margin: 0 }}>

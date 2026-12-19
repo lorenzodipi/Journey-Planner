@@ -1415,6 +1415,32 @@ await asUser(null, 'postgres')
   check('0072 nessuna funzione SECURITY DEFINER si chiama da anon', esp72.length === 0, esp72.join(', '))
 }
 
+// 0073: file multipli nelle prenotazioni, 2 senza premium e 5 con il premium (A ce l'ha dalla 0068, C no)
+{
+  await asUser(null, 'postgres')
+  await runMigration('0073_prenotazioni_file_multipli.sql')
+  await runMigration('0073_prenotazioni_file_multipli.sql') // si può rilanciare
+  const tA = (await db.query(`insert into trips (title, owner_id, timezone, theme) values ('Premium','${A}','Europe/Rome','japan') returning id`)).rows[0].id
+  const tC = (await db.query(`insert into trips (title, owner_id, timezone, theme) values ('Basic','${C}','Europe/Rome','japan') returning id`)).rows[0].id
+  const prova = async (uid, trip, extra, primo = 'x/1.pdf') => {
+    await asUser(uid)
+    const id = crypto.randomUUID()
+    await db.query(`insert into bookings (id, trip_id, type, title, file_path, extra_files) values ($1,$2,'other','Prova',$3,$4)`, [id, trip, primo, extra])
+    return id
+  }
+  const f = (n) => Array.from({ length: n }, (_, i) => `x/e${i}.pdf`)
+  check('0073 senza premium 2 file vanno bene', !!(await prova(C, tC, f(1))))
+  await throws('0073 senza premium il terzo file è rifiutato', () => prova(C, tC, f(2)))
+  check('0073 con il premium 5 file vanno bene', !!(await prova(A, tA, f(4))))
+  await throws('0073 con il premium il sesto file è rifiutato', () => prova(A, tA, f(5)))
+  const bC = await prova(C, tC, f(1))
+  await asUser(C)
+  await db.query(`update bookings set extra_files = '{}' where id = $1`, [bC])
+  check('0073 togliere file è sempre permesso', true)
+  await throws('0073 senza premium non si aggira con un update', () => db.query(`update bookings set extra_files = $2 where id = $1`, [bC, f(2)]))
+  await asUser(null, 'postgres')
+}
+
 // service_role (script di import): solo le tabelle concesse, nessuna cancellazione
 await asUser(null, 'service_role')
 const svcTrip = (await db.query(`select id from trips limit 1`)).rows

@@ -1205,3 +1205,9 @@ dialog.fa-mod:focus{outline:none}
 @media (hover:hover) and (pointer:fine){
   .fa-in input[type=time]::-webkit-calendar-picker-indicator{display:block;cursor:pointer;opacity:.6;margin:0}
 }
+
+/* file di una prenotazione nel foglio: nome e «Rimuovi» sulla stessa riga */
+.fa-filelista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.fa-filelista li{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px}
+.fa-filelista .n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 14px/20px var(--font-sans)}
+.fa-filelista .fa-lnk{flex:none;min-height:44px}

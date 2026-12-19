@@ -498,7 +498,8 @@ export interface Booking {
   url?: string
   validFrom?: string // istante ISO
   validTo?: string
-  filePath?: string // nel bucket privato "bookings"
+  filePath?: string // nel bucket privato "bookings" (il primo file)
+  extraFiles?: string[] // gli altri file (0073): 2 in tutto senza premium, 5 con il premium
   keepOffline: boolean
   notes?: string
   /** Costo (es. di un'assicurazione): conta nel Budget come già pagato da `payerIds`. */
