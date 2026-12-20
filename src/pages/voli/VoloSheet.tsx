@@ -146,6 +146,9 @@ export function VoloSheet({ trip, flight, open, onClose }: Props) {
   }
 
   const nome = (id: string) => trip.travelers.find((p) => p.id === id)?.name.split(/\s+/)[0] ?? '—'
+  // «Salva» si tocca solo con i campi obbligatori compilati (titolo, aeroporti, date e ore di ogni tratta) e senza errori nei campi
+  const tratteOk = legs.every((l) => isIata(l.from) && isIata(l.to) && isCompleteZoned(l.departDate, l.departTime) && isCompleteZoned(l.arriveDate, l.arriveTime))
+  const pronto = !!title.trim() && tratteOk && !bagagli.some((x) => erroreRiga(x)) && (!cost.trim() || parseAmount(cost) !== null)
   /** Istanti di partenza e arrivo di una tratta, se date, ore e fusi bastano a calcolarli. */
   const istanti = (l: LegDraft) =>
     isCompleteZoned(l.departDate, l.departTime) && isCompleteZoned(l.arriveDate, l.arriveTime) && isValidTimezone(l.fromTz) && isValidTimezone(l.toTz)
@@ -169,7 +172,7 @@ export function VoloSheet({ trip, flight, open, onClose }: Props) {
       title={flight ? tt('Modifica volo') : tt('Nuovo volo')}
       onClose={onClose}
       footer={
-        <Pulsante type="submit" form="volo-form" isLoading={busy}>
+        <Pulsante type="submit" form="volo-form" isLoading={busy} isDisabled={!pronto}>
           {flight ? tt('Salva le modifiche') : tt('Salva il volo')}
         </Pulsante>
       }

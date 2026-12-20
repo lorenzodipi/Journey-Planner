@@ -70,7 +70,7 @@ describe('icona della categoria', () => {
 
 describe('categorie del viaggio: ognuna la sua icona', () => {
   it('attrazione, divertimento, svago, teatro, cibo, ristorante, casa, alloggio, tempio e cattedrale sono tutte diverse', () => {
-    const nomi = ['Attrazione', 'Divertimento', 'Svago', 'Teatro', 'Cibo', 'Ristorante', 'Casa', 'Alloggio', 'Tempio', 'Cattedrale', 'Museo', 'Scultura', 'cimitero', 'stadio', 'Fiera', 'Escursione fluviale', 'Natura', 'Relax', 'Stazione', 'Aeroporto', 'Benzinaio', 'Shopping', 'Quartiere', 'Punto Panoramico']
+    const nomi = ['Attrazione', 'Divertimento', 'Svago', 'Teatro', 'Cibo', 'Ristorante', 'Casa', 'Alloggio', 'Tempio', 'Cattedrale', 'Museo', 'Scultura', 'cimitero', 'Monumento', 'Spiaggia', 'stadio', 'Fiera', 'Escursione fluviale', 'Natura', 'Relax', 'Stazione', 'Aeroporto', 'Benzinaio', 'Shopping', 'Quartiere', 'Punto Panoramico']
     const icone = nomi.map((n) => categoryIcon(n))
     expect(icone).not.toContain('pin')
     expect(new Set(icone).size).toBe(nomi.length)

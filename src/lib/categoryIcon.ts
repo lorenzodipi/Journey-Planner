@@ -1,5 +1,8 @@
 import {
   faBagShopping,
+  faArchway,
+  faDove,
+  faFaceSmileBeam,
   faBowlFood,
   faCameraRetro,
   faChurch,
@@ -81,6 +84,9 @@ export type PinIcon =
   | 'church'
   | 'art'
   | 'monument'
+  | 'obelisk'
+  | 'cemetery'
+  | 'beach'
   | 'sport'
   | 'fair'
   | 'boat'
@@ -105,6 +111,7 @@ const RULES: [PinIcon, RegExp][] = [
   ['theater', /teatr|spettacol|\bshow\b|cinema|concert|opera\b|musical|intrattenim/],
   ['fun', /divertiment|parco giochi|lunapark|luna park|gioc|arcade|anime|manga|karaoke/],
   ['leisure', /svago|tempo libero/],
+  ['beach', /spiagg|\bmare\b|beach|\blido\b/],
   ['sport', /stadi|\bsport|calcio|arena\b|palestr|partit[ae]\b/],
   ['fair', /\bfier[ae]\b|sagr[ae]|festival|\bevent[oi]\b/],
   // prima di «natura» («escursione fluviale» è in barca)
@@ -114,10 +121,12 @@ const RULES: [PinIcon, RegExp][] = [
   ['spa', /onsen|term[ae]|\bspa\b|relax|benessere|bagni/],
   ['castle', /castell|fortezz|forte\b|palazzo|reggia|samurai/],
   ['art', /scultur|\barte\b|galleri|street art|mural/],
-  ['monument', /cimiter|monument|memorial|mausole|statu[ae]/],
+  ['cemetery', /cimiter|camposanto|mausole/],
+  ['obelisk', /obelisc|memorial/],
+  ['monument', /monument|statu[ae]|arco di trionfo/],
   ['museum', /muse[oi]|mostra|storic|archeolog|biblioteca/],
   ['viewpoint', /panoram|belvedere|osservator|\bvista|skyline|montagn|monte\b|vulcan|cima|torre/],
-  ['nature', /natur|parco|giardin|lago|foresta|bosco|spiagg|mare\b|cascat|fiume|isola|sentier|trekking|escursion|hike|ciliegi|fioritur/],
+  ['nature', /natur|parco|giardin|lago|foresta|bosco|cascat|fiume|isola|sentier|trekking|escursion|hike|ciliegi|fioritur/],
   ['cafe', /caff|\bbar\b|\bte\b|tea|dolc|pasticc|gelat|colazion|bevand/],
   ['restaurant', /ristorant|trattor|osteria|izakaya|pizzer|\bcena\b|tavola/],
   ['food', /cibo|ramen|sushi|pranzo|street food|cucina|mangiare|food|udon|soba|tempura|yakitori|pizz/],
@@ -159,6 +168,8 @@ export const ICONE_CATEGORIA: { id: PinIcon; nome: string }[] = [
   { id: 'museum', nome: t('Museo') },
   { id: 'art', nome: t('Arte') },
   { id: 'monument', nome: t('Monumento') },
+  { id: 'obelisk', nome: t('Obelisco e memoriale') },
+  { id: 'cemetery', nome: t('Cimitero') },
   { id: 'castle', nome: t('Castello') },
   { id: 'viewpoint', nome: t('Panorama') },
   { id: 'nature', nome: t('Natura') },
@@ -168,6 +179,7 @@ export const ICONE_CATEGORIA: { id: PinIcon; nome: string }[] = [
   { id: 'attraction', nome: t('Attrazione') },
   { id: 'fun', nome: t('Divertimento') },
   { id: 'leisure', nome: t('Svago') },
+  { id: 'beach', nome: t('Spiaggia e mare') },
   { id: 'theater', nome: t('Teatro e spettacoli') },
   { id: 'sport', nome: t('Sport') },
   { id: 'fair', nome: t('Fiere ed eventi') },
@@ -218,12 +230,15 @@ export const PIN_ICONS: Record<PinIcon, IconDefinition> = {
   food: faBowlFood,
   restaurant: faUtensils,
   attraction: faCameraRetro,
-  leisure: faUmbrellaBeach,
+  leisure: faFaceSmileBeam,
   theater: faMasksTheater,
   home: faHouse,
   church: faChurch,
   art: faPalette,
-  monument: faMonument,
+  monument: faArchway,
+  obelisk: faMonument,
+  cemetery: faDove,
+  beach: faUmbrellaBeach,
   sport: faFutbol,
   fair: faTents,
   boat: faShip,

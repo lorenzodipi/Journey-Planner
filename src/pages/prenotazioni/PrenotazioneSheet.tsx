@@ -2,7 +2,7 @@
 // contatore), Quando (data, ora, «Dura più giorni», tappa), Costo, Fornitore e allegato, Altri dettagli (contatto, cancellazione).
 import { tripToday } from '../../lib/today'
 import { soloLettura } from '../../lib/ruolo'
-import { CampoScelta } from '../../faraway/CampoScelta'
+import { TappaSheet } from '../giorno/TappaSheet'
 import { useConflitto } from '../../faraway/useConflitto'
 import { useRef, useState } from 'react'
 import { BOOKING_LABEL, BOOKING_NEW_TYPES } from '../../lib/bookingMeta'
@@ -18,7 +18,7 @@ import { compilati, costoTotale } from '../../lib/moduli'
 import { showToast } from '../../state/toast'
 import { useTrips } from '../../state/trip'
 import { schema } from '../../lib/schema'
-import type { Booking, BookingStatus, BookingType, TimeKind, Trip } from '../../types'
+import type { Booking, Day, BookingStatus, BookingType, TimeKind, Trip } from '../../types'
 import { formatShort } from '../../lib/dates'
 import { Campo, Chip, Interruttore, Pulsante } from '../../faraway/base'
 import { CampoCosto } from '../../faraway/CampoImporto'
@@ -94,27 +94,16 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
   // con una tappa il giorno è quello della tappa: il campo «Data» non c'è
   const dataTappa = tappa ? (giornoDellaTappa(trip, tappa)?.date ?? '') : ''
   const giorno = dataTappa || date
-  // «＋ Nuova tappa…» (proposta A): un foglio sopra questo; la prenotazione resta aperta sotto, con tutto quello già scritto
-  const [nuova, setNuova] = useState<{ dayId: string; title: string; time: string; error?: string } | null>(null)
-  const [creando, setCreando] = useState(false)
+  // «＋ Nuova tappa…» (proposta A): il foglio «Aggiungi tappa» del giorno (stesso luogo, stesse regole), sopra questo;
+  // la prenotazione resta aperta sotto, con tutto quello già scritto
+  const [nuova, setNuova] = useState<string | null>(null)
   function apriNuovaTappa() {
     const d = trip.days.find((x) => x.date === giorno) ?? trip.days.find((x) => x.date >= tripToday(trip)) ?? trip.days[0]
-    setNuova({ dayId: d?.id ?? '', title, time })
+    if (d) setNuova(d.id)
   }
-  async function creaTappa() {
-    if (!nuova) return
-    if (!nuova.title.trim()) return setNuova({ ...nuova, error: tt('Scrivi il titolo della tappa.') })
-    if (!nuova.dayId) return setNuova({ ...nuova, error: tt('Scegli il giorno della tappa.') })
-    setCreando(true)
-    const id = crypto.randomUUID()
-    const m = await tr.createItem(trip.id, nuova.dayId, { title: nuova.title.trim(), kind: type === 'restaurant' ? 'meal' : 'visit', startTime: nuova.time, endTime: '', notes: '', placeId: null }, id)
-    setCreando(false)
-    if (m) return setNuova({ ...nuova, error: m })
-    const d = trip.days.find((x) => x.id === nuova.dayId)?.date
+  function tappaCreata(id: string) {
     setTappa(id)
-    if (d && until && until < d) setUntil(d)
     setErrors({ ...errors, tappa: undefined })
-    setNuova(null)
     showToast(tt('Tappa creata e collegata'))
   }
   const scelte = tappePerScelta(trip, date, place)
@@ -226,8 +215,15 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
               {errors.tappa ? <Errore>{errors.tappa}</Errore> : <span className="fa-help">{scelte.length === 0 ? tt('Non ci sono ancora tappe: scegli «Nuova tappa» per crearla da qui.') : tt('Le prime sono le tappe dello stesso giorno o luogo. Non c’è? Scegli «Nuova tappa».')}</span>}
             </div>
           ) : null}
-          {dataTappa ? (
-            <Campo label={tt('Ora')} type="time" icon="clock" value={time} onChange={setTime} hint={tt('Il giorno è quello della tappa: {data}.', { data: formatShort(dataTappa) })} />
+          {/* il giorno è sempre quello della tappa: niente campo «Data» (senza la migrazione 0031 resta, non c'è la tappa) */}
+          {richiedeTappa ? (
+            <>
+              <div className="fa-2c dt">
+                <Campo label={tt('Ora')} type="time" icon="clock" value={time} onChange={setTime} />
+                <span aria-hidden="true" />
+              </div>
+              <span className="fa-help" style={{ marginTop: -8 }}>{dataTappa ? tt('Il giorno è quello della tappa: {data}.', { data: formatShort(dataTappa) }) : tt('Il giorno arriva dalla tappa che scegli.')}</span>
+            </>
           ) : (
             <div className="fa-2c dt">
               <Campo label={tt('Data')} type="date" icon="cal" value={date} onChange={(v) => (setDate(v), until && until < v ? setUntil(v) : null)} />
@@ -302,24 +298,8 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
       <ModalePremium open={limiteRaggiunto} onClose={() => setLimiteRaggiunto(false)} titolo={tt('Hai raggiunto il limite di {n} file', { n: limite })}>
         {premium ? tt('Una prenotazione può avere al massimo {n} file. Toglierne uno per aggiungerne un altro.', { n: limite }) : tt('Senza premium una prenotazione può avere al massimo {n} file. Se ne vuoi di più serve l’account premium: ne puoi allegare fino a {max}.', { n: limite, max: MAX_FILE_PREMIUM })}
       </ModalePremium>
-      {nuova ? (
-        <Foglio
-          open
-          title={tt('Nuova tappa')}
-          onClose={() => setNuova(null)}
-          footer={
-            <Pulsante isLoading={creando} onPress={() => void creaTappa()}>
-              {tt('Crea la tappa e collegala')}
-            </Pulsante>
-          }
-        >
-          <div className="frm" style={{ display: 'grid', gap: 16 }}>
-            <CampoScelta label={tt('Giorno della tappa')} value={nuova.dayId} onChange={(v) => setNuova({ ...nuova, dayId: v, error: undefined })} options={trip.days.map((d) => ({ value: d.id, label: `${formatShort(d.date)}${d.city ? ` · ${d.city}` : ''}` }))} />
-            <Campo label={tt('Titolo della tappa')} value={nuova.title} onChange={(v) => setNuova({ ...nuova, title: v, error: undefined })} placeholder={tt('es. Cena al ristorante')} maxLength={80} />
-            <Campo label={tt('Ora della tappa')} type="time" icon="clock" da00 value={nuova.time} onChange={(v) => setNuova({ ...nuova, time: v })} />
-            {nuova.error ? <Errore>{nuova.error}</Errore> : <span className="fa-help">{tt('Giorno, titolo e ora vengono dalla prenotazione: cambiali se serve. Tornando indietro ritrovi la prenotazione come l’hai lasciata.')}</span>}
-          </div>
-        </Foglio>
+      {nuova && trip.days.some((d) => d.id === nuova) ? (
+        <TappaSheet trip={trip} day={trip.days.find((d) => d.id === nuova) as Day} dayNumber={1} sceltaGiorno oraIniziale={time} open onClose={() => setNuova(null)} onCreata={tappaCreata} />
       ) : null}
     {nodoConflitto}
     </Foglio>

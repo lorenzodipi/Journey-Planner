@@ -101,7 +101,8 @@ export function ViaggioSheet({ trip, open, onClose, onDone }: Props) {
   const mioPrima = trip ? budgetDi(trip, trip.myTravelerId) : undefined
   const [budget, setBudget] = useState(mioPrima ? String(mioPrima).replace('.', ',') : '')
   const [paesi, setPaesi] = useState<Bozza[]>(() => {
-    if (!trip) return []
+    // nuovo viaggio: c'è già la card della prima nazione (un viaggio va sempre da qualche parte)
+    if (!trip) return [{ id: 'nuovo-primo', country: '', name: '', currency: '', timezone: '', startDate: '', endDate: '', rate: '', fonte: 'attesa', quando: true, cambio: false }]
     const base = trip.countries && trip.countries.length > 0 ? trip.countries : [{ id: 'unico', country: countryByName(trip.destination)?.code ?? '', name: trip.destination, currency: trip.localCurrency ?? '', timezone: trip.timezone, startDate: trip.startDate, endDate: trip.endDate, fxRate: trip.fxRate, position: 0 }]
     return base.map((c) => daPaese(c, 'salvato'))
   })
@@ -153,7 +154,7 @@ export function ViaggioSheet({ trip, open, onClose, onDone }: Props) {
   function aggiungiPaese() {
     const last = paesi[paesi.length - 1]
     const start = last?.endDate || startDate
-    setPaesi([...paesi, { id: `nuovo-${nextId.current++}`, country: '', name: '', currency: '', timezone: '', startDate: start && endDate && start > endDate ? endDate : start, endDate: endDate, rate: '', fonte: 'attesa', quando: false, cambio: false }])
+    setPaesi([...paesi, { id: `nuovo-${nextId.current++}`, country: '', name: '', currency: '', timezone: '', startDate: start && endDate && start > endDate ? endDate : start, endDate: endDate, rate: '', fonte: 'attesa', quando: true, cambio: false }])
   }
   function cambiaCasa(code: string) {
     setOrigin(code)
@@ -355,9 +356,12 @@ export function ViaggioSheet({ trip, open, onClose, onDone }: Props) {
                 )}
                 {p.name && countryByName(p.name) ? (
                   <div style={{ display: 'grid', gap: 0, borderTop: '1px solid var(--hairline)', paddingTop: 8 }}>
-                    <button type="button" aria-expanded={p.quando} onClick={() => setPaese(p.id, { quando: !p.quando })} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 16, background: 'none', border: 0, padding: '4px 0', minHeight: 32, font: 'inherit', color: 'inherit', textAlign: 'left' }}>
+                    <button type="button" aria-expanded={p.quando} onClick={() => setPaese(p.id, { quando: !p.quando })} className="fa-apri">
                       <span className="fa-m">{tt('Quando')}</span>
-                      <span className="fa-b">{intervallo(p.startDate, p.endDate)}{paesi.some((x, j) => j !== i && x.startDate <= p.endDate && x.endDate >= p.startDate && p.startDate === x.endDate) ? ' · scalo' : ''}</span>
+                      <span className="v">
+                        <span className="fa-b">{intervallo(p.startDate, p.endDate)}{paesi.some((x, j) => j !== i && x.startDate <= p.endDate && x.endDate >= p.startDate && p.startDate === x.endDate) ? ' · scalo' : ''}</span>
+                        <Sv name="chev" size={20} />
+                      </span>
                     </button>
                     {p.quando ? (
                       <div className="fa-2c" style={{ margin: '8px 0 16px' }}>
@@ -367,9 +371,12 @@ export function ViaggioSheet({ trip, open, onClose, onDone }: Props) {
                     ) : null}
                     {!stessa ? (
                       <>
-                        <button type="button" aria-expanded={p.cambio} onClick={() => setPaese(p.id, { cambio: !p.cambio })} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 16, background: 'none', border: 0, padding: '4px 0', minHeight: 32, font: 'inherit', color: 'inherit', textAlign: 'left' }}>
+                        <button type="button" aria-expanded={p.cambio} onClick={() => setPaese(p.id, { cambio: !p.cambio })} className="fa-apri">
                           <span className="fa-m">{tt('Cambio')}</span>
-                          <span className="fa-b" style={{ fontVariantNumeric: 'tabular-nums' }}>{n ? `1 ${casaSym} = ${p.rate} ${symbolOf(p.currency)}` : p.fonte === 'attesa' ? tt('Lo leggo…') : tt('Da scrivere')}</span>
+                          <span className="v">
+                            <span className="fa-b" style={{ fontVariantNumeric: 'tabular-nums' }}>{n ? `1 ${casaSym} = ${p.rate} ${symbolOf(p.currency)}` : p.fonte === 'attesa' ? tt('Lo leggo…') : tt('Da scrivere')}</span>
+                            <Sv name="chev" size={20} />
+                          </span>
                         </button>
                         {p.cambio ? (
                           <div style={{ display: 'grid', gap: 8, margin: '8px 0' }}>

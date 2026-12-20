@@ -19,6 +19,8 @@ import { schema } from '../../lib/schema'
 import { disallineamenti, prenotazioniFisse } from '../../lib/vincoli'
 import { Banner, Campo, Chip, Interruttore, Pulsante } from '../../faraway/base'
 import { CampoDurata } from '../../faraway/CampoDurata'
+import { CampoScelta } from '../../faraway/CampoScelta'
+import { formatShort } from '../../lib/dates'
 import { CampoCosto } from '../../faraway/CampoImporto'
 import { Foglio, useConferma } from '../../faraway/Foglio'
 import { Sv } from '../../faraway/icons'
@@ -44,9 +46,17 @@ interface Props {
   onClose: () => void
   /** Numero del giorno nel viaggio (per «Aggiungi al Giorno 6»). */
   dayNumber: number
+  /** Da una prenotazione («＋ Nuova tappa…»): il giorno si sceglie qui (parte da `day`), l'ora è già quella della prenotazione. */
+  sceltaGiorno?: boolean
+  oraIniziale?: string
+  /** Tappa nuova creata: il suo id (la prenotazione la sceglie). */
+  onCreata?: (id: string) => void
 }
 
-export function TappaSheet({ trip, day, item, open, onClose, dayNumber }: Props) {
+export function TappaSheet({ trip, day: day0, item, open, onClose, dayNumber: dayNumber0, sceltaGiorno, oraIniziale, onCreata }: Props) {
+  const [giornoId, setGiornoId] = useState(day0.id)
+  const day = (sceltaGiorno && trip.days.find((d) => d.id === giornoId)) || day0
+  const dayNumber = sceltaGiorno ? trip.days.findIndex((d) => d.id === day.id) + 1 : dayNumber0
   const [procediConflitto, nodoConflitto] = useConflitto(trip, 'day_items', item?.id)
   const t = useTrips()
   const editing = Boolean(item)
@@ -63,7 +73,7 @@ export function TappaSheet({ trip, day, item, open, onClose, dayNumber }: Props)
 
   const [title, setTitle] = useState(item?.title ?? '')
   const [placeId, setPlaceId] = useState(item?.placeId ?? '')
-  const [time, setTime] = useState(item?.time ?? '')
+  const [time, setTime] = useState(item?.time ?? oraIniziale ?? '')
   const [duration, setDuration] = useState(item?.durationMinutes ? formatDuration(item.durationMinutes) : '')
   const [categoryId, setCategoryId] = useState<string>(item?.categoryId ?? place0?.categoryId ?? '')
   const [notes, setNotes] = useState(item?.note ?? '')
@@ -168,7 +178,10 @@ export function TappaSheet({ trip, day, item, open, onClose, dayNumber }: Props)
     }
     setBusy(false)
     if (message) setError(message)
-    else onClose()
+    else {
+      if (!item) onCreata?.(id)
+      onClose()
+    }
   }
 
   return (
@@ -183,6 +196,7 @@ export function TappaSheet({ trip, day, item, open, onClose, dayNumber }: Props)
       }
     >
       <form id="tappa-form" className="frm" onSubmit={submit} noValidate style={{ overflow: 'visible' }}>
+        {sceltaGiorno ? <CampoScelta label={tt('Giorno della tappa')} value={day.id} onChange={setGiornoId} options={trip.days.map((d, i) => ({ value: d.id, label: `${tt('Giorno {n}', { n: i + 1 })} · ${formatShort(d.date)}${d.city ? ` · ${d.city}` : ''}` }))} /> : null}
         <div style={{ position: 'relative', display: 'grid', gap: 8 }}>
           {/* Autocomplete della libreria: testo libero, e con le frecce si scorrono i luoghi salvati senza lasciare il campo.
               L'elenco resta sotto il campo (un pannello sopra la pagina finirebbe dietro il foglio). */}

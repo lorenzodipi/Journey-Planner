@@ -57,12 +57,18 @@ export function FileSheet({ title, files, open, onClose }: { title: string; file
   }
 
   return (
-    <Foglio open={open} full title={t('File della prenotazione')} onClose={onClose} footer={<Pulsante onPress={onClose}>{t('Chiudi')}</Pulsante>}>
+    <Foglio open={open} title={t('File della prenotazione')} onClose={onClose} footer={<Pulsante onPress={onClose}>{t('Chiudi')}</Pulsante>}>
       <div className="fa-filesheet">
         <div style={{ textAlign: 'center' }}>
           <h2 className="fa-h3" style={{ margin: 0 }}>{title}</h2>
           {files.length > 1 ? <p className="fa-m" style={{ margin: '2px 0 0' }} aria-live="polite">{t('File {n} di {tot}', { n: i + 1, tot: files.length })}</p> : null}
         </div>
+        <div className="vi">
+        {files.length > 1 ? (
+          <button type="button" className="fr" aria-label={t('File precedente')} disabled={i === 0} onClick={() => vai(i - 1)}>
+            <Sv name="back" size={28} />
+          </button>
+        ) : null}
         <ul ref={lista} className="sl" onScroll={onScroll} aria-label={t('File della prenotazione')}>
           {files.map((p) => (
             <li key={p}>
@@ -74,6 +80,12 @@ export function FileSheet({ title, files, open, onClose }: { title: string; file
             </li>
           ))}
         </ul>
+        {files.length > 1 ? (
+          <button type="button" className="fr" aria-label={t('File successivo')} disabled={i === files.length - 1} onClick={() => vai(i + 1)}>
+            <Sv name="chevr" size={28} />
+          </button>
+        ) : null}
+        </div>
         {files.length > 1 ? (
           <div className="pt" role="group" aria-label={t('Scegli il file')}>
             {files.map((p, n) => (

@@ -2800,13 +2800,13 @@
  "＋ Nuova tappa…": "＋ New stop…",
  "Non ci sono ancora tappe: scegli «Nuova tappa» per crearla da qui.": "There are no stops yet: choose “New stop” to create one from here.",
  "Le prime sono le tappe dello stesso giorno o luogo. Non c’è? Scegli «Nuova tappa».": "Stops on the same day or place come first. Not there? Choose “New stop”.",
- "Scrivi il titolo della tappa.": "Write the stop’s title.",
- "Scegli il giorno della tappa.": "Choose the stop’s day.",
  "Tappa creata e collegata": "Stop created and linked",
- "Nuova tappa": "New stop",
- "Crea la tappa e collegala": "Create and link the stop",
  "Giorno della tappa": "Stop day",
- "Titolo della tappa": "Stop title",
- "Ora della tappa": "Stop time",
- "Giorno, titolo e ora vengono dalla prenotazione: cambiali se serve. Tornando indietro ritrovi la prenotazione come l’hai lasciata.": "Day, title and time come from the booking: change them if needed. Going back, you’ll find the booking as you left it."
+ "Il giorno arriva dalla tappa che scegli.": "The day comes from the stop you choose.",
+ "File precedente": "Previous file",
+ "File successivo": "Next file",
+ "Apri la rotellina dell’ora": "Open the time picker",
+ "Obelisco e memoriale": "Obelisk and memorial",
+ "Cimitero": "Cemetery",
+ "Spiaggia e mare": "Beach and sea"
 }

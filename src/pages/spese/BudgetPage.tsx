@@ -210,6 +210,10 @@ export function BudgetPage() {
                     <div className={aperta ? 'riga open' : 'riga'}>
                       <button type="button" className="cat" aria-expanded={aperta} onClick={() => setAperto(aperta ? null : c.key)}>
                         {contenuto}
+                        {/* si apre (previsto, nome): la freccia lo dice */}
+                        <span className="chv" aria-hidden="true">
+                          <Sv name="chev" size={20} />
+                        </span>
                       </button>
                       {aperta ? (
                         <EditorPrevisto

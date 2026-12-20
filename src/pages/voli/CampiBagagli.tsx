@@ -4,6 +4,8 @@ import { Campo } from '../../faraway/base'
 import { PulsanteIcona } from '../../faraway/base'
 import { erroreRiga, rigaVuota, type RigaBagaglio, type TipoBagaglio } from '../../lib/bagagli'
 import { Ic } from '../../ui/Sprite'
+import { Sv } from '../../faraway/icons'
+import { cx } from '../../faraway/cx'
 import { t } from '../../i18n'
 
 const TESTI: Record<TipoBagaglio, { titolo: string; quanti: string; peso: string; altro: string; togli: string; icona: string }> = {
@@ -28,12 +30,21 @@ export function CampiBagagli({ righe, onChange }: { righe: RigaBagaglio[]; onCha
               const err = erroreRiga(r)
               const n = i + 1
               return (
-                <div key={r.key} className="rg">
+                <div key={r.key} className="rgw">
+                <div className={cx('rg', err && 'errata')}>
                   <div className="fa-2c">
-                    <Campo label={n > 1 ? `${x.quanti} (${n})` : x.quanti} hideLabel={n > 1} inputMode="numeric" value={r.n} onChange={(v) => cambia(r.key, { n: v.replace(/[^0-9]/g, '').slice(0, 2) })} placeholder={t('es. 1')} error={err ?? undefined} />
+                    <Campo label={n > 1 ? `${x.quanti} (${n})` : x.quanti} hideLabel={n > 1} inputMode="numeric" value={r.n} onChange={(v) => cambia(r.key, { n: v.replace(/[^0-9]/g, '').slice(0, 2) })} placeholder={t('es. 1')} aria-invalid={err ? true : undefined} aria-describedby={err ? `bg-err-${r.key}` : undefined} />
                     <Campo label={n > 1 ? `${x.peso} (${n})` : x.peso} hideLabel={n > 1} inputMode="decimal" value={r.kg} onChange={(v) => cambia(r.key, { kg: v.replace(/[^0-9.,]/g, '').slice(0, 5) })} placeholder={t('es. 23')} trailing={<span className="fa-m">kg</span>} />
                   </div>
                   {mie.length > 1 ? <PulsanteIcona icon="close" label={`${x.togli} (${n})`} onPress={() => onChange(righe.filter((y) => y.key !== r.key))} /> : null}
+                </div>
+                {/* l'errore sotto la riga intera: dentro il campo spingerebbe giù solo il primo dei due */}
+                {err ? (
+                  <span id={`bg-err-${r.key}`} className="fa-help bad" role="alert">
+                    <Sv name="err" size={16} />
+                    {err}
+                  </span>
+                ) : null}
                 </div>
               )
             })}

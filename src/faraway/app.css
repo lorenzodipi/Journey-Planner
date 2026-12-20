@@ -185,7 +185,10 @@ dialog.fa-dlg[open]>.fa-sheet{animation:fa-up 220ms cubic-bezier(.32,.72,0,1)}
 .k-Ricevuta .fil button:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:4px}
 /* Budget, «Per categoria»: toccando una riga si apre sotto il previsto */
 .k-BudgetCat .riga .cat{all:unset;box-sizing:border-box;display:grid;grid-template-columns:44px minmax(0,1fr);gap:16px;align-items:center;width:100%;padding:16px;text-align:left}
-.k-BudgetCat .riga button.cat{cursor:pointer}
+.k-BudgetCat .riga button.cat{cursor:pointer;grid-template-columns:44px minmax(0,1fr) 20px}
+.k-BudgetCat .riga button.cat .chv{display:flex;color:var(--ink-muted);transition:transform .2s cubic-bezier(.23,1,.32,1)}
+.k-BudgetCat .riga button.cat[aria-expanded="true"] .chv{transform:rotate(180deg)}
+@media (prefers-reduced-motion:reduce){.k-BudgetCat .riga button.cat .chv{transition:none}}
 .k-BudgetCat .riga button.cat:focus-visible{outline:3px solid var(--focus);outline-offset:-3px;border-radius:16px}
 .k-BudgetCat .fa-rcat-ed{display:grid;gap:16px;padding:0 16px 16px 76px}
 .k-BudgetCat .fa-rcat-ed .acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:0}
@@ -1220,7 +1223,14 @@ dialog.fa-mod:focus{outline:none}
 .fa-filesheet .fl .pv img{width:100%;height:100%;object-fit:contain}
 .fa-filesheet .fl b{max-width:100%;overflow-wrap:anywhere;font:600 16px/24px var(--font-sans)}
 .fa-filesheet .fl:focus-visible{outline:2px solid var(--focus);outline-offset:4px;border-radius:16px}
-.fa-filesheet .pt{display:flex;justify-content:center}
+.fa-filesheet .pt{display:flex;justify-content:center;margin-bottom:-8px}
+/* frecce per passare da un file all'altro: solo da computer e schermi larghi (sul telefono si scorre col dito); solo l'icona */
+.fa-filesheet .vi{display:flex;align-items:center;gap:8px;min-width:0}
+.fa-filesheet .vi>.sl{flex:1 1 auto;min-width:0}
+.fa-filesheet .fr{display:none;flex:none;width:44px;height:44px;padding:0;border:0;background:none;color:var(--ink);cursor:pointer;place-items:center;border-radius:22px}
+.fa-filesheet .fr:disabled{color:var(--ink-muted);opacity:.4;cursor:default}
+.fa-filesheet .fr:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+@media (min-width:600px) and (hover:hover) and (pointer:fine){.fa-filesheet .fr{display:grid}}
 .fa-filesheet .pt button{width:44px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center;cursor:pointer}
 .fa-filesheet .pt button::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--ink-muted);opacity:.4}
 .fa-filesheet .pt button.on::after{opacity:1;background:var(--azzurro-solid)}
@@ -1231,6 +1241,20 @@ dialog.fa-mod:focus{outline:none}
 .fa-bagagli .rg{display:flex;align-items:flex-end;gap:8px}
 /* etichette lunghe che vanno a capo a 320 px: i campi restano comunque sulla stessa linea */
 .fa-bagagli .rg>.fa-2c{align-items:end}
+.fa-bagagli .rgw{display:grid;gap:8px}
+/* riga con un errore: bordo rosso sul campo della quantità (il messaggio è sotto la riga) */
+.fa-bagagli .rg.errata .fa-2c>.fa-fld:first-child .fa-in{border-color:var(--danger);border-width:2px}
 .fa-bagagli .rg>.fa-2c{flex:1 1 auto;min-width:0}
 .fa-bagagli .rg>.fa-ib{flex:none;margin-bottom:4px}
 .fa-bagagli .agg{justify-self:center;min-height:44px;padding:0 8px;text-align:center}
+
+/* Ora da computer: l'icona dell'orologio è il pulsante che apre la rotellina (il campo si scrive con la tastiera) */
+.fa-in .fa-inico{display:flex;align-items:center;justify-content:center;flex:none;padding:0;margin:0;border:0;background:none;color:inherit;cursor:pointer;border-radius:8px}
+.fa-in .fa-inico:hover{color:var(--azzurro-ink)}
+
+/* Righe che si aprono (Quando e Cambio di una nazione nel foglio del viaggio): valore e freccia a destra, la freccia gira da aperta */
+.fa-apri{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;min-height:44px;padding:4px 0;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.fa-apri .v{display:flex;align-items:center;gap:8px;min-width:0;text-align:right}
+.fa-apri svg{flex:none;color:var(--ink-muted);transition:transform .2s cubic-bezier(.23,1,.32,1)}
+.fa-apri[aria-expanded="true"] svg{transform:rotate(180deg)}
+@media (prefers-reduced-motion:reduce){.fa-apri svg{transition:none}}
