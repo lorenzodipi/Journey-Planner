@@ -92,7 +92,11 @@ export function Foglio({ open, title, onClose, children, footer, full, plain, he
       className="fa-dlg"
       aria-label={title}
       tabIndex={-1}
-      onClose={onClose}
+      // un foglio aperto sopra questo (es. «Nuova tappa» sopra la prenotazione) è un suo figlio in React: il suo «close» risale
+      // fin qui, e senza questo controllo chiuderebbe anche il foglio sotto, perdendo quello che c'era scritto
+      onClose={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
       onScroll={noScroll}
       // si chiude toccando fuori dal foglio, solo se anche il dito è sceso fuori: un elenco che si apre sotto il dito (Select
       // del campo «Tappa») fa arrivare il click al <dialog> anche se il tocco è cominciato su un pulsante del foglio

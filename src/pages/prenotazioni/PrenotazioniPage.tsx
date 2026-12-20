@@ -1,12 +1,11 @@
 // Pagina Prenotazioni (mock Fa-44, #40): pillole per tipo e biglietti per giorno, come quelli dei trasporti.
 // Chiuso: tipo, titolo, stato, quando e codice. Aperto in linea: costo, dati e azioni (Copia, Codice, Link, File,
 // Collega una tappa, Modifica, Elimina). La tappa collegata si cambia o si toglie da «Modifica».
-import { describeError } from '../../lib/db'
 import { TestoConLink } from '../../faraway/TestoConLink'
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useSearch } from 'wouter'
 import { BOOKING_BUDGET_CATEGORY, BOOKING_LABEL } from '../../lib/bookingMeta'
-import { fileDellaPrenotazione, isFileCached, openBookingFile } from '../../lib/bookingFiles'
+import { fileDellaPrenotazione, isFileCached } from '../../lib/bookingFiles'
 import { formatShort } from '../../lib/dates'
 import { dateInZone } from '../../lib/flights'
 import { formatMoney } from '../../lib/money'
@@ -28,11 +27,14 @@ import { Affianca, BarraIndietro, Schermata } from '../../faraway/shell'
 import { Vuoto, VuotoFiltro } from '../../faraway/Stati'
 import { giornoSpese } from '../spese/testi'
 import { filtriAttivi, FiltriPrenotazioniSheet } from './FiltriSheet'
+import { FileSheet } from './FileSheet'
 import { PrenotazioneSheet } from './PrenotazioneSheet'
 import { useInCorso } from '../../faraway/Attesa'
 import { t as tt } from '../../i18n'
 
-const icona = (b: Booking) => CATEGORIE_BASE.find((c) => c.label === BOOKING_BUDGET_CATEGORY[b.type])?.icon ?? 'i-sez-ticket'
+// ristorante, ingresso e attività hanno ognuno il suo disegno (non quello della categoria di spesa, che li unisce)
+const ICONA_TIPO: Partial<Record<Booking['type'], string>> = { restaurant: 'i-cat-restaurant', ticket: 'i-cat-ticket', activity: 'i-cat-attraction' }
+const icona = (b: Booking) => ICONA_TIPO[b.type] ?? CATEGORIE_BASE.find((c) => c.label === BOOKING_BUDGET_CATEGORY[b.type])?.icon ?? 'i-sez-ticket'
 
 export function PrenotazioniPage() {
   const trip = useTrip()
@@ -42,6 +44,7 @@ export function PrenotazioniPage() {
   const [filtro, setFiltro] = useState<FiltroPrenotazioni>('all')
   const [sheet, setSheet] = useState<{ booking?: Booking } | null>(null)
   const [codice, setCodice] = useState<Booking | null>(null)
+  const [file, setFile] = useState<Booking | null>(null)
   const [arch, setArch] = useState<FiltriArchivio>(FILTRI_VUOTI)
   const [offline, setOffline] = useState<Set<string>>(new Set())
   const [filtriOpen, setFiltriOpen] = useState(false)
@@ -82,13 +85,6 @@ export function PrenotazioniPage() {
       showToast(tt('Non riesco a copiare: seleziona il codice a mano.'))
     }
   }
-  async function apri(path: string) {
-    try {
-      await openBookingFile(path)
-    } catch (e) {
-      showToast(e ? describeError(e) : tt('Non riesco ad aprire il file.'))
-    }
-  }
   const [occ, faiOcc] = useInCorso()
   async function elimina(b: Booking) {
     const ok = await ask({ title: tt('Eliminare la prenotazione?'), message: conDipendenze(tt('{title} sparisce dalle prenotazioni{v1}; le tappe collegate restano. Puoi annullare subito dopo.', { title: b.title, v1: b.cost != null ? tt(' e dalle spese') : '' }), dipendenze(trip, 'prenotazione', b.id)), confirm: tt('Elimina la prenotazione'), cancel: tt('Tieni la prenotazione'), destructive: true })
@@ -105,6 +101,7 @@ export function PrenotazioniPage() {
         <>
           {sheet ? <PrenotazioneSheet key={sheet.booking?.id ?? 'new'} trip={trip} booking={sheet.booking} open onClose={() => setSheet(null)} /> : null}
           {codice ? <CodiceBiglietto key={codice.id} trip={trip} kind="booking" refId={codice.id} title={codice.title} when={codice.validFrom ? [giornoSpese(dateInZone(codice.validFrom, tz), today), oraPrenotazione(codice, tz)].filter(Boolean).join(', ') : undefined} detail={codice.code} travelerIds={codice.forTravelers} open onClose={() => setCodice(null)} /> : null}
+          {file ? <FileSheet key={file.id} title={file.title} files={fileDellaPrenotazione(file)} open onClose={() => setFile(null)} /> : null}
           {filtriOpen ? <FiltriPrenotazioniSheet bookings={trip.bookings.filter((b) => nelFiltro(b, filtro))} filters={arch} onApply={(f) => (setArch(f), open.setOpen(null))} onClose={() => setFiltriOpen(false)} /> : null}
           {confirmNode}
         </>
@@ -135,8 +132,8 @@ export function PrenotazioniPage() {
       ) : shown.length === 0 ? (
         <VuotoFiltro title={tt('Nessuna prenotazione trovata')} text={tt('Prova con un altro tipo o togli i filtri.')} action={tt('Mostra tutte')} onAction={() => (setFiltro('all'), setArch(FILTRI_VUOTI))} />
       ) : null}
-      <Affianca uguali>
-        {/* pieghevole aperto: a righe, 1 a sinistra, 2 a destra, 3 sotto l’1… */}
+      <Affianca>
+        {/* pieghevole aperto: a righe, 1 a sinistra, 2 a destra, 3 sotto l’1; ogni card ha la sua altezza (i gruppi hanno più card) */}
           {gruppi.map((g) => (
           <section key={g.ymd || 'senza'} aria-label={g.ymd ? giornoSpese(g.ymd, today) : tt('Da pianificare')} className="fa-gruppo">
             <div className="fa-sech">
@@ -159,7 +156,7 @@ export function PrenotazioniPage() {
                 // lo stato non è più una pillola sulla card chiusa: è una voce del dettaglio
                 [tt('Stato'), STATO_LABEL[stato]],
                 [tt('Tappa'), trip.bookingLinks ? (tappe.length === 0 ? tt('Non collegata') : tappe.map((id) => giornoDellaTappa(trip, id)?.title ?? tt('Tappa')).join(', ')) : ''],
-                [tt('Allegato'), b.filePath ? (cached ? tt('Disponibile offline') : b.keepOffline ? tt('Sarà disponibile offline') : tt('Serve la rete per aprirlo')) : ''],
+                [tt('Allegato'), fileDellaPrenotazione(b).length > 0 ? (cached ? tt('Disponibile offline') : b.keepOffline ? tt('Sarà disponibile offline') : tt('Serve la rete per aprirlo')) : ''],
                 [tt('Fuori periodo'), quando(b, trip) === 'fuori-periodo' ? tt('Fuori dalle date del viaggio') : ''],
                 [tt('Manca'), mancanti(trip, b).join(' · ')],
                 [tt('Nota'), b.notes ?? ''],
@@ -191,7 +188,7 @@ export function PrenotazioniPage() {
                           ) : null}
                           {b.code ? (
                             <div className={cx('hs', ora ? 'r' : 'l')}>
-                              <span className="tm cod cdc">{b.code}</span>
+                              <span className="tm cod cdc" data-adatta data-adatta-min="0.6" data-adatta-acapo>{b.code}</span>
                               <b>{tt('Codice')}</b>
                             </div>
                           ) : null}
@@ -237,11 +234,11 @@ export function PrenotazioniPage() {
                               {tt('Link')}
                             </Pulsante>
                           ) : null}
-                          {fileDellaPrenotazione(b).map((p, i, tutti) => (
-                            <Pulsante key={p} size="sm" color="secondary" iconLeading="file" isLoading={occ === `apri:${p}`} onPress={() => void faiOcc(`apri:${p}`, () => apri(p))}>
-                              {tutti.length > 1 ? tt('File {n}', { n: i + 1 }) : tt('File')}
+                          {fileDellaPrenotazione(b).length > 0 ? (
+                            <Pulsante size="sm" color="secondary" iconLeading="file" onPress={() => setFile(b)}>
+                              {fileDellaPrenotazione(b).length > 1 ? tt('File ({n})', { n: fileDellaPrenotazione(b).length }) : tt('File')}
                             </Pulsante>
-                          ))}
+                          ) : null}
                           {trip.bookingLinks && tappe.length === 0 ? (
                             <Pulsante size="sm" color="secondary" iconLeading="pin" onPress={() => setSheet({ booking: b })}>
                               {tt('Collega')}

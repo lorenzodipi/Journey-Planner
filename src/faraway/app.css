@@ -592,8 +592,10 @@ sup{margin-left:0}
 .k-TicketOrizzontale .hz3 .hs .tm{overflow-wrap:anywhere}
 /* in una colonna stretta del pieghevole data e codice vanno a capo invece di toccarsi (sotto gli 840 px resta com'era) */
 @media (min-width:840px){.k-TicketOrizzontale .hz3 .hs .tm{white-space:normal}}
-/* il codice di prenotazione, se è lungo, va a capo invece di uscire dalla carta (anche sui telefoni) */
-.k-TicketOrizzontale .hz3 .hs .tm.cdc{white-space:normal}
+/* il codice di prenotazione resta su una riga: se è lungo il testo si rimpicciolisce (data-adatta, fino al 60%); solo un codice
+   lunghissimo, che neanche così ci sta, va a capo (adattaTesto mette white-space:normal) invece di uscire dalla carta */
+.k-TicketOrizzontale .hz3 .hs:has(>.tm.cdc){min-width:0}
+.k-TicketOrizzontale .hz3 .hs .tm.cdc{display:block;justify-self:stretch;min-width:0;white-space:nowrap;overflow-wrap:anywhere}
 .k-TicketOrizzontale .hz3 .hs .tm.cod{font:700 20px/32px var(--font-sans);letter-spacing:.02em}
 .k-TicketOrizzontale .tv .ti{min-width:0;flex:1 1 0}
 /* i documenti non hanno uno stato pagato/da pagare: biglietto azzurro neutro; i testi d'aiuto usano il colore del biglietto */
@@ -1201,13 +1203,34 @@ dialog.fa-mod:focus{outline:none}
 .fa-legale ul{padding-left:24px;display:grid;gap:8px;list-style:disc}
 .fa-legale .fa-m{color:var(--ink-muted)}
 
-/* Sito dal computer: l'ora si scrive a mano; l'icona a destra apre comunque la rotellina (nell'app e sul telefono si apre al tocco sul campo) */
-@media (hover:hover) and (pointer:fine){
-  .fa-in input[type=time]::-webkit-calendar-picker-indicator{display:block;cursor:pointer;opacity:.6;margin:0}
-}
 
 /* file di una prenotazione nel foglio: nome e «Rimuovi» sulla stessa riga */
 .fa-filelista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .fa-filelista li{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px}
 .fa-filelista .n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 14px/20px var(--font-sans)}
 .fa-filelista .fa-lnk{flex:none;min-height:44px}
+
+/* File di una prenotazione (FileSheet): un file per pagina, si scorre di lato; i pallini dicono quale si vede */
+.fa-filesheet{display:grid;gap:16px}
+.fa-filesheet .sl{list-style:none;margin:0;padding:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
+.fa-filesheet .sl::-webkit-scrollbar{display:none}
+.fa-filesheet .sl>li{flex:0 0 100%;scroll-snap-align:center;display:grid;justify-items:center}
+.fa-filesheet .fl{display:grid;gap:8px;justify-items:center;width:100%;max-width:360px;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;text-align:center}
+.fa-filesheet .fl .pv{width:100%;aspect-ratio:1/1;border-radius:16px;background:var(--surface-high);border:1px solid var(--hairline);display:grid;place-items:center;overflow:hidden;color:var(--ink-muted)}
+.fa-filesheet .fl .pv img{width:100%;height:100%;object-fit:contain}
+.fa-filesheet .fl b{max-width:100%;overflow-wrap:anywhere;font:600 16px/24px var(--font-sans)}
+.fa-filesheet .fl:focus-visible{outline:2px solid var(--focus);outline-offset:4px;border-radius:16px}
+.fa-filesheet .pt{display:flex;justify-content:center}
+.fa-filesheet .pt button{width:44px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center;cursor:pointer}
+.fa-filesheet .pt button::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--ink-muted);opacity:.4}
+.fa-filesheet .pt button.on::after{opacity:1;background:var(--azzurro-solid)}
+
+/* Bagagli del volo: titolo con l'icona, righe «quanti» e «peso» (con la X se ce n'è più d'una), testo centrato per aggiungerne */
+.fa-bagagli{display:grid;gap:8px}
+.fa-bagagli .tt{display:flex;align-items:center;gap:8px;font:600 16px/24px var(--font-sans);color:var(--ink)}
+.fa-bagagli .rg{display:flex;align-items:flex-end;gap:8px}
+/* etichette lunghe che vanno a capo a 320 px: i campi restano comunque sulla stessa linea */
+.fa-bagagli .rg>.fa-2c{align-items:end}
+.fa-bagagli .rg>.fa-2c{flex:1 1 auto;min-width:0}
+.fa-bagagli .rg>.fa-ib{flex:none;margin-bottom:4px}
+.fa-bagagli .agg{justify-self:center;min-height:44px;padding:0 8px;text-align:center}

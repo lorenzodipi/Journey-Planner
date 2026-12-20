@@ -1,4 +1,4 @@
-import type { CameraAlloggio, Day, Flight, FlightLeg, Scope, Stay, Transport, TransportMode } from '../types'
+import type { Bagaglio, CameraAlloggio, Day, Flight, FlightLeg, Scope, Stay, Transport, TransportMode } from '../types'
 import { senzaTaxi } from './mezzi'
 import { formatDateInZone } from './flights'
 import { instantToZoned, isCompleteZoned, zonedToInstant } from './zoned'
@@ -109,6 +109,8 @@ export interface FlightRow extends DivisioneRow {
   passenger_ids?: string[] | null
   // dalla migrazione 0021
   baggage?: string | null
+  // dalla migrazione 0074
+  bagagli?: Bagaglio[] | null
   policy?: string | null
   checkin_at?: string | null
 }
@@ -254,6 +256,7 @@ export function mapFlights(rows: FlightRow[], legs: FlightLegRow[], tripId: stri
       payerIds: r.payer_ids?.length ? r.payer_ids : undefined,
       passengerIds: r.passenger_ids ?? undefined,
       baggage: r.baggage ?? undefined,
+      ...(r.bagagli?.length ? { bagagli: r.bagagli } : {}),
       policy: r.policy ?? undefined,
       checkinAt: r.checkin_at ?? undefined,
       legs: legs
@@ -561,6 +564,7 @@ export interface FlightInput extends DivisioneVoce {
   /** Passeggeri (migrazione 0054): `[]` = tutti, assente = non toccare. */
   passengerIds?: string[]
   baggage?: string
+  bagagli?: Bagaglio[]
   policy?: string
   /** apertura del check-in online (istante ISO), vuoto = nessun promemoria */
   checkinAt?: string
@@ -580,6 +584,7 @@ export function flightExtras(i: FlightInput, old?: Flight) {
   // «tutti» (`[]`) va scritto anche se non c'era niente: un volo vecchio senza passeggeri userebbe «Diviso tra»
   if (i.passengerIds !== undefined && (i.passengerIds.length > 0 || old?.passengerIds !== undefined || old?.forTravelers?.length)) out.passenger_ids = i.passengerIds
   put('baggage', i.baggage?.trim(), old?.baggage)
+  put('bagagli', i.bagagli, old?.bagagli)
   put('policy', i.policy?.trim(), old?.policy)
   put('checkin_at', i.checkinAt, old?.checkinAt)
   Object.assign(out, colonneDivisione(i, old))

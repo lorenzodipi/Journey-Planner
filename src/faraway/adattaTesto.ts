@@ -3,6 +3,7 @@
 //  - `data-adatta`: l'elemento (una riga flex, un titolo `nowrap` a blocco) si rimpicciolisce quanto basta con `zoom`.
 //    `data-adatta="celle"`: si misura anche ogni figlio (colonne Check-in · Check-out · Camera) e la riga intera si riduce
 //    quanto serve alla cella più stretta. `data-adatta-min`: sotto questa misura non scende (resta il taglio con i puntini).
+//    `data-adatta-acapo`: se al minimo ancora non ci sta, il testo va a capo (codici di prenotazione lunghissimi).
 //  - pulsanti `.fa-btn` e `.btn` (testo su una riga): se il testo è più largo del pulsante, va a capo dentro il pulsante.
 // Un solo controllo per tutta l'app, avviato in main.tsx.
 
@@ -15,15 +16,18 @@ export function adatta(el: HTMLElement) {
   const celle = el.dataset.adatta === 'celle'
   const min = Number(el.dataset.adattaMin) || 0.5
   let z = 1
+  // `data-adatta-acapo`: se neanche al minimo ci sta, va a capo (un codice lunghissimo) invece di uscire
+  if (el.hasAttribute('data-adatta-acapo')) el.style.whiteSpace = ''
   for (let i = 0; i < 5; i++) {
     let r = el.clientWidth > 0 && el.scrollWidth > el.clientWidth ? el.clientWidth / el.scrollWidth : 1
     if (celle) for (const c of el.children) if (c.clientWidth > 0 && c.scrollWidth > c.clientWidth) r = Math.min(r, c.clientWidth / c.scrollWidth)
     if (r >= 1) return
     const nuovo = Math.max(min, Math.floor(z * r * 100) / 100)
-    if (nuovo === z) return
+    if (nuovo === z) break
     z = nuovo
     el.style.zoom = String(z)
   }
+  if (el.hasAttribute('data-adatta-acapo') && el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1) el.style.whiteSpace = 'normal'
 }
 
 /** Pulsante con il testo su una riga: se non ci sta, il testo va a capo (il pulsante cresce in altezza). */

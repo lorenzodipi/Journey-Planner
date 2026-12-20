@@ -1,5 +1,16 @@
 import {
   faBagShopping,
+  faBowlFood,
+  faCameraRetro,
+  faChurch,
+  faFutbol,
+  faGamepad,
+  faHouse,
+  faMonument,
+  faPalette,
+  faShip,
+  faTents,
+  faUmbrellaBeach,
   faBed,
   faBuildingColumns,
   faCartShopping,
@@ -62,6 +73,17 @@ export type PinIcon =
   | 'laundry'
   | 'parking'
   | 'cash'
+  | 'restaurant'
+  | 'attraction'
+  | 'leisure'
+  | 'theater'
+  | 'home'
+  | 'church'
+  | 'art'
+  | 'monument'
+  | 'sport'
+  | 'fair'
+  | 'boat'
   | 'pin'
 
 // L'ordine conta: «parco giochi» deve battere «parco».
@@ -78,17 +100,30 @@ const RULES: [PinIcon, RegExp][] = [
   // prima di «shopping» («supermercato» contiene «mercat») e di «transit» («stazione di servizio»)
   ['grocery', /supermerc|alimentar|\bspesa\b|konbini|conbini|minimarket|drogheria|negozio di alimenti/],
   ['fuel', /benzin|carburant|rifornimento|distributor|stazione di servizio|area di servizio|gas station|\bgpl\b|\bpompa\b/],
-  ['fun', /divertiment|parco giochi|attrazion|gioc|arcade|anime|manga|spettacol|intrattenim|esperienz|show|teatro|cinema|karaoke/],
-  ['temple', /tempi|templ|santuar|shrine|torii|pagod|chies|cattedral|moschea|monaster|buddh/],
+  // ogni categoria comune ha la sua icona: attrazione, divertimento, svago e teatro sono quattro disegni diversi
+  ['attraction', /attrazion|da vedere|sightseeing|esperienz/],
+  ['theater', /teatr|spettacol|\bshow\b|cinema|concert|opera\b|musical|intrattenim/],
+  ['fun', /divertiment|parco giochi|lunapark|luna park|gioc|arcade|anime|manga|karaoke/],
+  ['leisure', /svago|tempo libero/],
+  ['sport', /stadi|\bsport|calcio|arena\b|palestr|partit[ae]\b/],
+  ['fair', /\bfier[ae]\b|sagr[ae]|festival|\bevent[oi]\b/],
+  // prima di «natura» («escursione fluviale» è in barca)
+  ['boat', /fluvial|\bbarc[ah]|battell|crocier|navigazion|kayak|gondol/],
+  ['church', /chies|cattedral|basilic|\bduomo\b|cappell/],
+  ['temple', /tempi|templ|santuar|shrine|torii|pagod|moschea|monaster|buddh/],
   ['spa', /onsen|term[ae]|\bspa\b|relax|benessere|bagni/],
   ['castle', /castell|fortezz|forte\b|palazzo|reggia|samurai/],
-  ['museum', /muse[oi]|galleri|\barte\b|mostra|storic|monument|archeolog|biblioteca/],
+  ['art', /scultur|\barte\b|galleri|street art|mural/],
+  ['monument', /cimiter|monument|memorial|mausole|statu[ae]/],
+  ['museum', /muse[oi]|mostra|storic|archeolog|biblioteca/],
   ['viewpoint', /panoram|belvedere|osservator|\bvista|skyline|montagn|monte\b|vulcan|cima|torre/],
   ['nature', /natur|parco|giardin|lago|foresta|bosco|spiagg|mare\b|cascat|fiume|isola|sentier|trekking|escursion|hike|ciliegi|fioritur/],
   ['cafe', /caff|\bbar\b|\bte\b|tea|dolc|pasticc|gelat|colazion|bevand/],
-  ['food', /cibo|ristorant|ramen|sushi|trattor|izakaya|pranzo|cena|street food|cucina|mangiare|food|udon|soba|tempura|yakitori|osteria|pizz/],
+  ['restaurant', /ristorant|trattor|osteria|izakaya|pizzer|\bcena\b|tavola/],
+  ['food', /cibo|ramen|sushi|pranzo|street food|cucina|mangiare|food|udon|soba|tempura|yakitori|pizz/],
   ['shopping', /shopping|negozi|acquist|mercat|market|souvenir|outlet|centro commerciale|boutique/],
-  ['stay', /alloggi|hotel|ryokan|hostel|dormire|\bbnb\b|pernott|\bcasa\b|\bcase\b|appartament|airbnb|ostell|homestay/],
+  ['home', /\bcasa\b|\bcase\b|homestay/],
+  ['stay', /alloggi|hotel|ryokan|hostel|dormire|\bbnb\b|pernott|appartament|airbnb|ostell/],
   // «aeroporto» prima di «porto» (traghetti) e le stazioni dei treni prima dei trasporti generici
   ['airport', /aeropor|airport|\bvol[oi]\b|scalo/],
   ['train', /stazion|trenit?|treno|treni|ferrovi|shinkansen|binario|metro\b|metropolitana|\bjr\b/],
@@ -109,23 +144,34 @@ const normalize = (s: string) =>
 /** Icone che si possono scegliere per una categoria nuova, con il nome per chi usa lo screen reader. */
 export const ICONE_CATEGORIA: { id: PinIcon; nome: string }[] = [
   { id: 'food', nome: t('Cibo') },
+  { id: 'restaurant', nome: t('Ristorante') },
   { id: 'cafe', nome: t('Caffè') },
   { id: 'shopping', nome: t('Shopping') },
   { id: 'grocery', nome: tc('Spesa', 'alimentari') },
   { id: 'stay', nome: t('Alloggio') },
+  { id: 'home', nome: t('Casa') },
   { id: 'airport', nome: t('Aereo') },
   { id: 'train', nome: t('Treno') },
   { id: 'transit', nome: t('Bus e trasporti') },
   { id: 'fuel', nome: t('Carburante') },
   { id: 'temple', nome: t('Tempio') },
+  { id: 'church', nome: t('Chiesa') },
   { id: 'museum', nome: t('Museo') },
+  { id: 'art', nome: t('Arte') },
+  { id: 'monument', nome: t('Monumento') },
   { id: 'castle', nome: t('Castello') },
   { id: 'viewpoint', nome: t('Panorama') },
   { id: 'nature', nome: t('Natura') },
   { id: 'district', nome: t('Quartiere') },
   { id: 'spa', nome: t('Terme e relax') },
   { id: 'night', nome: t('Sera') },
-  { id: 'fun', nome: t('Svago') },
+  { id: 'attraction', nome: t('Attrazione') },
+  { id: 'fun', nome: t('Divertimento') },
+  { id: 'leisure', nome: t('Svago') },
+  { id: 'theater', nome: t('Teatro e spettacoli') },
+  { id: 'sport', nome: t('Sport') },
+  { id: 'fair', nome: t('Fiere ed eventi') },
+  { id: 'boat', nome: t('Barca') },
   { id: 'shield', nome: t('Assicurazione') },
   { id: 'connection', nome: t('Connessione') },
   { id: 'pin', nome: t('Generica') },
@@ -169,7 +215,18 @@ export function categoryIcon(label: string | undefined | null): PinIcon {
 // Sono di Font Awesome Free (https://fontawesome.com, licenza CC BY 4.0).
 export const PIN_ICONS: Record<PinIcon, IconDefinition> = {
   temple: faToriiGate,
-  food: faUtensils,
+  food: faBowlFood,
+  restaurant: faUtensils,
+  attraction: faCameraRetro,
+  leisure: faUmbrellaBeach,
+  theater: faMasksTheater,
+  home: faHouse,
+  church: faChurch,
+  art: faPalette,
+  monument: faMonument,
+  sport: faFutbol,
+  fair: faTents,
+  boat: faShip,
   cafe: faMugHot,
   shopping: faBagShopping,
   nature: faTree,
@@ -183,7 +240,7 @@ export const PIN_ICONS: Record<PinIcon, IconDefinition> = {
   airport: faPlane,
   transit: faBus,
   night: faMoon,
-  fun: faMasksTheater,
+  fun: faGamepad,
   grocery: faCartShopping,
   fuel: faGasPump,
   shield: faShieldHalved,

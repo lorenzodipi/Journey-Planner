@@ -3,6 +3,8 @@
 // persona; poi posto e stato del check-in, il QR o il codice a barre salvato (#38, si ingrandisce a schermo intero)
 // o il riquadro per aggiungerlo, Terminal · Gate · Imbarco · Chiusura, lo scalo dopo la tratta; sotto bagaglio e
 // tariffa, note, codice di prenotazione, il biglietto della persona, Maps e il PDF, Modifica il volo ed Elimina.
+import { Ic } from '../ui/Sprite'
+import { testoBagaglio } from '../lib/bagagli'
 import { describeError } from '../lib/db'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Radio as AriaRadio, RadioGroup as AriaRadioGroup } from 'react-aria-components'
@@ -394,9 +396,15 @@ export function CartaVolo({ trip, flight, open, onToggle, onEdit, onDelete, onCo
 
             <hr className="ci-hr" />
 
-            {flight.baggage?.trim() || flight.policy?.trim() ? (
+            {flight.bagagli?.length || flight.baggage?.trim() || flight.policy?.trim() ? (
               <div className="ci-sez">
                 <h3 className="ci-sec">{t('Bagaglio e tariffa')}</h3>
+                {(flight.bagagli ?? []).map((bg, i) => (
+                  <div key={i} className="ci-row">
+                    <Ic name={bg.tipo === 'zaino' ? 'g-bag-zaino' : 'g-bag-valigia'} size={20} />
+                    <span>{testoBagaglio(bg)}</span>
+                  </div>
+                ))}
                 {flight.baggage?.trim() ? (
                   <div className="ci-row">
                     <Sv name="valigia" size={20} />

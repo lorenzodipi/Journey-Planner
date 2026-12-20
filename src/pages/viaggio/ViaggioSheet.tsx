@@ -307,6 +307,14 @@ export function ViaggioSheet({ trip, open, onClose, onDone }: Props) {
         <Campo label={tt('Nome del viaggio (facoltativo)')} value={title} onChange={setTitle} placeholder={tt('Se vuoto, la nazione principale')} maxLength={80} />
 
         <section className="fa-sez">
+          <h2 className="fa-h3">{tt('Date del viaggio')}</h2>
+          <div className="fa-2c">
+            <Campo label={tt('Dal')} type="date" icon="cal" value={startDate} onChange={(v) => cambiaDate(v, endDate)} />
+            <Campo label={tt('Al')} type="date" icon="cal" value={endDate} onChange={(v) => cambiaDate(startDate, v)} error={!dateOk ? (dateError ?? tt('La fine è prima dell\'inizio. Scegli una data dopo il {v0}.', { v0: formatShort(startDate) })) : undefined} />
+          </div>
+        </section>
+
+        <section className="fa-sez">
           <h2 className="fa-h3">{tt('Da dove parti')}</h2>
           <CampoPaese label={tt('Nazione di partenza')} value={origin} onChange={cambiaCasa} />
           <CampoValuta label={tt('Valuta di casa')} value={home} onChange={setHome} hint={tt('Gli importi del viaggio si convertono in questa valuta.')} />
@@ -390,14 +398,6 @@ export function ViaggioSheet({ trip, open, onClose, onDone }: Props) {
           <Pulsante color="secondary" iconLeading="plus" onPress={aggiungiPaese}>
             {paesi.length === 0 ? tt('Aggiungi una nazione') : tt('Aggiungi un’altra nazione')}
           </Pulsante>
-        </section>
-
-        <section className="fa-sez">
-          <h2 className="fa-h3">{tt('Quando')}</h2>
-          <div className="fa-2c">
-            <Campo label={tt('Dal')} type="date" icon="cal" value={startDate} onChange={(v) => cambiaDate(v, endDate)} />
-            <Campo label={tt('Al')} type="date" icon="cal" value={endDate} onChange={(v) => cambiaDate(startDate, v)} error={!dateOk ? (dateError ?? tt('La fine è prima dell\'inizio. Scegli una data dopo il {v0}.', { v0: formatShort(startDate) })) : undefined} />
-          </div>
         </section>
 
         <section className="fa-sez">

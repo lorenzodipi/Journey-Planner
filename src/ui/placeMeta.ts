@@ -41,6 +41,17 @@ const ICON_COLOR: Record<PinIcon, string> = {
   laundry: '#9fe6f5',
   parking: '#6f9bf7',
   cash: '#c5e86c',
+  restaurant: '#ff9f6b',
+  attraction: '#5ec4e8',
+  leisure: '#f2c14e',
+  theater: '#e58ad0',
+  home: '#c9a6f2',
+  church: '#e89c8c',
+  art: '#9db4ff',
+  monument: '#b8c3a0',
+  sport: '#7ccb8f',
+  fair: '#f5a3a3',
+  boat: '#6fc3d9',
   pin: '#9fb0c8',
 }
 /** Colori di riserva per le categorie senza un tipo riconosciuto o con il colore già preso. */

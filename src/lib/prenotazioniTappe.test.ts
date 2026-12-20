@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Booking, Trip } from '../types'
-import { filtraArchivio, FILTRI_VUOTI, mancanti, prenotazioniDelGiorno, quando, tappeInAltroGiorno, tappePerScelta } from './prenotazioni'
+import { filtraArchivio, FILTRI_VUOTI, mancanti, prenotazioniDelGiorno, quando, tappePerScelta } from './prenotazioni'
 
 const trip = {
   timezone: 'Asia/Tokyo', startDate: '2026-11-21', endDate: '2026-12-05', places: [{ id: 'p1', name: 'Gion Karyo' }],
@@ -18,11 +18,6 @@ describe('prenotazioni e tappe (#53)', () => {
     const s = tappePerScelta(trip, '2026-11-22', 'Gion')
     expect(s[0].itemId).toBe('i1') // stesso luogo
     expect(s.find((x) => x.itemId === 'i2')?.stessoGiorno).toBe(true)
-  })
-  it('segnala la tappa in un altro giorno dopo il cambio di data', () => {
-    expect(tappeInAltroGiorno(trip, 'b1', '2026-11-23').map((t) => t.itemId)).toEqual(['i1'])
-    expect(tappeInAltroGiorno(trip, 'b1', '2026-11-22')).toEqual([])
-    expect(tappeInAltroGiorno(trip, 'b1', '')).toEqual([])
   })
   it('senza data = da pianificare, fuori periodo se oltre le date del viaggio', () => {
     expect(quando(b('x'), trip)).toBe('da-pianificare')

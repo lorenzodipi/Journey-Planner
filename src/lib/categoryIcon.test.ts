@@ -6,7 +6,7 @@ describe('icona della categoria', () => {
     ['Tempio', 'temple'],
     ['Santuario', 'temple'],
     ['Cibo', 'food'],
-    ['Ristorante', 'food'],
+    ['Ristorante', 'restaurant'],
     ['Street food', 'food'],
     ['Caffè', 'cafe'],
     ['Shopping', 'shopping'],
@@ -20,7 +20,7 @@ describe('icona della categoria', () => {
     ['Castello', 'castle'],
     ['Onsen', 'spa'],
     ['Alloggio', 'stay'],
-    ['Casa', 'stay'],
+    ['Casa', 'home'],
     ['Appartamento', 'stay'],
     ['Stazione', 'train'],
     ['Treno', 'train'],
@@ -65,6 +65,15 @@ describe('icona della categoria', () => {
 
   it('ogni icona ha un disegno', () => {
     for (const icon of Object.keys(PIN_ICONS) as PinIcon[]) expect(PIN_ICONS[icon].icon[4]).toBeTruthy()
+  })
+})
+
+describe('categorie del viaggio: ognuna la sua icona', () => {
+  it('attrazione, divertimento, svago, teatro, cibo, ristorante, casa, alloggio, tempio e cattedrale sono tutte diverse', () => {
+    const nomi = ['Attrazione', 'Divertimento', 'Svago', 'Teatro', 'Cibo', 'Ristorante', 'Casa', 'Alloggio', 'Tempio', 'Cattedrale', 'Museo', 'Scultura', 'cimitero', 'stadio', 'Fiera', 'Escursione fluviale', 'Natura', 'Relax', 'Stazione', 'Aeroporto', 'Benzinaio', 'Shopping', 'Quartiere', 'Punto Panoramico']
+    const icone = nomi.map((n) => categoryIcon(n))
+    expect(icone).not.toContain('pin')
+    expect(new Set(icone).size).toBe(nomi.length)
   })
 })
 

@@ -52,8 +52,12 @@ export function Modale({ open, title, children, actions, onClose, icon, alert, c
       role={alert ? 'alertdialog' : 'dialog'}
       aria-labelledby={titleId}
       aria-describedby={bodyId}
-      onClose={onClose}
+      // solo i suoi eventi: quelli di un dialog aperto sopra (suo figlio in React) risalgono fin qui
+      onClose={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
       onCancel={(e) => {
+        if (e.target !== e.currentTarget) return
         e.preventDefault()
         onClose()
       }}

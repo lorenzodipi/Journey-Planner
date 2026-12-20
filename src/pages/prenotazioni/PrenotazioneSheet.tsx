@@ -1,5 +1,8 @@
 // Foglio «Nuova prenotazione» / «Modifica prenotazione» (#40), a gruppi: Che cosa (tipo e stato a riquadri, persone con il
 // contatore), Quando (data, ora, «Dura più giorni», tappa), Costo, Fornitore e allegato, Altri dettagli (contatto, cancellazione).
+import { tripToday } from '../../lib/today'
+import { soloLettura } from '../../lib/ruolo'
+import { CampoScelta } from '../../faraway/CampoScelta'
 import { useConflitto } from '../../faraway/useConflitto'
 import { useRef, useState } from 'react'
 import { BOOKING_LABEL, BOOKING_NEW_TYPES } from '../../lib/bookingMeta'
@@ -8,7 +11,7 @@ import { usePremium } from '../../lib/premium'
 import { ModalePremium } from '../../faraway/ModalePremium'
 import { dateInZone } from '../../lib/flights'
 import { amountToText, parseAmount } from '../../lib/money'
-import { oraPrenotazione, STATO_LABEL, tappeDi, tappeInAltroGiorno, tappePerScelta } from '../../lib/prenotazioni'
+import { oraPrenotazione, STATO_LABEL, tappeDi, giornoDellaTappa, tappePerScelta } from '../../lib/prenotazioni'
 import { safeUrl, type BookingInput } from '../../lib/planningData'
 import { useMe } from '../../state/me'
 import { compilati, costoTotale } from '../../lib/moduli'
@@ -25,8 +28,10 @@ import { Foglio, useConferma } from '../../faraway/Foglio'
 import { Sv } from '../../faraway/icons'
 import { t as tt } from '../../i18n'
 
+/** Voce dell'elenco delle tappe che apre «Nuova tappa». */
+const NUOVA = '__nuova__'
 const TIPO_GLIFO: Record<BookingType, string> = {
-  restaurant: 'g-sez-food', activity: 'g-sez-visit', train: 'g-tra-train', rental: 'g-tra-car', other: 'g-cat-pin',
+  restaurant: 'g-cat-restaurant', activity: 'g-cat-attraction', train: 'g-tra-train', rental: 'g-tra-car', other: 'g-cat-pin',
   ticket: 'g-sez-ticket', insurance: 'g-sez-shield', esim: 'g-sez-sim', flight: 'g-tra-plane', hotel: 'g-sez-bed',
 }
 /** Nomi corti per i riquadri (tre per riga a 320 px). */
@@ -86,19 +91,44 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
   const [policy, setPolicy] = useState(b?.cancellationPolicy ?? '')
   const richiedeTappa = !!trip.bookingLinks // senza la migrazione 0031 la tappa non c'è
   const [tappa, setTappa] = useState<string>(b ? (tappeDi(trip, b.id)[0] ?? '') : '')
-  const [avvisoData, setAvvisoData] = useState<{ itemId: string; title: string; date: string }[] | null>(null)
+  // con una tappa il giorno è quello della tappa: il campo «Data» non c'è
+  const dataTappa = tappa ? (giornoDellaTappa(trip, tappa)?.date ?? '') : ''
+  const giorno = dataTappa || date
+  // «＋ Nuova tappa…» (proposta A): un foglio sopra questo; la prenotazione resta aperta sotto, con tutto quello già scritto
+  const [nuova, setNuova] = useState<{ dayId: string; title: string; time: string; error?: string } | null>(null)
+  const [creando, setCreando] = useState(false)
+  function apriNuovaTappa() {
+    const d = trip.days.find((x) => x.date === giorno) ?? trip.days.find((x) => x.date >= tripToday(trip)) ?? trip.days[0]
+    setNuova({ dayId: d?.id ?? '', title, time })
+  }
+  async function creaTappa() {
+    if (!nuova) return
+    if (!nuova.title.trim()) return setNuova({ ...nuova, error: tt('Scrivi il titolo della tappa.') })
+    if (!nuova.dayId) return setNuova({ ...nuova, error: tt('Scegli il giorno della tappa.') })
+    setCreando(true)
+    const id = crypto.randomUUID()
+    const m = await tr.createItem(trip.id, nuova.dayId, { title: nuova.title.trim(), kind: type === 'restaurant' ? 'meal' : 'visit', startTime: nuova.time, endTime: '', notes: '', placeId: null }, id)
+    setCreando(false)
+    if (m) return setNuova({ ...nuova, error: m })
+    const d = trip.days.find((x) => x.id === nuova.dayId)?.date
+    setTappa(id)
+    if (d && until && until < d) setUntil(d)
+    setErrors({ ...errors, tappa: undefined })
+    setNuova(null)
+    showToast(tt('Tappa creata e collegata'))
+  }
   const scelte = tappePerScelta(trip, date, place)
   const [errors, setErrors] = useState<{ title?: string; when?: string; url?: string; cost?: string; paidBy?: string; party?: string; file?: string; tappa?: string; form?: string }>({})
   const [busy, setBusy] = useState(false)
   const people = who.length === 0 ? all : who
   const pag = usePagamentoVoce({ trip, voce: b, meId: me?.id, people, totale: totaleVoce(cost, scope, people.length), currency })
 
-  async function submit(e: { preventDefault(): void }, saltaAvviso = false) {
+  async function submit(e: { preventDefault(): void }) {
     e.preventDefault()
     const err: typeof errors = {}
     if (!title.trim()) err.title = tt('Scrivi un titolo, per esempio «Cena a Gion Karyo».')
-    if (time && !date) err.when = tt('Con l’ora serve anche la data.')
-    else if (until && date && until < date) err.when = tt('La fine non può essere prima dell’inizio.')
+    if (time && !giorno) err.when = tt('Con l’ora serve anche la data.')
+    else if (until && giorno && until < giorno) err.when = tt('La fine non può essere prima dell’inizio.')
     if (url.trim() && !safeUrl(url)) err.url = tt('Il link non è valido: scrivi un indirizzo che inizia con https://')
     const amount = parseAmount(cost)
     if (cost.trim() && amount === null) err.cost = tt('Il costo non è chiaro: scrivi per esempio 45,00.')
@@ -113,9 +143,9 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
     if (Object.values(err).some(Boolean) || pc === false) return
     const v = pag.valori()
     const input: BookingInput = {
-      type, title, code, url, validFrom: date, validTo: until, keepOffline: offline, notes,
+      type, title, code, url, validFrom: giorno, validTo: until, keepOffline: offline, notes,
       cost: amount, currency, scope, payerIds: amount !== null ? v.payerIds : [], newFiles: nuovi, removedPaths: b ? fileDellaPrenotazione(b).filter((p) => !salvati.includes(p)) : [],
-      time: date ? time : '', place, detail, partySize: n,
+      time: giorno ? time : '', place, detail, partySize: n,
       ...(amount
         ? { paidBy: v.paidBy, payerAmounts: v.payerAmounts, splitMode: v.splitMode, splitShares: v.splitShares }
         : { paidBy: b?.paidBy ?? undefined }),
@@ -123,9 +153,6 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
       status, provider, contact, timeKind: time ? timeKind : 'unspecified', cancellationPolicy: policy, participants: all.every((id) => people.includes(id)) ? [] : people,
       ...(richiedeTappa ? { itemIds: [tappa] } : {}),
     }
-    // BOOK-025: la data cambia e la tappa sta in un altro giorno → scelta esplicita, la tappa non si sposta da sola
-    const altro = b && !saltaAvviso && tappa ? tappeInAltroGiorno(trip, b.id, date).filter((t) => t.itemId === tappa) : []
-    if (altro.length) return setAvvisoData(altro)
     // DAY-020, BR-39: solo con ora prestabilita e solo su conferma si propone di vincolare l'orario della tappa
     let vincola = false
     const tp = tappa ? trip.days.flatMap((d) => d.items).find((i) => i.id === tappa) : undefined
@@ -184,10 +211,29 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
           />
         </Gruppo>
         <Gruppo titolo={tt('Quando')}>
-          <div className="fa-2c dt">
-            <Campo label={tt('Data')} type="date" icon="cal" value={date} onChange={(v) => (setDate(v), until && until < v ? setUntil(v) : null)} />
-            <Campo label={tt('Ora')} type="time" icon="clock" value={time} onChange={setTime} />
-          </div>
+          {richiedeTappa ? (
+            <div className="fa-fld">
+              <label htmlFor="pr-tappa">{tt('Tappa')}</label>
+              <span className="fa-in">
+                <select id="pr-tappa" value={tappa} onChange={(e) => { const id = e.currentTarget.value; if (id === NUOVA) return apriNuovaTappa(); const d = id ? giornoDellaTappa(trip, id)?.date : undefined; setTappa(id); if (d && until && until < d) setUntil(d); setErrors({ ...errors, tappa: undefined }) }} aria-invalid={!!errors.tappa}>
+                  <option value="">{tt('Scegli una tappa…')}</option>
+                  {scelte.map((t) => (
+                    <option key={t.itemId} value={t.itemId}>{`${formatShort(t.date)}${t.time ? ` ${t.time}` : ''} · ${t.title}${t.stessoGiorno ? tt(' (stesso giorno)') : ''}`}</option>
+                  ))}
+                  {soloLettura(trip) ? null : <option value={NUOVA}>{tt('＋ Nuova tappa…')}</option>}
+                </select>
+              </span>
+              {errors.tappa ? <Errore>{errors.tappa}</Errore> : <span className="fa-help">{scelte.length === 0 ? tt('Non ci sono ancora tappe: scegli «Nuova tappa» per crearla da qui.') : tt('Le prime sono le tappe dello stesso giorno o luogo. Non c’è? Scegli «Nuova tappa».')}</span>}
+            </div>
+          ) : null}
+          {dataTappa ? (
+            <Campo label={tt('Ora')} type="time" icon="clock" value={time} onChange={setTime} hint={tt('Il giorno è quello della tappa: {data}.', { data: formatShort(dataTappa) })} />
+          ) : (
+            <div className="fa-2c dt">
+              <Campo label={tt('Data')} type="date" icon="cal" value={date} onChange={(v) => (setDate(v), until && until < v ? setUntil(v) : null)} />
+              <Campo label={tt('Ora')} type="time" icon="clock" value={time} onChange={setTime} />
+            </div>
+          )}
           {time ? (
             <div className="fa-fld" role="group" aria-label={tt('L’ora è')}>
               {tt('L’ora è')}
@@ -199,22 +245,8 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
             </div>
           ) : null}
           <Interruttore label={tt('Dura più giorni')} hint={piuGiorni ? tt('Scegli il giorno in cui finisce.') : tt('Per un pass o un noleggio di più giorni.')} isSelected={piuGiorni} onChange={(v) => (setPiuGiorni(v), v ? null : setUntil(''))} />
-          {piuGiorni ? <Campo label={tt('Fino al')} type="date" icon="cal" value={until} onChange={setUntil} min={date || undefined} /> : null}
+          {piuGiorni ? <Campo label={tt('Fino al')} type="date" icon="cal" value={until} onChange={setUntil} min={giorno || undefined} /> : null}
           {errors.when ? <Errore>{errors.when}</Errore> : null}
-          {richiedeTappa ? (
-            <div className="fa-fld">
-              <label htmlFor="pr-tappa">{tt('Tappa')}</label>
-              <span className="fa-in">
-                <select id="pr-tappa" value={tappa} onChange={(e) => (setTappa(e.currentTarget.value), setErrors({ ...errors, tappa: undefined }))} aria-invalid={!!errors.tappa}>
-                  <option value="">{tt('Scegli una tappa…')}</option>
-                  {scelte.map((t) => (
-                    <option key={t.itemId} value={t.itemId}>{`${formatShort(t.date)}${t.time ? ` ${t.time}` : ''} · ${t.title}${t.stessoGiorno ? tt(' (stesso giorno)') : ''}`}</option>
-                  ))}
-                </select>
-              </span>
-              {errors.tappa ? <Errore>{errors.tappa}</Errore> : <span className="fa-help">{scelte.length === 0 ? tt('Non ci sono ancora tappe: aggiungila prima nel giorno.') : tt('Le prime sono le tappe dello stesso giorno o luogo.')}</span>}
-            </div>
-          ) : null}
         </Gruppo>
         <Gruppo titolo={tt('Costo')}>
           <PerChi trip={trip} meId={me?.id} value={people} onChange={setWho} />
@@ -270,24 +302,23 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
       <ModalePremium open={limiteRaggiunto} onClose={() => setLimiteRaggiunto(false)} titolo={tt('Hai raggiunto il limite di {n} file', { n: limite })}>
         {premium ? tt('Una prenotazione può avere al massimo {n} file. Toglierne uno per aggiungerne un altro.', { n: limite }) : tt('Senza premium una prenotazione può avere al massimo {n} file. Se ne vuoi di più serve l’account premium: ne puoi allegare fino a {max}.', { n: limite, max: MAX_FILE_PREMIUM })}
       </ModalePremium>
-      {avvisoData ? (
-        <Foglio open title={tt('La tappa è in un altro giorno')} onClose={() => setAvvisoData(null)}>
-          <p className="fa-m" style={{ margin: 0 }}>
-            {tt('«{title}» sta nel giorno {v1}, la prenotazione ora è del {v2}. La tappa non si sposta da sola.', { title: avvisoData[0].title, v1: formatShort(avvisoData[0].date), v2: formatShort(date) })}
-          </p>
-          <Pulsante
-            isDisabled={!trip.days.some((d) => d.date === date)}
-            onPress={async () => {
-              const dayId = trip.days.find((d) => d.date === date)?.id
-              if (dayId) await tr.moveItemToDay(trip.id, avvisoData[0].itemId, dayId)
-              setAvvisoData(null)
-              void submit({ preventDefault() {} }, true)
-            }}
-          >
-            {tt('Aggiorna la tappa')}
-          </Pulsante>
-          <Pulsante color="secondary" onPress={() => setAvvisoData(null)}>{tt('Collega diversamente')}</Pulsante>
-          <Pulsante color="tertiary" onPress={() => (setAvvisoData(null), void submit({ preventDefault() {} }, true))}>{tt('Mantieni con avviso')}</Pulsante>
+      {nuova ? (
+        <Foglio
+          open
+          title={tt('Nuova tappa')}
+          onClose={() => setNuova(null)}
+          footer={
+            <Pulsante isLoading={creando} onPress={() => void creaTappa()}>
+              {tt('Crea la tappa e collegala')}
+            </Pulsante>
+          }
+        >
+          <div className="frm" style={{ display: 'grid', gap: 16 }}>
+            <CampoScelta label={tt('Giorno della tappa')} value={nuova.dayId} onChange={(v) => setNuova({ ...nuova, dayId: v, error: undefined })} options={trip.days.map((d) => ({ value: d.id, label: `${formatShort(d.date)}${d.city ? ` · ${d.city}` : ''}` }))} />
+            <Campo label={tt('Titolo della tappa')} value={nuova.title} onChange={(v) => setNuova({ ...nuova, title: v, error: undefined })} placeholder={tt('es. Cena al ristorante')} maxLength={80} />
+            <Campo label={tt('Ora della tappa')} type="time" icon="clock" da00 value={nuova.time} onChange={(v) => setNuova({ ...nuova, time: v })} />
+            {nuova.error ? <Errore>{nuova.error}</Errore> : <span className="fa-help">{tt('Giorno, titolo e ora vengono dalla prenotazione: cambiali se serve. Tornando indietro ritrovi la prenotazione come l’hai lasciata.')}</span>}
+          </div>
         </Foglio>
       ) : null}
     {nodoConflitto}

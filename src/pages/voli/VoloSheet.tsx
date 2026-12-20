@@ -1,5 +1,7 @@
 // Foglio «Nuovo volo» / «Modifica volo» (#36, #58), a gruppi: Volo, Tratte (ognuna con il percorso, la durata e i posti,
 // lo scalo tra due tratte), Costo, Bagaglio e regole, Altri dettagli (terminal, gate, imbarco, fusi, apertura del check-in).
+import { CampiBagagli } from './CampiBagagli'
+import { bagagliDa, erroreRiga, righeDa, type RigaBagaglio } from '../../lib/bagagli'
 import { paesiDi, paeseDelGiorno } from '../../lib/paesi'
 import { DocumentiCollegati } from '../documenti/DocumentiCollegati'
 import { Fragment, useState } from 'react'
@@ -67,6 +69,7 @@ export function VoloSheet({ trip, flight, open, onClose }: Props) {
   // chi viaggia: a parte dalla divisione del costo (si può pagare il volo di un'altra persona)
   const [pass, setPass] = useState<string[]>(() => (flight ? passeggeriVolo(flight, trip.travelers) : all))
   const [baggage, setBaggage] = useState(flight?.baggage ?? '')
+  const [bagagli, setBagagli] = useState<RigaBagaglio[]>(() => righeDa(flight?.bagagli))
   const [policy, setPolicy] = useState(flight?.policy ?? '')
   const firstTz = flight?.legs[0]?.fromTz
   const [checkin, setCheckin] = useState(() => {
@@ -117,15 +120,16 @@ export function VoloSheet({ trip, flight, open, onClose }: Props) {
       const arr = zonedToInstant(l.arriveDate, l.arriveTime, l.toTz)
       if (legDuration({ depart: dep, arrive: arr }) <= 0) err.legs[l.key] = tt('{n}l\'arrivo è prima della partenza (controlla date e fusi).', { n })
     })
+    const errBagagli = bagagli.some((x) => erroreRiga(x))
     setErrors(err)
-    if (err.title || err.cost || err.paidBy || Object.keys(err.legs).length > 0 || pc === false) return
+    if (errBagagli || err.title || err.cost || err.paidBy || Object.keys(err.legs).length > 0 || pc === false) return
     const v = pag.valori()
 
     const checkinAt = checkin.date && checkin.time && firstTz !== '' ? zonedToInstant(checkin.date, checkin.time, legs[0].fromTz) : ''
     const forCosto = who.length === 0 || all.every((id) => who.includes(id)) ? [] : who
     const input: FlightInput = {
       title, airline, bookingRef, cost: amount, currency, scope, paid, notes,
-      baggage, policy, checkinAt,
+      baggage, bagagli: bagagliDa(bagagli), policy, checkinAt,
       ...(paid && amount
         ? { paidBy: v.paidBy, payerIds: v.payerIds.length > 1 ? v.payerIds : [], payerAmounts: v.payerAmounts, splitMode: v.splitMode, splitShares: v.splitShares }
         : { paidBy: flight?.paidBy, payerIds: flight?.payerIds ?? [], payerAmounts: flight?.payerAmounts, splitMode: flight?.splitMode, splitShares: flight?.splitShares }),
@@ -293,7 +297,8 @@ export function VoloSheet({ trip, flight, open, onClose }: Props) {
         </Gruppo>
 
         <Gruppo titolo={tt('Bagaglio e regole')}>
-          <Campo label={tt('Bagaglio')} value={baggage} onChange={setBaggage} placeholder={tt('es. 1 valigia da 23 kg')} />
+          <CampiBagagli righe={bagagli} onChange={setBagagli} />
+          <Campo label={tt('Altro sul bagaglio')} value={baggage} onChange={setBaggage} placeholder={tt('es. Bagaglio speciale incluso')} />
           <Campo label={tt('Cambio e rimborso')} textarea value={policy} onChange={setPolicy} placeholder={tt('es. Cambio gratuito fino a 24 ore prima')} />
           <Campo label={tt('Note')} textarea value={notes} onChange={setNotes} placeholder={tt('es. Check-in online 24 ore prima')} />
         </Gruppo>

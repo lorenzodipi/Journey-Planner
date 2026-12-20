@@ -289,8 +289,10 @@ export interface Flight {
   forTravelers?: string[]
   /** Passeggeri del volo (migrazione 0054), a parte dal costo. Assente = non scelto: valgono `forTravelers`; `[]` = tutti. */
   passengerIds?: string[]
-  /** dalla migrazione 0021 */
+  /** dalla migrazione 0021: testo libero sul bagaglio (dalla 0074 «Altro sul bagaglio») */
   baggage?: string
+  /** dalla migrazione 0074: bagagli per tipo, quanti e peso di ciascuno */
+  bagagli?: Bagaglio[]
   policy?: string
   /** apertura del check-in online (istante ISO) */
   checkinAt?: string
@@ -675,4 +677,11 @@ export interface BudgetPersone {
   /** quante persone hanno messo un budget, su quante sono nel viaggio */
   persone: number
   viaggiatori: number
+}
+
+/** Bagagli di un volo (0074): un tipo, quanti e il peso di ciascuno; più righe dello stesso tipo per pesi diversi. */
+export interface Bagaglio {
+  tipo: 'zaino' | 'valigia'
+  n: number
+  kg?: number
 }

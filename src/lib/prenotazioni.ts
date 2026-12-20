@@ -111,14 +111,6 @@ export function giornoDellaTappa(trip: Trip, itemId: string): { date: string; ti
   return undefined
 }
 
-/** Tappe collegate che stanno in un giorno diverso dalla data della prenotazione (BOOK-025). */
-export function tappeInAltroGiorno(trip: Trip, bookingId: string, nuovaData: string): { itemId: string; title: string; date: string }[] {
-  if (!nuovaData) return []
-  return tappeDi(trip, bookingId)
-    .map((id) => ({ itemId: id, ...(giornoDellaTappa(trip, id) ?? { date: '', title: '' }) }))
-    .filter((t) => t.date && t.date !== nuovaData)
-}
-
 export type QuandoPrenotazione = 'ok' | 'da-pianificare' | 'fuori-periodo'
 export function quando(b: Pick<Booking, 'validFrom'>, trip: Pick<Trip, 'startDate' | 'endDate' | 'timezone'>): QuandoPrenotazione {
   if (!b.validFrom) return 'da-pianificare'

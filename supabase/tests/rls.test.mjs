@@ -1441,6 +1441,21 @@ await asUser(null, 'postgres')
   await asUser(null, 'postgres')
 }
 
+// 0074: bagagli del volo (zainetti e valigie, quanti e peso)
+{
+  await asUser(null, 'postgres')
+  await runMigration('0074_voli_bagagli.sql')
+  await runMigration('0074_voli_bagagli.sql') // si può rilanciare
+  const tB = (await db.query(`insert into trips (title, owner_id, timezone, theme) values ('Bagagli','${A}','Europe/Rome','japan') returning id`)).rows[0].id
+  await asUser(A)
+  const fId = (await db.query(`insert into flights (trip_id, title, currency, scope, paid, bagagli) values ($1, 'Volo', 'EUR', 'total', false, $2) returning id`, [tB, JSON.stringify([{ tipo: 'zaino', n: 1, kg: 7 }, { tipo: 'valigia', n: 2, kg: 23 }])])).rows[0].id
+  const letti = (await db.query(`select bagagli from flights where id = $1`, [fId])).rows[0].bagagli
+  check('0074 i bagagli si salvano e si rileggono', letti.length === 2 && letti[1].kg === 23)
+  check('0074 senza bagagli la lista è vuota', (await db.query(`insert into flights (trip_id, title, currency, scope, paid) values ($1, 'Volo 2', 'EUR', 'total', false) returning bagagli`, [tB])).rows[0].bagagli.length === 0)
+  await throws('0074 i bagagli sono sempre una lista', () => db.query(`update flights set bagagli = '{"tipo":"zaino"}' where id = $1`, [fId]))
+  await asUser(null, 'postgres')
+}
+
 // service_role (script di import): solo le tabelle concesse, nessuna cancellazione
 await asUser(null, 'service_role')
 const svcTrip = (await db.query(`select id from trips limit 1`)).rows

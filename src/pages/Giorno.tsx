@@ -18,9 +18,8 @@ import { useDaySegments } from '../state/daySegments'
 import { useHere } from '../state/here'
 import { showToast } from '../state/toast'
 import { useTrip, useTrips } from '../state/trip'
-import type { Booking, DayItem, Expense, ItemStatus, Stay } from '../types'
+import type { DayItem, Expense, ItemStatus, Stay } from '../types'
 import { GiornoSheet } from './giorno/GiornoSheet'
-import { PrenotazioneSheet } from './prenotazioni/PrenotazioneSheet'
 import { DayMapPanel } from '../ui/DayMapPanel'
 import { PulsanteIcona, Pulsante, Sezione } from '../faraway/base'
 import { useConferma } from '../faraway/Foglio'
@@ -72,7 +71,6 @@ export function DettaglioGiorno({ id, incastrato }: { id: string; incastrato?: b
   const search = useSearch()
   const [sheet, setSheet] = useState<Sheet>(null)
   const [modificaGiorno, setModificaGiorno] = useState(false)
-  const [prenotazione, setPrenotazione] = useState<Booking | null>(null)
   const [spesa, setSpesa] = useState<Expense | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const [highlight, setHighlight] = useState<string | null>(null)
@@ -383,7 +381,7 @@ export function DettaglioGiorno({ id, incastrato }: { id: string; incastrato?: b
               <Sezione title={tt('Prenotazioni del giorno')} right={<Link href="/altro/prenotazioni" className="fa-lnk">{tt('Tutte')}</Link>} />
               <div className="fa-list">
                 {bookings.map(({ booking: b, tappa }) => (
-                  <Riga key={b.id} icon="i-sez-ticket" title={b.title} sub={[tappa ? tt('Tappa: {title}', { title: tappa.title }) : trip.bookingLinks ? tt('Non collegata a una tappa') : '', b.code ? tt('Codice {code}', { code: b.code }) : ''].filter(Boolean).join(' · ') || tt('Prenotazione')} onPress={() => setPrenotazione(b)} />
+                  <Riga key={b.id} icon="i-sez-ticket" title={b.title} sub={[tappa ? tt('Tappa: {title}', { title: tappa.title }) : trip.bookingLinks ? tt('Non collegata a una tappa') : '', b.code ? tt('Codice {code}', { code: b.code }) : ''].filter(Boolean).join(' · ') || tt('Prenotazione')} onPress={() => navigate(`/altro/prenotazioni?apri=${b.id}`)} />
                 ))}
               </div>
             </section>
@@ -441,7 +439,6 @@ export function DettaglioGiorno({ id, incastrato }: { id: string; incastrato?: b
       {stayEdit ? <AlloggioSheet key={stayEdit.id} trip={trip} stay={stayEdit} open onClose={() => setStayEdit(null)} /> : null}
       {confirmNode}
       {modificaGiorno ? <GiornoSheet key={day.id} day={day} open onClose={() => setModificaGiorno(false)} /> : null}
-      {prenotazione ? <PrenotazioneSheet key={prenotazione.id} trip={trip} booking={prenotazione} open onClose={() => setPrenotazione(null)} /> : null}
       {spesa ? <SpesaSheet key={spesa.id} trip={trip} expense={spesa} open onClose={() => setSpesa(null)} /> : null}
     </Schermata>
   )
