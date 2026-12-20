@@ -1253,9 +1253,6 @@ dialog.fa-mod:focus{outline:none}
 .fa-bagagli .rg>.fa-ib{flex:none;margin-bottom:4px}
 .fa-bagagli .agg{justify-self:center;min-height:44px;padding:0 8px;text-align:center}
 
-/* Ora da computer: l'icona dell'orologio è il pulsante che apre la rotellina (il campo si scrive con la tastiera) */
-.fa-in .fa-inico{display:flex;align-items:center;justify-content:center;flex:none;padding:0;margin:0;border:0;background:none;color:inherit;cursor:pointer;border-radius:8px}
-.fa-in .fa-inico:hover{color:var(--azzurro-ink)}
 
 /* Righe che si aprono (Quando e Cambio di una nazione nel foglio del viaggio): valore e freccia a destra, la freccia gira da aperta */
 .fa-apri{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;min-height:44px;padding:4px 0;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}

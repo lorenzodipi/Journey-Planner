@@ -5,7 +5,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import { Button as AriaButton, Dialog as AriaDialog, DialogTrigger as AriaDialogTrigger, Link as AriaLink, Menu as AriaMenu, MenuItem as AriaMenuItem, MenuTrigger as AriaMenuTrigger, OverlayArrow as AriaOverlayArrow, Popover as AriaPopover, Switch as AriaSwitch, Radio as AriaRadio, RadioGroup as AriaRadioGroup } from 'react-aria-components'
 import { cx } from './cx'
-import { apriSelettore, selettoreAlTocco } from '../lib/picker'
+import { apriSelettore } from '../lib/picker'
 import { Loader } from './Loader'
 import { Sv, type SvName } from './icons'
 import { dentroTastierino, risultato, Tastierino, useTastierino } from './Tastierino'
@@ -311,8 +311,6 @@ export function Campo({ label, value, onChange, placeholder, type = 'text', inpu
   const ph = placeholder ?? segnaposto(label, type, !!textarea)
   const mostrato = value || (anteprima ? '00:00' : '')
   const pickerVuoto = (type === 'date' || type === 'time') && !mostrato
-  // ora da computer: il clic sul campo fa scrivere, l'icona dell'orologio apre la rotellina (vedi selettoreAlTocco)
-  const scriviOra = type === 'time' && !selettoreAlTocco()
   const apri = (el: HTMLInputElement) => {
     if (da00 && type === 'time' && !value) flushSync(() => setAnteprima(true))
     apriSelettore(el)
@@ -332,15 +330,11 @@ export function Campo({ label, value, onChange, placeholder, type = 'text', inpu
         </label>
       )}
       <span className={cx('fa-in', textarea && 'ta', error && 'bad', pickerVuoto && 'vuoto')}>
-        {ic && scriviOra ? (
-          <button type="button" className="fa-inico" tabIndex={-1} aria-label={t('Apri la rotellina dell’ora')} onClick={() => { const el = document.getElementById(id) as HTMLInputElement | null; if (el) { el.focus(); apri(el) } }}>
-            <Sv name={ic} size={20} />
-          </button>
-        ) : ic ? <Sv name={ic} size={20} /> : null}
+        {ic ? <Sv name={ic} size={20} /> : null}
         {textarea ? (
           <textarea ref={focoTa} id={id} value={value} placeholder={ph} onChange={(e) => onChange(e.currentTarget.value)} aria-invalid={error ? true : undefined} aria-describedby={described} maxLength={rest.maxLength} rows={3} />
         ) : (
-          <input ref={foco} id={id} type={type} inputMode={conTastierino ? 'none' : importo ? 'decimal' : inputMode} value={mostrato} placeholder={ph} onChange={(e) => { setAnteprima(false); onChange(e.currentTarget.value) }} onFocus={conTastierino ? () => setTastiera(true) : undefined} onBlur={(e) => { if (conTastierino && dentroTastierino(e.relatedTarget, e.currentTarget)) return; setAnteprima(false); risolvi(); setTastiera(false); onBlur?.() }} onKeyDown={(e) => { if (importo && e.key === 'Enter' && risultato(value) !== null) { e.preventDefault(); risolvi() } onKeyDown?.(e); if (type === 'search') chiudiTastieraAInvio(e) }} onClick={type === 'date' || (type === 'time' && !scriviOra) ? (e) => apri(e.currentTarget) : undefined} aria-invalid={error ? true : undefined} aria-describedby={described} {...rest} />
+          <input ref={foco} id={id} type={type} inputMode={conTastierino ? 'none' : importo ? 'decimal' : inputMode} value={mostrato} placeholder={ph} onChange={(e) => { setAnteprima(false); onChange(e.currentTarget.value) }} onFocus={conTastierino ? () => setTastiera(true) : undefined} onBlur={(e) => { if (conTastierino && dentroTastierino(e.relatedTarget, e.currentTarget)) return; setAnteprima(false); risolvi(); setTastiera(false); onBlur?.() }} onKeyDown={(e) => { if (importo && e.key === 'Enter' && risultato(value) !== null) { e.preventDefault(); risolvi() } onKeyDown?.(e); if (type === 'search') chiudiTastieraAInvio(e) }} onClick={type === 'date' || type === 'time' ? (e) => apri(e.currentTarget) : undefined} aria-invalid={error ? true : undefined} aria-describedby={described} {...rest} />
         )}
         {pickerVuoto ? <span className="ph" aria-hidden="true">{ph}</span> : null}
         {(type === 'search' || cancellabile) && !textarea && value ? <BottoneCancella campoId={id} etichetta={type === 'time' ? t('Togli l’ora') : undefined} rientra={type !== 'time'} onPulisci={() => onChange('')} /> : null}
