@@ -239,6 +239,11 @@ dialog.fa-dlg[open]>.fa-sheet{animation:fa-up 220ms cubic-bezier(.32,.72,0,1)}
 
 /* corpo del foglio: l'intestazione e i pulsanti restano fermi, scorre solo il contenuto */
 .fa-sheet>.fb{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:8px;margin:-8px}
+/* barra di scorrimento dei fogli (si vede da computer): sottile e discreta, non quella spessa del sistema */
+.fa-sheet>.fb{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink-muted) 45%,transparent) transparent}
+.fa-sheet>.fb::-webkit-scrollbar{width:6px}
+.fa-sheet>.fb::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ink-muted) 45%,transparent);border-radius:3px}
+.fa-sheet>.fb::-webkit-scrollbar-track{background:transparent}
 .fa-sheet>.grab,.fa-sheet>.hd,.fa-sheet>.st,.fa-sheet>.bt{flex:0 0 auto}
 .fa-sheet .frm{overflow:visible}
 .fa-sheet.full .bt{margin-top:16px}
