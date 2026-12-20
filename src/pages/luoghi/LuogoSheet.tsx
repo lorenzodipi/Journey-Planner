@@ -340,7 +340,7 @@ export function LuogoSheet({ trip, place, open, onClose, focusPosition }: Props)
             }}
             trailing={<PulsanteIcona icon="search" label={tt('Cerca il link')} isDisabled={leggoLink || !mapsUrl.trim()} onPress={() => void leggiLink()} />}
             positive={linkHint?.ok ? linkHint.text : undefined}
-            hint={leggoLink ? tt('Leggo il link…') : linkHint ? (linkHint.ok ? undefined : linkHint.text) : tt('Anche il link corto che copi dall’app di Google Maps.')}
+            hint={leggoLink ? tt('Leggo il link…') : linkHint ? (linkHint.ok ? undefined : linkHint.text) : undefined}
           />
           {daGoogle ? <RiquadroGoogle luogo={daGoogle} /> : null}
         </Gruppo>

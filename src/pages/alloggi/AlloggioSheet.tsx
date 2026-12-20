@@ -219,7 +219,7 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
                 void leggiLink()
               }
             }}
-            hint={mapsInfo || t('Anche il link corto che copi dall’app di Google Maps.')}
+            hint={mapsInfo || undefined}
             trailing={
               puoiIncollare && !mapsUrl.trim() ? (
                 <button type="button" className="fa-btn soft sm" style={{ minHeight: 36, padding: '0 16px' }} onClick={() => void incolla()}>

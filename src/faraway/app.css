@@ -214,15 +214,17 @@ dialog.fa-dlg[open]>.fa-sheet{animation:fa-up 220ms cubic-bezier(.32,.72,0,1)}
 .fa-stay .ok.td{background:var(--corallo-solid);color:var(--on-corallo-solid)}
 .fa-stay .fr{display:flex;align-items:center;justify-content:space-between;gap:var(--space-md)}
 .fa-stay .fr .k{display:block;font:400 14px/20px var(--font-sans);color:var(--on-tinta-muted)}
-.fa-stay .fr .cd{font:600 18px/24px var(--font-sans);letter-spacing:.04em;font-variant-numeric:tabular-nums}
-/* card chiusa dell'alloggio: check-in, check-out e camera un po' più grandi (le celle si rimpiccioliscono da sole se non ci stanno, data-adatta) */
-.fa-stay .f3 .k{font:400 14px/20px var(--font-sans)}
-.fa-stay .f3 b{font:600 18px/24px var(--font-sans)}
-.fa-stay .f3 em{font:400 14px/20px var(--font-sans);white-space:nowrap}
-.fa-stay .indirizzo{font-size:15px}
-/* card stretta (telefono da 320 px, colonne del pieghevole): restano le misure di prima, così niente si rimpicciolisce troppo */
+/* card chiusa dell'alloggio: titoli e valori grandi; Check-in e Check-out affiancati, la Camera va a capo su una riga sua */
+.fa-stay .f3{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:var(--space-sm)}
+.fa-stay .f3>div:last-child{grid-column:1/-1}
+.fa-stay .f3 .k,.fa-stay .fr .k{font:400 15px/20px var(--font-sans)}
+.fa-stay .f3 b{font:600 20px/26px var(--font-sans)}
+.fa-stay .f3 em{font:400 15px/20px var(--font-sans);white-space:nowrap}
+.fa-stay .fr .cd{font:600 20px/26px var(--font-sans);letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.fa-stay .indirizzo{font-size:16px;line-height:22px}
+/* card stretta (telefono da 320 px, colonne del pieghevole): un po' meno, così niente va a capo */
 .fa-stay{container-type:inline-size}
-@container (max-width:300px){.fa-stay .f3 .k,.fa-stay .fr .k{font:400 13px/18px var(--font-sans)}.fa-stay .f3 b,.fa-stay .fr .cd{font-size:17px}.fa-stay .f3 em{font:400 13px/18px var(--font-sans);white-space:normal}.fa-stay .indirizzo{font-size:14px}}
+@container (max-width:300px){.fa-stay .f3 .k,.fa-stay .fr .k{font:400 14px/20px var(--font-sans)}.fa-stay .f3 b,.fa-stay .fr .cd{font-size:18px;line-height:24px}.fa-stay .f3 em{font:400 14px/20px var(--font-sans);white-space:normal}.fa-stay .indirizzo{font-size:15px;line-height:20px}}
 .fa-stay .dt{display:grid;gap:var(--space-md);padding-top:var(--space-sm)}
 .fa-stay .dl{display:grid;gap:var(--space-sm);margin:0}
 .fa-stay .dl>div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:var(--space-md);font:400 14px/20px var(--font-sans)}
