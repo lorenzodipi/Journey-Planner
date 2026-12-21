@@ -1456,6 +1456,50 @@ await asUser(null, 'postgres')
   await asUser(null, 'postgres')
 }
 
+// 0075: passare la proprietà e uscire dal viaggio
+{
+  await asUser(null, 'postgres')
+  await runMigration('0075_proprieta_e_uscita.sql')
+  await runMigration('0075_proprieta_e_uscita.sql') // si può rilanciare
+  const P = 'a0750000-0000-0000-0000-00000000000'
+  await db.exec(`insert into auth.users (id, email) values ('${P}1','p1@test.it'),('${P}2','p2@test.it'),('${P}3','p3@test.it'),('${P}4','p4@test.it')`)
+  const tp = (await db.query(`insert into trips (title, owner_id, timezone, theme) values ('Proprietà','${P}1','Europe/Rome','japan') returning id`)).rows[0].id
+  await db.exec(`insert into trip_members (trip_id, user_id, role) values ('${tp}','${P}2','editor'),('${tp}','${P}3','viewer')`)
+  await db.exec(`insert into trip_travelers (trip_id, name, user_id) values ('${tp}','Uno','${P}1'),('${tp}','Due','${P}2')`)
+  await asUser(P + '2')
+  await throws('0075 chi non è creatore non passa la proprietà', () => db.query(`select public.trasferisci_proprieta($1, $2)`, [tp, P + '2']))
+  await asUser(P + '1')
+  await throws('0075 non si passa a sé stessi', () => db.query(`select public.trasferisci_proprieta($1, $2)`, [tp, P + '1']))
+  await throws('0075 non si passa a un visualizzatore', () => db.query(`select public.trasferisci_proprieta($1, $2)`, [tp, P + '3']))
+  await throws('0075 non si passa a chi non è nel viaggio', () => db.query(`select public.trasferisci_proprieta($1, $2)`, [tp, P + '4']))
+  await throws('0075 il creatore non esce senza passare la proprietà', () => db.query(`select public.esci_dal_viaggio($1)`, [tp]))
+  await db.query(`select public.trasferisci_proprieta($1, $2)`, [tp, P + '2'])
+  await asUser(null, 'postgres')
+  const ruoli = Object.fromEntries((await db.query(`select user_id, role from trip_members where trip_id = $1`, [tp])).rows.map((r) => [r.user_id, r.role]))
+  check('0075 il nuovo creatore è owner e il vecchio partecipante', ruoli[P + '2'] === 'owner' && ruoli[P + '1'] === 'editor', JSON.stringify(ruoli))
+  check('0075 trips.owner_id segue', (await db.query(`select owner_id from trips where id = $1`, [tp])).rows[0].owner_id === P + '2')
+  await asUser(P + '1')
+  await throws('0075 il vecchio creatore non passa più la proprietà', () => db.query(`select public.trasferisci_proprieta($1, $2)`, [tp, P + '1']))
+  await db.query(`select public.esci_dal_viaggio($1)`, [tp])
+  await asUser(null, 'postgres')
+  check('0075 chi esce non è più membro', (await db.query(`select 1 from trip_members where trip_id = $1 and user_id = $2`, [tp, P + '1'])).rows.length === 0)
+  const nome = (await db.query(`select user_id from trip_travelers where trip_id = $1 and name = 'Uno'`, [tp])).rows[0]
+  check('0075 il suo nome resta nel viaggio senza account', nome && nome.user_id === null)
+  await asUser(P + '1')
+  await throws('0075 dopo l\'uscita non si esce di nuovo', () => db.query(`select public.esci_dal_viaggio($1)`, [tp]))
+  await asUser(P + '3')
+  await db.query(`select public.esci_dal_viaggio($1)`, [tp])
+  await asUser(null, 'postgres')
+  check('0075 anche un visualizzatore può uscire', (await db.query(`select 1 from trip_members where trip_id = $1 and user_id = $2`, [tp, P + '3'])).rows.length === 0)
+  await asUser(null, 'anon')
+  await throws('0075 senza accesso non si passa la proprietà', () => db.query(`select public.trasferisci_proprieta($1, $2)`, [tp, P + '2']))
+  await throws('0075 senza accesso non si esce', () => db.query(`select public.esci_dal_viaggio($1)`, [tp]))
+  await asUser(null, 'postgres')
+  const esp75 = (await db.query(`select p.proname as fn from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')`)).rows.map((r) => r.fn)
+  check('0075 nessuna funzione SECURITY DEFINER si chiama da anon', esp75.length === 0, esp75.join(', '))
+}
+
 // service_role (script di import): solo le tabelle concesse, nessuna cancellazione
 await asUser(null, 'service_role')
 const svcTrip = (await db.query(`select id from trips limit 1`)).rows

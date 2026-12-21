@@ -113,6 +113,10 @@ interface TripsValue {
   removeViewer: (tripId: string, userId: string) => Result
   cancelInvite: (id: string) => Result
   removeMember: (tripId: string, userId: string | undefined, travelerId: string) => Result
+  /** 0075: il creatore passa la proprietà a un altro partecipante */
+  transferOwnership: (tripId: string, userId: string) => Result
+  /** 0075: esce dal viaggio (il creatore prima passa la proprietà) */
+  leaveTrip: (tripId: string) => Result
   /** Inviti ricevuti da accettare o rifiutare. */
   receivedInvites: ReceivedInvite[]
   refreshInvites: () => Promise<void>
@@ -654,6 +658,8 @@ export function TripProvider({ children }: { children: ReactNode }) {
     removeViewer: (tripId, userId) => run(() => api.removeViewer(tripId, userId)),
     cancelInvite: (id) => run(() => api.cancelInvite(id), ['trips']),
     removeMember: (tripId, userId, travelerId) => run(() => api.removeMember(tripId, userId, travelerId), ['trips']),
+    transferOwnership: (tripId, userId) => run(() => api.transferOwnership(tripId, userId)),
+    leaveTrip: (tripId) => run(() => api.leaveTrip(tripId)),
     receivedInvites,
     refreshInvites,
     respondInvite: async (id, accept) => {

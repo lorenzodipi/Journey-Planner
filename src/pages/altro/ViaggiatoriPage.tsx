@@ -2,6 +2,7 @@
 // «Rimuovi dal viaggio» e «Invita una persona» solo per chi ha creato il viaggio. Visualizzatori (0049): li invitano creatore
 // e partecipanti (dopo la 0050), si possono rendere partecipanti o togliere; il visualizzatore vede la pagina senza azioni.
 import { useEffect, useState } from 'react'
+import { useLocation } from 'wouter'
 import { soloLettura } from '../../lib/ruolo'
 import { visualizzatoriAttivi } from '../../lib/tripApi'
 import { erroreInvito, invitiVisibili, riepilogoPartecipanti, ruoloTesto, scadenzaTesto, STATO_INVITO } from '../../lib/inviti'
@@ -12,6 +13,8 @@ import { LinkAccount } from '../../ui/LinkAccount'
 import { Avatar, Banner, Campo, Pillola, Pulsante, Segmenti } from '../../faraway/base'
 import { useAuth } from '../../lib/auth'
 import { Foglio, useConferma } from '../../faraway/Foglio'
+import { useConfermaCentrata } from '../../faraway/Modale'
+import { showAvviso } from '../../state/avviso'
 import { Sv } from '../../faraway/icons'
 import { Azioni, KV, RigaApribile, useUnaAperta } from '../../faraway/Righe'
 import { Affianca, BarraIndietro, Colonna, Schermata } from '../../faraway/shell'
@@ -25,6 +28,8 @@ export function ViaggiatoriPage() {
   const t = useTrips()
   const me = useMe(trip)
   const [ask, confirmNode] = useConferma()
+  const [askCentro, confermaCentro] = useConfermaCentrata()
+  const [, navigate] = useLocation()
   const open = useUnaAperta()
   const [invita, setInvita] = useState(false)
   const [email, setEmail] = useState('')
@@ -77,6 +82,34 @@ export function ViaggiatoriPage() {
     if (!ok) return
     const m = await faiOcc(`rimuovi:${p.id}`, () => t.removeMember(trip.id, p.userId, p.id))
     showToast(m ?? tt('{name} non è più nel viaggio', { name: p.name }))
+  }
+
+  async function passaProprieta(userId: string, nome: string) {
+    const ok = await askCentro({
+      title: tt('Passare il viaggio a {nome}?', { nome }),
+      message: tt('{nome} diventa il creatore: invita e toglie le persone, può eliminare il viaggio. Tu resti tra i viaggiatori come partecipante e non puoi riprenderti il ruolo da solo.', { nome }),
+      confirm: tt('Passa il viaggio'),
+      cancel: tt('Tienilo tu'),
+    })
+    if (!ok) return
+    const m = await faiOcc(`proprieta:${userId}`, () => t.transferOwnership(trip.id, userId))
+    showToast(m ?? tt('{nome} ora è il creatore del viaggio', { nome }))
+  }
+
+  async function esci() {
+    const titolo = trip.title
+    const ok = await askCentro({
+      title: tt('Uscire da «{titolo}»?', { titolo }),
+      message: tt('Non vedi più il viaggio. Le spese già divise con te restano nei conti e il tuo nome resta tra i viaggiatori. Per rientrare serve un nuovo invito.', { titolo }),
+      confirm: tt('Esci dal viaggio'),
+      cancel: tt('Resta nel viaggio'),
+    })
+    if (!ok) return
+    const m = await faiOcc('esci', () => t.leaveTrip(trip.id))
+    if (m) return showToast(m)
+    // si torna a «Tutti i viaggi», mai dentro un altro viaggio scelto da noi
+    navigate('/viaggi', { replace: true })
+    showAvviso({ title: tt('Sei uscito dal viaggio'), message: tt('«{titolo}» non è più tra i tuoi viaggi. Per rientrare serve un nuovo invito.', { titolo }) })
   }
 
   async function salvaNome() {
@@ -154,6 +187,7 @@ export function ViaggiatoriPage() {
             {rinomina ? <Campo label={tt('Nome')} value={rinomina.nome} onChange={(v) => setRinomina({ ...rinomina, nome: v })} maxLength={40} autoFocus /> : null}
           </Foglio>
           {confirmNode}
+          {confermaCentro}
         </>
       }
     >
@@ -191,6 +225,23 @@ export function ViaggiatoriPage() {
                   </Pulsante>
                 </Azioni>
               ) : null}
+              {sono && !creatore && !lettura ? (
+                <Azioni>
+                  <Pulsante size="sm" color="tertiary-destructive" iconLeading="out" isLoading={occ === 'esci'} onPress={() => void esci()}>
+                    {tt('Esci dal viaggio')}
+                  </Pulsante>
+                </Azioni>
+              ) : null}
+              {sono && creatore && trip.myRole === 'owner' ? (
+                <KV icon="info" title={tt('Per uscire dal viaggio')} sub={trip.travelers.some((x) => x.role === 'editor' && x.userId) ? tt('Prima passa il viaggio a un altro partecipante: tocca la sua riga e scegli «Passa il viaggio».') : tt('Prima invita un altro partecipante e passagli il viaggio. Se il viaggio non ti serve più, puoi eliminarlo dalla sua scheda.')} />
+              ) : null}
+              {creatore && !sono && !lettura && p.userId && p.role === 'editor' ? (
+                <Azioni>
+                  <Pulsante size="sm" color="secondary" iconLeading="user" isLoading={occ === `proprieta:${p.userId}`} onPress={() => void passaProprieta(p.userId as string, p.name)}>
+                    {tt('Passa il viaggio a {nome}', { nome: p.name })}
+                  </Pulsante>
+                </Azioni>
+              ) : null}
               {puoiRimuovere ? (
                 <Azioni>
                   <Pulsante size="sm" color="tertiary-destructive" iconLeading="trash" isLoading={occ === `rimuovi:${p.id}`} onPress={() => void rimuovi(p.id)}>
@@ -223,6 +274,13 @@ export function ViaggiatoriPage() {
                   onToggle={() => open.toggle(`v:${v.userId}`)}
                 >
                   <KV icon="user" title={tt('Visualizzatore')} sub={tt('Non è tra i viaggiatori: niente spese, checklist, luoghi, prenotazioni e documenti')} />
+                  {lettura && io ? (
+                    <Azioni>
+                      <Pulsante size="sm" color="tertiary-destructive" iconLeading="out" isLoading={occ === 'esci'} onPress={() => void esci()}>
+                        {tt('Esci dal viaggio')}
+                      </Pulsante>
+                    </Azioni>
+                  ) : null}
                   {lettura ? null : (
                     <Azioni>
                       <Pulsante size="sm" color="secondary" iconLeading="user" isLoading={occ === `promuovi:${v.userId}`} onPress={() => void promuovi(v.userId, nome)}>

@@ -939,6 +939,18 @@ export async function removeMember(tripId: string, userId: string | undefined, t
   await removeTraveler(travelerId)
 }
 
+/** Chi ha creato il viaggio ne passa la proprietà a un altro partecipante (0075): lui resta partecipante. */
+export async function transferOwnership(tripId: string, userId: string): Promise<void> {
+  const { error } = await client().rpc('trasferisci_proprieta', { _trip: tripId, _user: userId })
+  if (error) throw error
+}
+
+/** Esce dal viaggio (0075): il creatore prima passa la proprietà. Il suo nome resta tra i viaggiatori, senza account. */
+export async function leaveTrip(tripId: string): Promise<void> {
+  const { error } = await client().rpc('esci_dal_viaggio', { _trip: tripId })
+  if (error) throw error
+}
+
 /** Inviti ricevuti e ancora aperti (funzione my_invites, migrazione 0027); senza la migrazione non ce ne sono. */
 export async function fetchReceivedInvites(): Promise<ReceivedInvite[]> {
   try {

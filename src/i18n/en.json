@@ -2806,5 +2806,20 @@
  "File successivo": "Next file",
  "Obelisco e memoriale": "Obelisk and memorial",
  "Cimitero": "Cemetery",
- "Spiaggia e mare": "Beach and sea"
+ "Spiaggia e mare": "Beach and sea",
+ "Passare il viaggio a {nome}?": "Hand the trip over to {nome}?",
+ "{nome} diventa il creatore: invita e toglie le persone, può eliminare il viaggio. Tu resti tra i viaggiatori come partecipante e non puoi riprenderti il ruolo da solo.": "{nome} becomes the creator: invites and removes people, can delete the trip. You stay on the trip as a participant and can't take the role back yourself.",
+ "Passa il viaggio": "Hand over the trip",
+ "Tienilo tu": "Keep it",
+ "{nome} ora è il creatore del viaggio": "{nome} is now the creator of the trip",
+ "Uscire da «{titolo}»?": "Leave “{titolo}”?",
+ "Non vedi più il viaggio. Le spese già divise con te restano nei conti e il tuo nome resta tra i viaggiatori. Per rientrare serve un nuovo invito.": "You will no longer see the trip. Expenses already split with you stay in the accounts and your name stays among the travellers. To get back in you need a new invite.",
+ "Esci dal viaggio": "Leave the trip",
+ "Resta nel viaggio": "Stay on the trip",
+ "Sei uscito dal viaggio": "You left the trip",
+ "«{titolo}» non è più tra i tuoi viaggi. Per rientrare serve un nuovo invito.": "“{titolo}” is no longer among your trips. To get back in you need a new invite.",
+ "Passa il viaggio a {nome}": "Hand the trip over to {nome}",
+ "Per uscire dal viaggio": "To leave the trip",
+ "Prima passa il viaggio a un altro partecipante: tocca la sua riga e scegli «Passa il viaggio».": "First hand the trip over to another participant: tap their row and choose “Hand the trip over”.",
+ "Prima invita un altro partecipante e passagli il viaggio. Se il viaggio non ti serve più, puoi eliminarlo dalla sua scheda.": "First invite another participant and hand the trip over. If you no longer need the trip, you can delete it from its sheet."
 }
