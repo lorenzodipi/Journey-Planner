@@ -129,7 +129,7 @@ export function AnteprimaSpille({ spille, onTutte }: { spille: Spilla[]; onTutte
           )
         })}
       </ul>
-      <button type="button" className="fa-lnk" style={{ justifySelf: 'start', display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: 0 }} onClick={onTutte}>
+      <button type="button" className="fa-lnk" style={{ justifySelf: 'end', display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: 0 }} onClick={onTutte}>
         {tt('Vedi tutte le spille')}
       </button>
     </div>
