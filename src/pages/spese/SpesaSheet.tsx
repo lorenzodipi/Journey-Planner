@@ -175,7 +175,7 @@ export function SpesaSheet({ trip, expense: netta, open, onClose, category: cat0
       ...(expense ? {} : { id }),
       label: label.trim(),
       category: category.trim() || 'Altro',
-      ...(newCat && category.trim() ? { categoryIcon: icona ?? iconaDalNome(category) } : {}),
+      ...(newCat && category.trim() ? { categoryIcon: icona ?? (trip.expenseCategories.some((c) => c.label.toLowerCase() === category.trim().toLowerCase()) ? undefined : iconaDalNome(category)) } : {}),
       amount: amount as number,
       currency: side,
       // il cambio resta scritto sulla spesa: i totali di ieri non cambiano se domani il cambio si muove

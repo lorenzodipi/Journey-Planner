@@ -229,7 +229,7 @@ export function LuogoSheet({ trip, place, open, onClose, focusPosition }: Props)
     setBusy(true)
     setError(null)
     const input: PlaceInput = {
-      ...(otherCat && category.trim() ? { categoryIcon: icona ?? iconaDalNome(category) } : {}),
+      ...(otherCat && category.trim() ? { categoryIcon: icona ?? (trip.categories.some((c) => c.label.toLowerCase() === category.trim().toLowerCase()) ? undefined : iconaDalNome(category)) } : {}),
       name,
       nameLocal,
       city,

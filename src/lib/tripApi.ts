@@ -1018,7 +1018,11 @@ async function resolveCategory(tripId: string, label: string, known: Category[],
   const clean = label.trim()
   if (!clean) return null
   const hit = known.find((c) => c.label.toLowerCase() === clean.toLowerCase())
-  if (hit) return hit.id
+  if (hit) {
+    // chi ha scelto un'icona per una categoria che esiste già (stesso nome) la cambia: prima veniva ignorata
+    if (icon && hit.icon !== icon) await client().from('categories').update({ icon }).eq('id', hit.id)
+    return hit.id
+  }
   const id = await creaCategoria(tripId, clean, known)
   // l'icona è facoltativa: senza la migrazione 0041 la categoria si crea lo stesso
   if (id && icon) await client().from('categories').update({ icon }).eq('id', id)

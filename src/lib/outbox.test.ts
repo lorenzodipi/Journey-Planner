@@ -82,6 +82,17 @@ describe('coda offline: vista locale', () => {
     expect(shown.expenses.every((x) => x.categoryId === shown.expenseCategories[0].id)).toBe(true)
   })
 
+  it('l\'icona scelta per una categoria che esiste già con lo stesso nome la aggiorna', () => {
+    const first = expenseEntry(trip, { ...input, categoryIcon: 'fun' })
+    const base = applyQueue([trip], [entry('1', first.ops, first.local)])[0]
+    const second = expenseEntry(base, { ...input, label: 'Opera', category: 'cibo', categoryIcon: 'theater' })
+    expect(second.ops).toHaveLength(3) // icona + spesa + quote, nessuna nuova categoria
+    expect(second.ops[0]).toMatchObject({ k: 'update', table: 'expense_categories', patch: { icon: 'theater' } })
+    // senza icona scelta, quella della categoria resta com'è
+    const third = expenseEntry(base, { ...input, label: 'Altro', category: 'cibo' })
+    expect(third.ops).toHaveLength(2)
+  })
+
   it('senza categoria: nessuna categoria creata e spesa senza collegamento', () => {
     const e = expenseEntry(trip, { ...input, category: '  ' })
     expect(e.ops).toHaveLength(2)
