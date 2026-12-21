@@ -1161,7 +1161,7 @@ dialog.fa-mod:focus{outline:none}
 .fa-spille{list-style:none;margin:0;padding:0;display:grid;font-size:14px;grid-template-columns:repeat(auto-fill,minmax(max(88px,6.3em),1fr));gap:16px 8px}
 .fa-spille-g .fa-spilla-c .fa-spilla-b{width:100%;flex:none}
 .fa-spille-g .fa-spilla-c b{min-height:40px;display:flex;align-items:flex-start;justify-content:center}
-.fa-spilla-f{display:grid;justify-items:center;align-content:end;gap:4px;width:100%;margin-top:auto}
+.fa-spilla-f{display:grid;justify-items:center;align-content:center;gap:4px;width:100%;min-height:24px;margin-top:auto}
 .fa-spilla-c{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;min-width:0}
 .fa-spilla-c b{font:600 14px/20px var(--font-sans);overflow-wrap:anywhere}
 .fa-spilla-c .r{font:400 12px/16px var(--font-sans);color:var(--mu,var(--ink-muted));overflow-wrap:anywhere}
@@ -1170,7 +1170,7 @@ dialog.fa-mod:focus{outline:none}
 .fa-spilla-c .st.argento{background:#e3e7ec;color:#353b44}
 .fa-spilla-c .st.oro{background:#fbe9a6;color:#5a3a00}
 .fa-spilla-c.da .st{color:var(--ink-muted)}
-.fa-spilla-c .fa-pbar{width:100%;margin-top:4px}
+.fa-spilla-c .fa-pbar{width:100%;margin-top:0}
 /* spilla presa: immagine e nome aprono il popup (PopupSpilla) */
 .fa-spilla-b{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;max-width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:center;cursor:pointer;border-radius:12px;-webkit-tap-highlight-color:transparent}
 .fa-spilla-b:focus-visible{outline:2px solid var(--azzurro-solid);outline-offset:4px}

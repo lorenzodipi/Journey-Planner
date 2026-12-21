@@ -46,15 +46,12 @@ function Casella({ s, onApri }: { s: Spilla; onApri: (s: Spilla) => void }) {
         <b>{nascosta ? <span aria-label={tt('Spilla segreta')}>{titolo}</span> : titolo}</b>
       </Tocca>
       <span className="r">{nascosta ? tt('Spilla segreta') : s.regola}</span>
-      {/* stato, barra e «Ne mancano» stanno in fondo alla casella: nella stessa riga sono tutti alla stessa altezza */}
+      {/* in fondo alla casella, a un'altezza fissa: nella stessa riga barre e stati sono tutti allineati. Le spille a livelli mostrano solo la barra (il metallo si vede dall'immagine), le altre lo stato */}
       <div className="fa-spilla-f">
-        {/* da prendere con la barra: la barra e «Ne mancano» bastano */}
-        {s.livello > 0 || nascosta || s.need === undefined ? <span className={`st${s.metallo ? ` ${s.metallo}` : ''}`}>{nascosta ? tt('Da scoprire') : stato(s)}</span> : null}
-        {!nascosta && s.need !== undefined && s.have !== undefined ? (
-          <>
-            <Barra value={s.have} max={s.need} label={tt('{titolo}: {have} su {need}', { titolo: s.titolo, have: s.have, need: s.need })} />
-            <span className="r">{s.mancano}</span>
-          </>
+        {nascosta || !s.livelli ? (
+          <span className="st">{nascosta ? tt('Da scoprire') : stato(s)}</span>
+        ) : s.need !== undefined && s.have !== undefined ? (
+          <Barra value={s.have} max={s.need} label={tt('{titolo}: {have} su {need}', { titolo: s.titolo, have: s.have, need: s.need })} />
         ) : null}
       </div>
     </li>
