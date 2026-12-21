@@ -1,5 +1,6 @@
 // Prenotazioni (#40): pillole per tipo, gruppi per giorno, orario e righe compatte.
 import { corrisponde } from './cerca'
+import { categoryIcon } from './categoryIcon'
 import type { Booking, BookingStatus, BookingType, Trip } from '../types'
 import { dateInZone, formatInZone } from './flights'
 import { LINGUA, t as tt } from '../i18n'
@@ -98,6 +99,32 @@ export function tappePerScelta(trip: Trip, dataPrenotazione: string, luogo: stri
     }
   const rank = (t: TappaScelta) => (t.stessoGiorno && t.stessoLuogo ? 0 : t.stessoGiorno ? 1 : t.stessoLuogo ? 2 : 3)
   return out.sort((a, b) => rank(a) - rank(b) || a.date.localeCompare(b.date) || (a.time ?? '99').localeCompare(b.time ?? '99'))
+}
+
+const NON_ATTIVITA = new Set<string>(['shield', 'connection', 'stay', 'grocery', 'cash', 'health', 'laundry', 'clothes', 'gift', 'shopping'])
+
+/** Tipo della prenotazione dedotto dalla tappa: prima la categoria (della tappa o del suo luogo), poi il genere della tappa. */
+export function tipoDallaTappa(trip: Trip, itemId: string): BookingType {
+  const it = trip.days.flatMap((d) => d.items).find((x) => x.id === itemId)
+  if (!it) return 'other'
+  const luogo = it.placeId ? trip.places.find((p) => p.id === it.placeId) : undefined
+  const cat = (it.categoryId ? trip.categories.find((c) => c.id === it.categoryId)?.label : undefined) || luogo?.category || ''
+  const icona = cat.trim() ? categoryIcon(cat) : 'pin'
+  if (icona === 'food' || icona === 'restaurant' || icona === 'cafe') return 'restaurant'
+  if (icona === 'train' || icona === 'transit' || icona === 'airport') return 'train'
+  if (icona === 'parking' || icona === 'fuel') return 'rental'
+  if (icona === 'ticket') return 'ticket'
+  if (icona !== 'pin') return NON_ATTIVITA.has(icona) ? 'other' : 'activity'
+  return it.kind === 'meal' ? 'restaurant' : it.kind === 'transport' || it.kind === 'flight' ? 'train' : it.kind === 'visit' ? 'activity' : 'other'
+}
+
+/** Città della tappa: quella del luogo collegato, altrimenti quella del giorno. */
+export function cittaDellaTappa(trip: Trip, itemId: string): string {
+  for (const d of trip.days) {
+    const it = d.items.find((x) => x.id === itemId)
+    if (it) return (it.placeId ? trip.places.find((p) => p.id === it.placeId)?.city : '') || d.city || ''
+  }
+  return ''
 }
 
 export const tappeDi = (trip: Trip, bookingId: string): string[] => (trip.bookingLinks ?? []).filter((l) => l.bookingId === bookingId).map((l) => l.itemId)

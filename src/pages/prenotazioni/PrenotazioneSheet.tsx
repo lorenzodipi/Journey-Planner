@@ -1,17 +1,16 @@
-// Foglio «Nuova prenotazione» / «Modifica prenotazione» (#40), a gruppi: Che cosa (tipo e stato a riquadri, persone con il
-// contatore), Quando (data, ora, «Dura più giorni», tappa), Costo, Fornitore e allegato, Altri dettagli (contatto, cancellazione).
+// Foglio «Nuova prenotazione» / «Modifica prenotazione» (#40), a gruppi: Tappa (per prima: da lei arrivano tipo, luogo e giorno), Che cosa (titolo, dettaglio,
+// persone, stato), Quando (ora, «Dura più giorni»), Costo, Fornitore e allegato, Altri dettagli (contatto, cancellazione).
 import { tripToday } from '../../lib/today'
 import { soloLettura } from '../../lib/ruolo'
 import { TappaSheet } from '../giorno/TappaSheet'
 import { useConflitto } from '../../faraway/useConflitto'
 import { useRef, useState } from 'react'
-import { BOOKING_LABEL, BOOKING_NEW_TYPES } from '../../lib/bookingMeta'
 import { checkFile, fileDellaPrenotazione, limiteFile, MAX_FILE_PREMIUM, nomeDalPercorso } from '../../lib/bookingFiles'
 import { usePremium } from '../../lib/premium'
 import { ModalePremium } from '../../faraway/ModalePremium'
 import { dateInZone } from '../../lib/flights'
 import { amountToText, parseAmount } from '../../lib/money'
-import { oraPrenotazione, STATO_LABEL, tappeDi, giornoDellaTappa, tappePerScelta } from '../../lib/prenotazioni'
+import { oraPrenotazione, STATO_LABEL, tappeDi, giornoDellaTappa, tappePerScelta, tipoDallaTappa, cittaDellaTappa } from '../../lib/prenotazioni'
 import { safeUrl, type BookingInput } from '../../lib/planningData'
 import { useMe } from '../../state/me'
 import { compilati, costoTotale } from '../../lib/moduli'
@@ -21,6 +20,7 @@ import { schema } from '../../lib/schema'
 import type { Booking, Day, BookingStatus, BookingType, TimeKind, Trip } from '../../types'
 import { formatShort } from '../../lib/dates'
 import { Campo, Chip, Interruttore, Pulsante } from '../../faraway/base'
+import { CampoCerca } from '../../faraway/CampoCerca'
 import { CampoCosto } from '../../faraway/CampoImporto'
 import { AltriDettagli, Contatore, Gruppo, PerChi, Riquadri } from '../../faraway/Moduli'
 import { totaleVoce, usePagamentoVoce } from '../spese/pagamentoVoce'
@@ -28,14 +28,6 @@ import { Foglio, useConferma } from '../../faraway/Foglio'
 import { Sv } from '../../faraway/icons'
 import { t as tt } from '../../i18n'
 
-/** Voce dell'elenco delle tappe che apre «Nuova tappa». */
-const NUOVA = '__nuova__'
-const TIPO_GLIFO: Record<BookingType, string> = {
-  restaurant: 'g-cat-restaurant', activity: 'g-cat-attraction', train: 'g-tra-train', rental: 'g-tra-car', other: 'g-cat-pin',
-  ticket: 'g-sez-ticket', insurance: 'g-sez-shield', esim: 'g-sez-sim', flight: 'g-tra-plane', hotel: 'g-sez-bed',
-}
-/** Nomi corti per i riquadri (tre per riga a 320 px). */
-const TIPO_BREVE: Partial<Record<BookingType, string>> = { insurance: tt('Polizza'), esim: 'eSIM' }
 /** «L’ora è»: come leggere l'orario della prenotazione. */
 const ORA_TIPI: [TimeKind, string][] = [['fixed', tt('Esatta')], ['window', tt('Una finestra')], ['indicative', tt('Indicativa')], ['unspecified', tt('Non lo so')]]
 
@@ -59,10 +51,7 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
   const me = useMe(trip)
   const tz = trip.timezone
   const all = trip.travelers.map((p) => p.id)
-  const tipi: BookingType[] = b && !BOOKING_NEW_TYPES.includes(b.type) ? [b.type, ...BOOKING_NEW_TYPES] : BOOKING_NEW_TYPES
-  const [type, setType] = useState<BookingType>(b?.type ?? 'restaurant')
   const [title, setTitle] = useState(b?.title ?? '')
-  const [place, setPlace] = useState(b?.place ?? '')
   const [detail, setDetail] = useState(b?.detail ?? '')
   const [party, setParty] = useState(b?.partySize ? String(b.partySize) : '')
   const [date, setDate] = useState(b?.validFrom ? dateInZone(b.validFrom, tz) : '')
@@ -106,7 +95,12 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
     setErrors({ ...errors, tappa: undefined })
     showToast(tt('Tappa creata e collegata'))
   }
-  const scelte = tappePerScelta(trip, date, place)
+  const scelte = tappePerScelta(trip, date, '')
+  const voci = scelte.map((x) => ({ id: x.itemId, label: x.title, detail: `${formatShort(x.date)}${x.time ? ` ${x.time}` : ''}${x.city ? ` · ${x.city}` : ''}`, altro: `${x.city} ${x.date}` }))
+  // il tipo e il luogo arrivano dalla tappa; aprendo una prenotazione senza cambiare tappa restano quelli salvati
+  const tappaIniziale = b ? (tappeDi(trip, b.id)[0] ?? '') : ''
+  const type: BookingType = b && (!tappa || tappa === tappaIniziale) ? b.type : tappa ? tipoDallaTappa(trip, tappa) : 'other'
+  const place = b && tappa === tappaIniziale && b.place ? b.place : tappa ? cittaDellaTappa(trip, tappa) : ''
   const [errors, setErrors] = useState<{ title?: string; when?: string; url?: string; cost?: string; paidBy?: string; party?: string; file?: string; tappa?: string; form?: string }>({})
   const [busy, setBusy] = useState(false)
   const people = who.length === 0 ? all : who
@@ -178,13 +172,33 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
       }
     >
       <form id="prenotazione-form" className="frm grp" onSubmit={submit} noValidate>
+        {richiedeTappa ? (
+          <Gruppo titolo={tt('A quale tappa appartiene')}>
+            <CampoCerca
+              label={tt('Tappa')}
+              value={tappa}
+              voci={voci}
+              icon="search"
+              placeholder={tt('Scrivi il nome della tappa')}
+              error={errors.tappa}
+              hint={voci.length === 0 ? tt('Non ci sono ancora tappe: creane una da qui.') : tt('Scrivi per cercare tra le tappe del viaggio. Il tipo e il giorno arrivano da lei.')}
+              onChange={(id) => {
+                setTappa(id)
+                const d = id ? giornoDellaTappa(trip, id)?.date : undefined
+                if (d && until && until < d) setUntil(d)
+                setErrors({ ...errors, tappa: undefined })
+              }}
+            />
+            {soloLettura(trip) ? null : (
+              <Pulsante size="sm" color="tertiary" iconLeading="plus" onPress={apriNuovaTappa}>
+                {tt('Nuova tappa')}
+              </Pulsante>
+            )}
+          </Gruppo>
+        ) : null}
         <Gruppo titolo={tt('Che cosa')}>
-          <Riquadri<BookingType> label={tt('Tipo')} cols={3} value={type} onChange={(x) => x && setType(x)} options={tipi.map((x) => ({ value: x, label: TIPO_BREVE[x] ?? BOOKING_LABEL[x], glifo: TIPO_GLIFO[x] }))} />
           <Campo label={tt('Titolo')} value={title} onChange={setTitle} placeholder={tt('es. Cena al ristorante')} error={errors.title} />
-          <div className="fa-2c">
-            <Campo label={tt('Luogo')} icon="pin" value={place} onChange={setPlace} placeholder={tt('Città')} />
-            <Campo label={tt('Dettaglio')} value={detail} onChange={setDetail} placeholder={tt('es. Tavolo 6')} maxLength={40} />
-          </div>
+          <Campo label={tt('Dettaglio')} value={detail} onChange={setDetail} placeholder={tt('es. Tavolo 6')} maxLength={40} />
           <Contatore label={tt('Persone')} hint={tt('Quante persone sono nella prenotazione')} value={party.trim() && Number.isFinite(Number(party)) ? Number(party) : null} onChange={(n) => (setParty(n === null ? '' : String(n)), setErrors({ ...errors, party: undefined }))} vuoto />
           {errors.party ? <Errore>{errors.party}</Errore> : null}
           <Riquadri<BookingStatus>
@@ -200,21 +214,6 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
           />
         </Gruppo>
         <Gruppo titolo={tt('Quando')}>
-          {richiedeTappa ? (
-            <div className="fa-fld">
-              <label htmlFor="pr-tappa">{tt('Tappa')}</label>
-              <span className="fa-in">
-                <select id="pr-tappa" value={tappa} onChange={(e) => { const id = e.currentTarget.value; if (id === NUOVA) return apriNuovaTappa(); const d = id ? giornoDellaTappa(trip, id)?.date : undefined; setTappa(id); if (d && until && until < d) setUntil(d); setErrors({ ...errors, tappa: undefined }) }} aria-invalid={!!errors.tappa}>
-                  <option value="">{tt('Scegli una tappa…')}</option>
-                  {scelte.map((t) => (
-                    <option key={t.itemId} value={t.itemId}>{`${formatShort(t.date)}${t.time ? ` ${t.time}` : ''} · ${t.title}${t.stessoGiorno ? tt(' (stesso giorno)') : ''}`}</option>
-                  ))}
-                  {soloLettura(trip) ? null : <option value={NUOVA}>{tt('＋ Nuova tappa…')}</option>}
-                </select>
-              </span>
-              {errors.tappa ? <Errore>{errors.tappa}</Errore> : <span className="fa-help">{scelte.length === 0 ? tt('Non ci sono ancora tappe: scegli «Nuova tappa» per crearla da qui.') : tt('Le prime sono le tappe dello stesso giorno o luogo. Non c’è? Scegli «Nuova tappa».')}</span>}
-            </div>
-          ) : null}
           {/* il giorno è sempre quello della tappa: niente campo «Data» (senza la migrazione 0031 resta, non c'è la tappa) */}
           {richiedeTappa ? (
             <>
