@@ -1527,6 +1527,52 @@ await asUser(null, 'postgres')
   check('0076 nessuna funzione SECURITY DEFINER si chiama da anon', esp76.length === 0, esp76.join(', '))
 }
 
+// 0077: i documenti di chi esce dal viaggio passano a un'altra persona
+{
+  await asUser(null, 'postgres')
+  await runMigration('0077_documenti_proprietario_che_esce.sql')
+  await runMigration('0077_documenti_proprietario_che_esce.sql') // si può rilanciare
+  const R = 'a0770000-0000-0000-0000-00000000000'
+  await db.exec(`insert into auth.users (id, email) values ('${R}1','r1@test.it'),('${R}2','r2@test.it'),('${R}3','r3@test.it'),('${R}4','r4@test.it'),('${R}5','r5@test.it')`)
+  const tr = (await db.query(`insert into trips (title, owner_id, timezone, theme) values ('Uscita','${R}1','Europe/Rome','japan') returning id`)).rows[0].id
+  // ordine di ingresso: R1 creatore, R2 editor (primo), R3 editor, R4 visualizzatore, R5 editor (ultimo)
+  await db.exec(`delete from trip_members where trip_id='${tr}'`)
+  await db.exec(`insert into trip_members (trip_id, user_id, role, created_at) values
+    ('${tr}','${R}1','owner','2026-01-01'),('${tr}','${R}2','editor','2026-01-02'),('${tr}','${R}3','editor','2026-01-03'),
+    ('${tr}','${R}4','viewer','2026-01-04'),('${tr}','${R}5','editor','2026-01-05')`)
+  await db.exec(`insert into trip_travelers (trip_id, name, user_id) values ('${tr}','Tre','${R}3'),('${tr}','Cinque','${R}5')`)
+  const mkd = async (nome, vis) => (await db.query(`insert into documents (trip_id,file_path,name,visibility,owner_id) values ($1,$2,$3,$4,$5) returning id`, [tr, `${tr}/doc/${nome}`, nome, vis, R + '2'])).rows[0].id
+  const dTutti = await mkd('tutti.pdf', 'all')
+  const dScelti = await mkd('scelti.pdf', 'selected')
+  const dPrivato = await mkd('privato.pdf', 'private')
+  const dNessuno = await mkd('nessuno.pdf', 'selected')
+  const trav5 = (await db.query(`select id from trip_travelers where trip_id=$1 and user_id=$2`, [tr, R + '5'])).rows[0].id
+  const trav4 = (await db.query(`insert into trip_travelers (trip_id, name, user_id) values ($1,'Quattro',$2) returning id`, [tr, R + '4'])).rows[0].id
+  await db.query(`insert into document_access (document_id,traveler_id) values ($1,$2)`, [dScelti, trav5])
+  await db.query(`insert into document_access (document_id,traveler_id) values ($1,$2)`, [dNessuno, trav4]) // solo un visualizzatore: non può modificare
+  await asUser(R + '2')
+  await db.query(`select public.esci_dal_viaggio($1)`, [tr])
+  await asUser(null, 'postgres')
+  const prop = Object.fromEntries((await db.query(`select name, owner_id from documents where trip_id=$1`, [tr])).rows.map((r) => [r.name, r.owner_id]))
+  check('0077 «tutti»: passa al creatore del viaggio', prop['tutti.pdf'] === R + '1', String(prop['tutti.pdf']))
+  check('0077 «scelti»: passa a chi è tra le persone scelte e può modificare', prop['scelti.pdf'] === R + '5', String(prop['scelti.pdf']))
+  check('0077 il privato non passa a nessuno', prop['privato.pdf'] === R + '2', String(prop['privato.pdf']))
+  check('0077 «scelti» senza nessuno che possa modificare resta com\'è', prop['nessuno.pdf'] === R + '2', String(prop['nessuno.pdf']))
+  // il creatore passa la proprietà e il nuovo proprietario esce: per «tutti» sceglie il primo editor entrato (R3), non il visualizzatore
+  await asUser(R + '1')
+  await db.query(`select public.trasferisci_proprieta($1, $2)`, [tr, R + '3'])
+  await asUser(null, 'postgres')
+  await db.query(`update documents set owner_id=$2 where id=$1`, [dTutti, R + '5'])
+  await db.query(`delete from trip_members where trip_id=$1 and user_id=$2`, [tr, R + '5'])
+  check('0077 tolto dal viaggio: «tutti» passa al nuovo creatore se può vederlo', (await db.query(`select owner_id from documents where id=$1`, [dTutti])).rows[0].owner_id === R + '3')
+  await asUser(R + '3')
+  check('0077 il nuovo proprietario può modificare il documento', (await db.query(`update documents set name='tutti2.pdf' where id=$1 returning id`, [dTutti])).rows.length === 1)
+  await asUser(null, 'postgres')
+  const esp77 = (await db.query(`select p.proname as fn from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')`)).rows.map((r) => r.fn)
+  check('0077 nessuna funzione SECURITY DEFINER si chiama da anon', esp77.length === 0, esp77.join(', '))
+}
+
 // service_role (script di import): solo le tabelle concesse, nessuna cancellazione
 await asUser(null, 'service_role')
 const svcTrip = (await db.query(`select id from trips limit 1`)).rows
