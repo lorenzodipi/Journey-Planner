@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react'
 import { descrizioneSpilla, GRUPPI_SPILLE, nomeMetallo, type Spilla } from '../lib/spille'
 import { LATO_SPILLA, pixelSpilla } from './spilleDisegni'
 import { Barra } from './base'
-import { Sv } from './icons'
 import { Modale } from './Modale'
 import { t as tt } from '../i18n'
 
@@ -137,7 +136,6 @@ export function AnteprimaSpille({ spille, onTutte }: { spille: Spilla[]; onTutte
       </ul>
       <button type="button" className="fa-lnk" style={{ justifySelf: 'start', display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: 0 }} onClick={onTutte}>
         {tt('Vedi tutte le spille')}
-        <Sv name="chev" size={16} />
       </button>
     </div>
   )
