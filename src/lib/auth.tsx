@@ -140,9 +140,10 @@ export function prendiPaginaDopoUscita(): string {
 }
 
 /** Dopo l'accesso si sceglie il viaggio (riaprendo l'app senza uscire, invece, si torna dov'eri). */
-function segnaSceltaViaggio() {
+function segnaSceltaViaggio(si = true) {
   try {
-    localStorage.setItem(SCEGLI_DOPO_ACCESSO, '1')
+    if (si) localStorage.setItem(SCEGLI_DOPO_ACCESSO, '1')
+    else localStorage.removeItem(SCEGLI_DOPO_ACCESSO)
   } catch {
     // ignorato
   }
@@ -249,9 +250,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     async signIn(email, password, captcha) {
       if (!supabase) return { messaggio: t('Supabase non è configurato.') }
-      const { error } = await attendi(() => supabase!.auth.signInWithPassword({ email: email.trim(), password, ...(captcha ? { options: { captchaToken: captcha } } : {}) }))
-      if (error) return { messaggio: translateError(error), ...(error.code === 'email_not_confirmed' || /email not confirmed/i.test(error.message) ? { daConfermare: true } : {}) }
+      // il segno va messo PRIMA: l'evento di accesso arriva mentre la richiesta è ancora in corso e l'app lo legge subito
       segnaSceltaViaggio()
+      const { error } = await attendi(() => supabase!.auth.signInWithPassword({ email: email.trim(), password, ...(captcha ? { options: { captchaToken: captcha } } : {}) }))
+      if (error) segnaSceltaViaggio(false)
+      if (error) return { messaggio: translateError(error), ...(error.code === 'email_not_confirmed' || /email not confirmed/i.test(error.message) ? { daConfermare: true } : {}) }
       return null
     },
     async signUp({ nome, cognome, username, email, password, invito, captcha }) {
