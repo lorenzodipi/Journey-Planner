@@ -73,6 +73,8 @@ export function TrasportoSheet({ trip, transport: t, date, focus, open, onClose 
   const [errors, setErrors] = useState<{ from?: string; to?: string; when?: string; cost?: string; paidBy?: string; form?: string }>({})
   const [busy, setBusy] = useState(false)
   const people = who.length === 0 ? all : who
+  // senza un importo maggiore di zero non si mostra niente del costo (per chi, pagato, chi ha pagato): confonderebbe
+  const haCosto = (parseAmount(cost) ?? 0) > 0
   const pag = usePagamentoVoce({ trip, voce: t, meId: me?.id, people, totale: totaleVoce(cost, scope, people.length), currency })
 
   async function submit(e: { preventDefault(): void }) {
@@ -176,10 +178,14 @@ export function TrasportoSheet({ trip, transport: t, date, focus, open, onClose 
           />
         </Gruppo>
         <Gruppo titolo={tt('Costo')}>
-          <PerChi trip={trip} meId={me?.id} value={people} onChange={setWho} />
           <CampoCosto trip={trip} label={tt('Costo')} cost={cost} currency={currency} onChange={(c, v) => (setCost(c), setCurrency(v))} error={errors.cost} autoFocus={focus === 'prezzo'} />
-          <Interruttore label={tt('Pagato')} hint={paid ? tt('Con un costo, il trasporto diventa una spesa.') : tt('Non pagato')} isSelected={paid} onChange={setPaid} />
-          {paid && cost.trim() ? pag.vista(errors.paidBy) : null}
+          {haCosto ? (
+            <>
+              <PerChi trip={trip} meId={me?.id} value={people} onChange={setWho} />
+              <Interruttore label={tt('Pagato')} hint={paid ? tt('Con un costo, il trasporto diventa una spesa.') : tt('Non pagato')} isSelected={paid} onChange={setPaid} />
+              {paid ? pag.vista(errors.paidBy) : null}
+            </>
+          ) : null}
         </Gruppo>
         <Gruppo titolo={tt('Biglietto')}>
           <Campo label={tt('Operatore')} value={operator} onChange={setOperator} placeholder={tt('Nome della compagnia')} />

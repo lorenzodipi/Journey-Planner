@@ -8,7 +8,7 @@ import { Autocomplete, Input as AriaInput, Label as AriaLabel, ListBox, ListBoxI
 import { formatDuration, parseDuration } from '../../lib/duration'
 import { formatMoney, parseAmount, round2 } from '../../lib/money'
 import type { ItemInput } from '../../lib/tripApi'
-import { categoriaDaTappa } from '../../lib/ricevuta'
+import { categoriaDaTappa, iconaSpesaDi } from '../../lib/ricevuta'
 import { checkPayers, checkSplit } from '../../lib/ripartizione'
 import { DivisioneEditor, PagantiEditor, payersFromRows, sharesFrom, type PayRow } from '../spese/SpesaAvanzata'
 import { durata } from '../../lib/tappa'
@@ -28,7 +28,6 @@ import { UltimaModifica } from '../../faraway/UltimaModifica'
 import { LOCALE, nomeCategoria, t as tt } from '../../i18n'
 import { dateInZone } from '../../lib/flights'
 import { fxOf } from '../../lib/budget'
-import { iconaSpesa } from '../../lib/ricevuta'
 import { speseDellaTappa, totaleSpese } from '../../lib/speseTappa'
 import { lordo } from '../../lib/rimborsoSpesa'
 import { Ic } from '../../ui/Sprite'
@@ -117,6 +116,8 @@ export function TappaSheet({ trip, day: day0, item, open, onClose, dayNumber: da
   const suggestions = focusTitle && q.length >= 1 ? cercaPerRilevanza(trip.places.filter((p) => p.id !== scelto), q, (p) => p.name, (p) => [p.nameLocal, p.city, p.category, p.note]).slice(0, 5) : []
 
   const amount = cost.trim() ? parseAmount(cost) : null
+  // senza un importo maggiore di zero non si mostra niente del costo (chi ha pagato, come dividere): confonderebbe
+  const haCosto = (amount ?? 0) > 0
   const people = who.length > 0 ? who.length : trip.travelers.length
   const divisa = mode !== 'equal' && who.length > 1
   const each = amount && people > 0 ? round2(amount / people) : null
@@ -173,7 +174,7 @@ export function TappaSheet({ trip, day: day0, item, open, onClose, dayNumber: da
         label: linked && item && linked.label.trim() !== item.title.trim() ? linked.label : title.trim(),
         ...(giornoSpesa && giornoSpesa !== day.date ? { spentDate: giornoSpesa } : {}),
       }
-      const catLabel = linked?.category || categoriaDaTappa(trip.categories.find((c) => c.id === categoryId)?.label ?? '')
+      const catLabel = linked?.category || categoriaDaTappa(trip.categories.find((c) => c.id === categoryId)?.label || place?.category || '')
       message = await t.saveItemCost(trip.id, id, amount ? { ...tieniSpesa, amount, currency, paidBy: payRows ? (paganti[0]?.travelerId ?? paidBy) : paidBy, ...(payRows ? { payers: paganti } : {}), travelerIds: partecipanti, category: catLabel, notes: linked?.notes, splitMode: divisa ? mode : 'equal', ...(divisa ? { shares: sharesFrom(mode, who, vals) } : {}) } : null)
     }
     setBusy(false)
@@ -292,15 +293,13 @@ export function TappaSheet({ trip, day: day0, item, open, onClose, dayNumber: da
         ) : (
         <>
           <CampoCosto trip={trip} label={tt('Costo')} cost={cost} currency={currency} onChange={(c, v) => (setCost(c), setCurrency(v))} />
-          {cost.trim() ? (
+          {haCosto ? (
             <PagantiEditor trip={trip} total={amount} currency={currency} rows={payRows} onRows={setPayRows} single={paidBy} onSingle={(pid) => (setPaidBy(pid), setErroreChi(undefined))} error={erroreChi} titolo={tt('Chi ha pagato')} />
-          ) : (
-            <span className="fa-help">{tt('Con un costo compare «Chi ha pagato».')}</span>
-          )}
-          {trip.travelers.length > 1 ? (
+          ) : null}
+          {haCosto && trip.travelers.length > 1 ? (
             <DivisioneEditor trip={trip} meId={me?.id} mode={mode} onMode={setMode} who={who} onWho={setWho} vals={vals} onVals={setVals} total={amount} currency={currency} />
           ) : null}
-          {each !== null && amount ? (
+          {haCosto && each !== null && amount ? (
             <span className="fa-m" style={{ color: 'var(--ink-muted)' }}>
               {editing ? tt('{v0}La spesa si aggiorna anche in Spese.', { v0: people > 1 && !divisa ? tt('Diviso {v0}: {v1} a testa. ', { v0: inQuanti(people), v1: formatMoney(each, currency) }) : '' }) : tt('{v0}La spesa compare anche in Spese.', { v0: people > 1 && !divisa ? tt('Diviso {v0}: {v1} a testa. ', { v0: inQuanti(people), v1: formatMoney(each, currency) }) : '' })}
             </span>
@@ -331,7 +330,7 @@ function SpeseCollegate({ trip, spese }: { trip: Trip; spese: Expense[] }) {
       <ul className="fa-list" aria-labelledby="spese-tappa">
         {spese.map((e) => (
           <li key={e.id} className="fa-row" style={{ cursor: 'default' }}>
-            <Ic name={iconaSpesa(e)} size={44} />
+            <Ic name={iconaSpesaDi(trip, e)} size={44} />
             <span>
               <span className="t" style={{ display: 'block' }}>
                 {e.label}

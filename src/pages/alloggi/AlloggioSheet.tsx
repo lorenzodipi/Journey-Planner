@@ -166,6 +166,8 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
   }
 
   const amountNow = parseAmount(cost)
+  // senza un importo maggiore di zero non si mostra niente del costo (per chi, chi ha pagato, come dividere): confonderebbe
+  const haCosto = (parseAmount(cost) ?? 0) > 0
   const altri = compilati([guests, phone, email])
   const puoiIncollare = typeof navigator !== 'undefined' && !!navigator.clipboard?.readText
   async function incolla() {
@@ -256,11 +258,15 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
           {errors.when ? <Errore>{errors.when}</Errore> : null}
         </Gruppo>
         <Gruppo titolo={t('Costo')}>
-          <PerChi trip={trip} meId={me?.id} value={people} onChange={setWho} />
           <CampoCosto trip={trip} label={t('Costo')} cost={cost} currency={currency} onChange={(c, v) => (setCost(c), setCurrency(v))} error={errors.cost} />
-          <span className="fa-help" style={{ marginTop: -8 }}>{t('Per tutto il soggiorno{aTesta}.', { aTesta })}</span>
-          <Interruttore label={t('Pagato')} hint={paid ? t('Con un costo, l’alloggio diventa una spesa.') : t('Non pagato')} isSelected={paid} onChange={setPaid} />
-          {paid && cost.trim() ? pag.vista(errors.paidBy) : null}
+          {haCosto ? (
+            <>
+              <span className="fa-help" style={{ marginTop: -8 }}>{t('Per tutto il soggiorno{aTesta}.', { aTesta })}</span>
+              <PerChi trip={trip} meId={me?.id} value={people} onChange={setWho} />
+              <Interruttore label={t('Pagato')} hint={paid ? t('Con un costo, l’alloggio diventa una spesa.') : t('Non pagato')} isSelected={paid} onChange={setPaid} />
+              {paid ? pag.vista(errors.paidBy) : null}
+            </>
+          ) : null}
         </Gruppo>
         <Gruppo titolo={camere.length > 1 ? t('Camere') : t('Camera')}>
           {camere.map((c, i) => {

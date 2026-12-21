@@ -295,10 +295,39 @@ function quotaMia(e: SpesaVista, travelers: Trip['travelers'], fx: FxContext, io
   return owed ? round2(owed.filter((o) => o.travelerId === io).reduce((tot, o) => tot + o.amount, 0)) : null
 }
 
+/** Categoria (nome) di una tappa: quella scelta sulla tappa, altrimenti quella del luogo collegato; '' se non ne ha. */
+export function categoriaDellaTappa(trip: Pick<Trip, 'days' | 'places' | 'categories'>, itemId: string): string {
+  const it = trip.days.flatMap((d) => d.items).find((x) => x.id === itemId)
+  if (!it) return ''
+  return ((it.categoryId ? trip.categories.find((c) => c.id === it.categoryId)?.label : '') || (it.placeId ? trip.places.find((p) => p.id === it.placeId)?.category : '') || '').trim()
+}
+
+/**
+ * Disco di una spesa quando se ne conosce la tappa: una spesa nata da una tappa (o da una prenotazione collegata a una tappa)
+ * prende l'icona della categoria della tappa (Tempio, Ristorante…) invece di quella generica della categoria di spesa («Attività»).
+ * Una categoria scelta a mano resta com'è; senza tappa o senza categoria della tappa vale `iconaSpesa`.
+ */
+export function iconaSpesaDi(trip: Pick<Trip, 'days' | 'places' | 'categories' | 'bookingLinks'>, e: { label: string; category?: string; source?: { kind: string; id: string } }): string {
+  const itemId = e.source?.kind === 'day_item' ? e.source.id : e.source?.kind === 'booking' ? trip.bookingLinks?.find((l) => l.bookingId === e.source?.id)?.itemId : undefined
+  // la categoria scelta a mano (Regali, Shopping, Cibo…) vale sempre; solo quella generica che l'app assegna da sola
+  // («Attività», «Altro», o nessuna) cede il posto all'icona della tappa
+  const generica = !e.category?.trim() || ['attivita', 'altro'].includes(catKey(e.category).normalize('NFD').replace(/[\u0300-\u036f]/g, ''))
+  const cat = itemId && generica ? categoriaDellaTappa(trip, itemId) : ''
+  return cat ? iconaCategoria(cat) : iconaSpesa(e)
+}
+
+/** Disco di una prenotazione: l'icona della categoria della sua tappa, altrimenti `fallback`. */
+export function iconaPrenotazione(trip: Pick<Trip, 'days' | 'places' | 'categories' | 'bookingLinks'>, bookingId: string, fallback: string): string {
+  const itemId = trip.bookingLinks?.find((l) => l.bookingId === bookingId)?.itemId
+  const cat = itemId ? categoriaDellaTappa(trip, itemId) : ''
+  return cat ? iconaCategoria(cat) : fallback
+}
+
 /** Categoria di spesa per il costo di una tappa, dalla categoria del luogo (Ristorante → Cibo, Tempio → Attività…). */
 export function categoriaDaTappa(label: string): string {
   switch (categoryIcon(label)) {
     case 'food':
+    case 'restaurant':
     case 'cafe':
     case 'grocery':
       return 'Cibo'

@@ -41,7 +41,8 @@ import { TappeLista } from '../faraway/Tappe'
 import { restanoInSpese, speseDellaTappa } from '../lib/speseTappa'
 import { SpostaSheet } from './giorno/SpostaSheet'
 import { SpesaSheet } from './spese/SpesaSheet'
-import { iconaSpesa } from '../lib/ricevuta'
+import { iconaPrenotazione, iconaSpesaDi } from '../lib/ricevuta'
+import { costoTotale } from '../lib/moduli'
 import { TappaSheet } from './giorno/TappaSheet'
 import { ModalePremium } from '../faraway/ModalePremium'
 import { useOttimizzaPercorso } from './giorno/ottimizzaPercorso'
@@ -365,7 +366,7 @@ export function DettaglioGiorno({ id, incastrato }: { id: string; incastrato?: b
                 {expenses.map((e) => (
                   <Riga
                     key={e.id}
-                    icon={iconaSpesa(e)}
+                    icon={iconaSpesaDi(trip, e)}
                     title={e.label}
                     sub={[e.paidBy ? tt('Pagata da {v0}', { v0: payer.get(e.paidBy) ?? '—' }) : null, e.category ? nomeCategoria(e.category) : null].filter(Boolean).join(' · ')}
                     end={<span className="amt">{formatMoney(e.amount, e.currency)}</span>}
@@ -381,7 +382,7 @@ export function DettaglioGiorno({ id, incastrato }: { id: string; incastrato?: b
               <Sezione title={tt('Prenotazioni del giorno')} right={<Link href="/altro/prenotazioni" className="fa-lnk">{tt('Tutte')}</Link>} />
               <div className="fa-list">
                 {bookings.map(({ booking: b, tappa }) => (
-                  <Riga key={b.id} icon="i-sez-ticket" title={b.title} sub={[tappa ? tt('Tappa: {title}', { title: tappa.title }) : trip.bookingLinks ? tt('Non collegata a una tappa') : '', b.code ? tt('Codice {code}', { code: b.code }) : ''].filter(Boolean).join(' · ') || tt('Prenotazione')} onPress={() => navigate(`/altro/prenotazioni?apri=${b.id}`)} />
+                  <Riga key={b.id} icon={iconaPrenotazione(trip, b.id, 'i-sez-ticket')} title={b.title} sub={[tappa ? tt('Tappa: {title}', { title: tappa.title }) : trip.bookingLinks ? tt('Non collegata a una tappa') : '', b.code ? tt('Codice {code}', { code: b.code }) : ''].filter(Boolean).join(' · ') || tt('Prenotazione')} end={b.cost != null ? <span className="amt">{formatMoney(costoTotale(b.cost, b.scope ?? 'per_person', b.forTravelers?.length ? b.forTravelers.length : trip.travelers.length) ?? b.cost, b.currency ?? trip.baseCurrency)}</span> : undefined} onPress={() => navigate(`/altro/prenotazioni?apri=${b.id}`)} />
                 ))}
               </div>
             </section>

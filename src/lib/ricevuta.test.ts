@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CATEGORIE_BASE, ricevuta, iconaSezione, iconaSpesa, statoBudget } from './ricevuta'
+import { CATEGORIE_BASE, ricevuta, iconaSezione, iconaSpesa, iconaSpesaDi, statoBudget } from './ricevuta'
 import { sezioneSpesa, tutteLeSpese } from './spese'
 import type { Trip } from '../types'
 import { formatMoney } from './money'
@@ -125,5 +125,24 @@ describe('statoBudget', () => {
   })
   it('senza previsto non c’è un limite da superare', () => {
     expect(statoBudget(c(50, 0))).toBe('ok')
+  })
+})
+
+describe('iconaSpesaDi', () => {
+  const trip = {
+    categories: [],
+    places: [{ id: 'p1', city: 'Kyoto', category: 'Tempio' }],
+    days: [{ items: [{ id: 'i1', placeId: 'p1' }] }],
+    bookingLinks: [{ bookingId: 'b1', itemId: 'i1' }],
+  } as unknown as Parameters<typeof iconaSpesaDi>[0]
+  it('con la categoria generica prende l\'icona della tappa', () => {
+    expect(iconaSpesaDi(trip, { label: 'x', category: 'Attività', source: { kind: 'day_item', id: 'i1' } })).toBe('i-cat-temple')
+    expect(iconaSpesaDi(trip, { label: 'x', category: 'Attività', source: { kind: 'booking', id: 'b1' } })).toBe('i-cat-temple')
+  })
+  it('una categoria scelta a mano resta quella', () => {
+    expect(iconaSpesaDi(trip, { label: 'x', category: 'Regali', source: { kind: 'day_item', id: 'i1' } })).toBe(iconaSpesa({ label: 'x', category: 'Regali' }))
+  })
+  it('senza tappa vale la categoria', () => {
+    expect(iconaSpesaDi(trip, { label: 'x', category: 'Attività' })).toBe(iconaSpesa({ label: 'x', category: 'Attività' }))
   })
 })

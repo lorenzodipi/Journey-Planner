@@ -148,6 +148,8 @@ export function VoloSheet({ trip, flight, open, onClose }: Props) {
   const nome = (id: string) => trip.travelers.find((p) => p.id === id)?.name.split(/\s+/)[0] ?? '—'
   // «Salva» si tocca solo con i campi obbligatori compilati (titolo, aeroporti, date e ore di ogni tratta) e senza errori nei campi
   const tratteOk = legs.every((l) => isIata(l.from) && isIata(l.to) && isCompleteZoned(l.departDate, l.departTime) && isCompleteZoned(l.arriveDate, l.arriveTime))
+  // senza un importo maggiore di zero non si mostra niente del costo (per chi, pagato, chi ha pagato): confonderebbe
+  const haCosto = (parseAmount(cost) ?? 0) > 0
   const pronto = !!title.trim() && tratteOk && !bagagli.some((x) => erroreRiga(x)) && (!cost.trim() || parseAmount(cost) !== null)
   /** Istanti di partenza e arrivo di una tratta, se date, ore e fusi bastano a calcolarli. */
   const istanti = (l: LegDraft) =>
@@ -293,10 +295,14 @@ export function VoloSheet({ trip, flight, open, onClose }: Props) {
         </Gruppo>
 
         <Gruppo titolo={tt('Costo')}>
-          <PerChi trip={trip} meId={me?.id} value={people} onChange={setWho} />
           <CampoCosto trip={trip} label={tt('Costo')} cost={cost} currency={currency} onChange={(c, v) => (setCost(c), setCurrency(v))} error={errors.cost} />
-          <Interruttore label={tt('Pagato')} hint={paid ? tt('Con un costo, il volo diventa una spesa.') : tt('Non pagato')} isSelected={paid} onChange={setPaid} />
-          {paid && cost.trim() ? pag.vista(errors.paidBy) : null}
+          {haCosto ? (
+            <>
+              <PerChi trip={trip} meId={me?.id} value={people} onChange={setWho} />
+              <Interruttore label={tt('Pagato')} hint={paid ? tt('Con un costo, il volo diventa una spesa.') : tt('Non pagato')} isSelected={paid} onChange={setPaid} />
+              {paid ? pag.vista(errors.paidBy) : null}
+            </>
+          ) : null}
         </Gruppo>
 
         <Gruppo titolo={tt('Bagaglio e regole')}>

@@ -9,7 +9,7 @@ import { useLocation } from 'wouter'
 import { formatMoney, round2 } from '../../lib/money'
 import { expenseBalance, payersOf, puoModificareSpesa, SPLIT_LABEL } from '../../lib/ripartizione'
 import { expenseOwed, expensePaid } from '../../lib/budget'
-import { CATEGORIE_BASE, catKey, categoriaDi, iconaSpesa } from '../../lib/ricevuta'
+import { CATEGORIE_BASE, catKey, categoriaDi, iconaSpesaDi } from '../../lib/ricevuta'
 import { beneficiari, expenseBase, giornoAcquisto, riassunto, sezioneSpesa, type SpesaVista } from '../../lib/spese'
 import { tripToday } from '../../lib/today'
 import { useMe } from '../../state/me'
@@ -282,10 +282,10 @@ export function Dettaglio() {
                   >
                     {sel ? (
                       <span className="fa-cksel" aria-hidden="true">
-                        {puoi ? <span className={cx('fa-cbx', scelta && 'on')}>{scelta ? <Sv name="check" size={16} /> : null}</span> : <Ic name={iconaSpesa(e)} size={44} />}
+                        {puoi ? <span className={cx('fa-cbx', scelta && 'on')}>{scelta ? <Sv name="check" size={16} /> : null}</span> : <Ic name={iconaSpesaDi(trip, e)} size={44} />}
                       </span>
                     ) : (
-                      <Ic name={iconaSpesa(e)} size={44} />
+                      <Ic name={iconaSpesaDi(trip, e)} size={44} />
                     )}
                     <span style={{ minWidth: 0 }}>
                       <span className="t" style={{ display: 'block' }}>

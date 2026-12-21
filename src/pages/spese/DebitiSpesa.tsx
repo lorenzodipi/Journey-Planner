@@ -14,7 +14,7 @@ import { useTrips } from '../../state/trip'
 import type { Rimborso } from '../../types'
 import { carteDelPagamento, chiaveCard, debitiPerSpesa, type DebitoSpesa } from '../../lib/debitiSpese'
 import { formatMoney, round2 } from '../../lib/money'
-import { iconaSpesa } from '../../lib/ricevuta'
+import { iconaSpesaDi } from '../../lib/ricevuta'
 import { dataNumerica, rimborsiValidi } from '../../lib/rimborsi'
 import type { SpesaVista } from '../../lib/spese'
 import { Ic } from '../../ui/Sprite'
@@ -154,7 +154,7 @@ export function DebitiSpesa({ trip, spese, fx, me, abilitaPagamento, voce }: { t
               {list.map((d) => (
                 <div key={chiaveCard(d)} data-card={chiaveCard(d)} tabIndex={-1} className={evidenza.has(chiaveCard(d)) ? 'fa-dbt ev' : 'fa-dbt'}>
                   <div className="top">
-                    <Ic name={iconaSpesa(d.expense)} size={44} />
+                    <Ic name={iconaSpesaDi(trip, d.expense)} size={44} />
                     <span style={{ minWidth: 0 }}>
                       <span className="t">{d.rimborso ? tt('Rimborso · {v0}', { v0: d.expense.label }) : d.expense.label}</span>
                       <span className="s">{d.stato === 'pagato' && d.pagato < 0.005 && d.scalato > 0 ? tt('Scalato dalla spesa') : testoVerso(d, nome(d.otherId))}</span>

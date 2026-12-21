@@ -103,6 +103,8 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
   const place = b && tappa === tappaIniziale && b.place ? b.place : tappa ? cittaDellaTappa(trip, tappa) : ''
   const [errors, setErrors] = useState<{ title?: string; when?: string; url?: string; cost?: string; paidBy?: string; party?: string; file?: string; tappa?: string; form?: string }>({})
   const [busy, setBusy] = useState(false)
+  // senza un importo maggiore di zero non si mostra niente del costo (per chi, chi ha pagato, come dividere): confonderebbe
+  const haCosto = (parseAmount(cost) ?? 0) > 0
   const people = who.length === 0 ? all : who
   const pag = usePagamentoVoce({ trip, voce: b, meId: me?.id, people, totale: totaleVoce(cost, scope, people.length), currency })
 
@@ -244,13 +246,9 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
           {errors.when ? <Errore>{errors.when}</Errore> : null}
         </Gruppo>
         <Gruppo titolo={tt('Costo')}>
-          <PerChi trip={trip} meId={me?.id} value={people} onChange={setWho} />
           <CampoCosto trip={trip} label={tt('Costo')} cost={cost} currency={currency} onChange={(c, v) => (setCost(c), setCurrency(v))} error={errors.cost} />
-          {cost.trim() ? (
-            pag.vista(errors.paidBy)
-          ) : (
-            <span className="fa-help">{tt('Con un costo compare «Pagato da».')}</span>
-          )}
+          {haCosto ? <PerChi trip={trip} meId={me?.id} value={people} onChange={setWho} /> : null}
+          {haCosto ? pag.vista(errors.paidBy) : null}
         </Gruppo>
         <Gruppo titolo={tt('Riferimenti')}>
           <Campo label={tt('Fornitore')} value={provider} onChange={setProvider} placeholder={tt('Ristorante, sito o agenzia')} />
