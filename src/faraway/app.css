@@ -1155,6 +1155,9 @@ dialog.fa-mod:focus{outline:none}
 .fa-spille-g h2{margin:0;font:600 18px/24px var(--font-display,var(--font-sans))}
 .fa-spille-g .t span{font:400 13px/18px var(--font-sans);color:var(--ink-muted)}
 .fa-spille{list-style:none;margin:0;padding:0;display:grid;font-size:14px;grid-template-columns:repeat(auto-fill,minmax(max(88px,6.3em),1fr));gap:16px 8px}
+.fa-spille-g .fa-spilla-c .fa-spilla-b{width:100%;flex:none}
+.fa-spille-g .fa-spilla-c b{min-height:40px;display:flex;align-items:flex-start;justify-content:center}
+.fa-spilla-f{display:grid;justify-items:center;align-content:end;gap:4px;width:100%;margin-top:auto}
 .fa-spilla-c{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;min-width:0}
 .fa-spilla-c b{font:600 14px/20px var(--font-sans);overflow-wrap:anywhere}
 .fa-spilla-c .r{font:400 12px/16px var(--font-sans);color:var(--mu,var(--ink-muted));overflow-wrap:anywhere}

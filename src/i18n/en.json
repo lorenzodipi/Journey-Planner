@@ -2818,5 +2818,13 @@
  "Non ci sono ancora tappe: creane una da qui.": "There are no stops yet: create one from here.",
  "Scrivi per cercare tra le tappe del viaggio. Il tipo e il giorno arrivano da lei.": "Type to search the trip's stops. The type and the day come from it.",
  "Nuova tappa": "New stop",
- "A quale tappa appartiene": "Which stop it belongs to"
+ "A quale tappa appartiene": "Which stop it belongs to",
+ "Togliere il file da qui?": "Remove the file from here?",
+ "«{name}» resta negli altri punti a cui è collegato.": "«{name}» stays where else it is linked.",
+ "Eliminare il file?": "Delete the file?",
+ "«{name}» sparisce per tutti.": "«{name}» disappears for everyone.",
+ "File tolto": "File removed",
+ "File eliminato": "File deleted",
+ "Togli «{name}»": "Remove «{name}»",
+ "Spilla segreta: si scopre da sola, quando la prendi.": "Secret badge: it reveals itself when you earn it."
 }

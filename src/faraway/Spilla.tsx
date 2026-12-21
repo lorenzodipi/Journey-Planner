@@ -27,9 +27,9 @@ function stato(s: Spilla): string {
   return s.metallo ? nomeMetallo(s.metallo) : ''
 }
 
-/** Spilla presa: immagine e nome si toccano e aprono il popup con la spiegazione. */
+/** Immagine e nome si toccano e aprono il popup con la spiegazione, anche per una spilla non ancora presa. */
 function Tocca({ s, onApri, children }: { s: Spilla; onApri?: (s: Spilla) => void; children: React.ReactNode }) {
-  if (!onApri || s.livello === 0) return <>{children}</>
+  if (!onApri) return <>{children}</>
   return (
     <button type="button" className="fa-spilla-b" aria-haspopup="dialog" onClick={() => onApri(s)}>
       {children}
@@ -47,14 +47,17 @@ function Casella({ s, onApri }: { s: Spilla; onApri: (s: Spilla) => void }) {
         <b>{nascosta ? <span aria-label={tt('Spilla segreta')}>{titolo}</span> : titolo}</b>
       </Tocca>
       <span className="r">{nascosta ? tt('Spilla segreta') : s.regola}</span>
-      {/* da prendere con la barra: la barra e «Ne mancano» bastano */}
-      {s.livello > 0 || nascosta || s.need === undefined ? <span className={`st${s.metallo ? ` ${s.metallo}` : ''}`}>{nascosta ? tt('Da scoprire') : stato(s)}</span> : null}
-      {!nascosta && s.need !== undefined && s.have !== undefined ? (
-        <>
-          <Barra value={s.have} max={s.need} label={tt('{titolo}: {have} su {need}', { titolo: s.titolo, have: s.have, need: s.need })} />
-          <span className="r">{s.mancano}</span>
-        </>
-      ) : null}
+      {/* stato, barra e «Ne mancano» stanno in fondo alla casella: nella stessa riga sono tutti alla stessa altezza */}
+      <div className="fa-spilla-f">
+        {/* da prendere con la barra: la barra e «Ne mancano» bastano */}
+        {s.livello > 0 || nascosta || s.need === undefined ? <span className={`st${s.metallo ? ` ${s.metallo}` : ''}`}>{nascosta ? tt('Da scoprire') : stato(s)}</span> : null}
+        {!nascosta && s.need !== undefined && s.have !== undefined ? (
+          <>
+            <Barra value={s.have} max={s.need} label={tt('{titolo}: {have} su {need}', { titolo: s.titolo, have: s.have, need: s.need })} />
+            <span className="r">{s.mancano}</span>
+          </>
+        ) : null}
+      </div>
     </li>
   )
 }
@@ -168,13 +171,20 @@ export function CardSpille({ spille }: { spille: { spilla: Spilla; nuova: boolea
 /** Popup al centro con la spilla presa: nome, immagine grande, cosa vuol dire, a che livello sei. Si chiude con la X. */
 export function PopupSpilla({ s, onClose }: { s: Spilla | null; onClose: () => void }) {
   return (
-    <Modale open={s !== null} chiudi title={s?.titolo ?? ''} onClose={onClose}>
-      {s ? (
+    <Modale open={s !== null} chiudi title={s && s.segreta && s.livello === 0 ? '???' : (s?.titolo ?? '')} onClose={onClose}>
+      {s && s.segreta && s.livello === 0 ? (
+        // una spilla segreta non svela niente finché non si prende
+        <div className="fa-spilla-pop">
+          <ImmagineSpilla s={s} size={120} />
+          <p>{tt('Spilla segreta: si scopre da sola, quando la prendi.')}</p>
+          <span className="st">{tt('Da scoprire')}</span>
+        </div>
+      ) : s ? (
         <div className="fa-spilla-pop">
           <ImmagineSpilla s={s} size={120} />
           <p>{descrizioneSpilla(s.id)}</p>
           <span className={`st${s.metallo ? ` ${s.metallo}` : ''}`}>{stato(s)}</span>
-          {s.livelli ? <span className="r">{s.regola}</span> : null}
+          {s.livelli || s.livello === 0 ? <span className="r">{s.regola}</span> : null}
           {/* verso il livello dopo: barra e «2 su 10 per il livello argento» */}
           {s.livelli && s.have !== undefined && s.need !== undefined ? (
             <div className="avanti">
