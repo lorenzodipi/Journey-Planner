@@ -1,5 +1,6 @@
 // Pagina Voli (mock Fa-38, Fa-39, Fa-57, #36): carte raggruppate in Andata, Ritorno e voli interni, aperte una alla volta, FAB «+ Volo».
 import { conDipendenze, dipendenze } from '../../lib/registro'
+import { useApriDaLink } from '../../lib/apriDaLink'
 import { useMemo, useState } from 'react'
 import { raggruppaVoli } from '../../lib/voli'
 import { showToast } from '../../state/toast'
@@ -28,6 +29,7 @@ export function VoliPage() {
   const t = useTrips()
   const [ask, confirmNode] = useConferma()
   const open = useUnaAperta()
+  useApriDaLink((id) => trip.flights.some((f) => f.id === id), open.setOpen)
   const [sheet, setSheet] = useState<{ flight?: Flight } | null>(null)
   const [codice, setCodice] = useState<{ f: Flight; who?: string; leg?: number } | null>(null)
   const gruppi = useMemo(() => raggruppaVoli(trip.flights, trip), [trip])

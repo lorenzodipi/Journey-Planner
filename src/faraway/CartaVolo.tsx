@@ -219,7 +219,7 @@ export function CartaVolo({ trip, flight, open, onToggle, onEdit, onDelete, onCo
   const bottoni = [!partito, !!radar].filter(Boolean).length
 
   return (
-    <div className="k-Ticket">
+    <div className="k-Ticket" id={`carta-${flight.id}`}>
       <div className="tk">
         <div className={open ? 'a v-top' : 'a v-top closed'}>
           <div className="hd">

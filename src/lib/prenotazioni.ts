@@ -110,7 +110,7 @@ export function tipoDallaTappa(trip: Trip, itemId: string): BookingType {
   const luogo = it.placeId ? trip.places.find((p) => p.id === it.placeId) : undefined
   const cat = (it.categoryId ? trip.categories.find((c) => c.id === it.categoryId)?.label : undefined) || luogo?.category || ''
   const icona = cat.trim() ? categoryIcon(cat) : 'pin'
-  if (icona === 'food' || icona === 'restaurant' || icona === 'cafe') return 'restaurant'
+  if (icona === 'food' || icona === 'cafe') return 'restaurant'
   if (icona === 'train' || icona === 'transit' || icona === 'airport') return 'train'
   if (icona === 'parking' || icona === 'fuel') return 'rental'
   if (icona === 'ticket') return 'ticket'

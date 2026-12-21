@@ -1,5 +1,5 @@
 import type { Booking, BudgetItem, Expense, Scope, Trip, Traveler } from '../types'
-import { BOOKING_BUDGET_CATEGORY } from './bookingMeta'
+import { categoriaPrenotazione } from './ricevuta'
 import { formatMoney, round2 } from './money'
 import { payersOf, scaleTo, splitAmounts } from './ripartizione'
 import { LINGUA, t as tt } from '../i18n'
@@ -88,7 +88,7 @@ export function logisticsLines<T extends { id: string }>(trip: Pick<Trip, 'fligh
     lines.push({
       key: `booking:${b.id}`,
       label: b.title,
-      category: BOOKING_BUDGET_CATEGORY[b.type],
+      category: categoriaPrenotazione({ days: [], places: [], categories: [], expenseCategories: [], ...trip }, b),
       amount: b.cost,
       currency: b.currency ?? 'EUR',
       scope: b.scope ?? 'per_person',

@@ -6,7 +6,7 @@ import { budgetTotale } from './budgetPersona'
 import { piuRecentiPrima } from './ordineSpese'
 import { expenseBase, expenseOwed, fxOf, summarizeExpenses, type ExpenseSummary, type FxContext } from './budget'
 import { rimborsiValidi } from './rimborsi'
-import { BOOKING_BUDGET_CATEGORY } from './bookingMeta'
+import { categoriaPrenotazione } from './ricevuta'
 import { daysBetween } from './dates'
 import { dateInZone } from './flights'
 import { round2 } from './money'
@@ -37,7 +37,7 @@ export function giornoAcquisto(e: Pick<SpesaVista, 'spentAt' | 'acquistoAt'>, fu
 const midday = (ymd: string, tz: string) => zonedToInstant(ymd, '12:00', tz)
 
 /** Tutte le spese del viaggio: registrate + derivate dalle voci pagate con un importo. */
-export function tutteLeSpese(trip: Pick<Trip, 'expenses' | 'stays' | 'flights' | 'transports' | 'bookings' | 'travelers' | 'timezone' | 'startDate'>): SpesaVista[] {
+export function tutteLeSpese(trip: Pick<Trip, 'expenses' | 'stays' | 'flights' | 'transports' | 'bookings' | 'travelers' | 'timezone' | 'startDate'> & Partial<Pick<Trip, 'days' | 'places' | 'categories' | 'bookingLinks' | 'expenseCategories'>>): SpesaVista[] {
   const linked = new Set(trip.expenses.filter((e) => e.source).map((e) => `${e.source!.kind}:${e.source!.id}`))
   const out: SpesaVista[] = [...trip.expenses]
   const everyone = trip.travelers.map((t) => t.id)
@@ -71,7 +71,7 @@ export function tutteLeSpese(trip: Pick<Trip, 'expenses' | 'stays' | 'flights' |
     const at = b.validFrom ?? midday(trip.startDate, trip.timezone)
     const payer = b.paidBy ?? (b.payerIds?.length === 1 ? b.payerIds[0] : undefined)
     const tot = total(b.cost, b.scope ?? 'per_person', who.length)
-    add('booking', b.id, { label: b.title, category: BOOKING_BUDGET_CATEGORY[b.type], amount: tot, currency: b.currency ?? 'EUR', ...spesaDivisa({ ...b, paidBy: payer }, who, tot, everyone), spentAt: at, acquistoAt: b.createdAt })
+    add('booking', b.id, { label: b.title, category: categoriaPrenotazione({ days: [], places: [], categories: [], expenseCategories: [], ...trip }, b), amount: tot, currency: b.currency ?? 'EUR', ...spesaDivisa({ ...b, paidBy: payer }, who, tot, everyone), spentAt: at, acquistoAt: b.createdAt })
   }
   return out.sort(piuRecentiPrima)
 }

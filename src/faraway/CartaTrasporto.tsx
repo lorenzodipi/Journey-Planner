@@ -56,7 +56,7 @@ export function CartaTrasporto({ trip, transport: t, open, onToggle, onEdit, onD
     [tt('Nota'), t.notes ?? ''],
   ]
   return (
-    <div className="k-TicketOrizzontale">
+    <div className="k-TicketOrizzontale" id={`carta-${t.id}`}>
       <div className={cx('tk tv th', !t.bought && !lettura && 'todo', open && 'open')}>
         <div className="a v-top">
           <button type="button" className="hdl" aria-expanded={open} onClick={onToggle}>

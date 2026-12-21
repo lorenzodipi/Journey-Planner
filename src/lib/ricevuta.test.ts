@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CATEGORIE_BASE, ricevuta, iconaSezione, iconaSpesa, iconaSpesaDi, statoBudget } from './ricevuta'
+import { CATEGORIE_BASE, ricevuta, iconaSezione, iconaSpesa, iconaSpesaDi, categoriaPrenotazione, statoBudget } from './ricevuta'
 import { sezioneSpesa, tutteLeSpese } from './spese'
 import type { Trip } from '../types'
 import { formatMoney } from './money'
@@ -144,5 +144,28 @@ describe('iconaSpesaDi', () => {
   })
   it('senza tappa vale la categoria', () => {
     expect(iconaSpesaDi(trip, { label: 'x', category: 'Attività' })).toBe(iconaSpesa({ label: 'x', category: 'Attività' }))
+  })
+})
+
+describe('categoriaPrenotazione', () => {
+  const trip = {
+    categories: [],
+    expenseCategories: [{ id: 'e1', label: 'Museo' }],
+    places: [
+      { id: 'p1', city: 'Vienna', category: 'Museo' },
+      { id: 'p2', city: 'Vienna', category: 'Attrazione' },
+    ],
+    days: [{ items: [{ id: 'i1', placeId: 'p1' }, { id: 'i2', placeId: 'p2' }] }],
+    bookingLinks: [{ bookingId: 'b1', itemId: 'i1' }, { bookingId: 'b2', itemId: 'i2' }],
+  } as unknown as Parameters<typeof categoriaPrenotazione>[0]
+  it('un biglietto collegato a un museo è «Museo» se la categoria di spesa esiste', () => {
+    expect(categoriaPrenotazione(trip, { id: 'b1', type: 'activity' })).toBe('Museo')
+  })
+  it('senza una categoria di spesa con quel nome resta «Attività»', () => {
+    expect(categoriaPrenotazione(trip, { id: 'b2', type: 'activity' })).toBe('Attività')
+    expect(categoriaPrenotazione(trip, { id: 'zz', type: 'ticket' })).toBe('Attività')
+  })
+  it('i tipi con una categoria propria non cambiano', () => {
+    expect(categoriaPrenotazione(trip, { id: 'b1', type: 'restaurant' })).toBe('Cibo')
   })
 })

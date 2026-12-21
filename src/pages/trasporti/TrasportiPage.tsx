@@ -1,5 +1,6 @@
 // Pagina Trasporti (mock Fa-40, Fa-41, #37): biglietti orizzontali raggruppati per data, aperti in linea uno alla volta, FAB «+ Trasporto».
 import { conDipendenze, dipendenze } from '../../lib/registro'
+import { useApriDaLink } from '../../lib/apriDaLink'
 import { useMemo, useState } from 'react'
 import { nomeTrasporto, perData } from '../../lib/trasporti'
 import { showToast } from '../../state/toast'
@@ -20,6 +21,7 @@ export function TrasportiPage() {
   const t = useTrips()
   const [ask, confirmNode] = useConferma()
   const open = useUnaAperta()
+  useApriDaLink((id) => trip.transports.some((x) => x.id === id), open.setOpen)
   const [sheet, setSheet] = useState<{ transport?: Transport; focus?: 'prezzo' } | null>(null)
   const [codice, setCodice] = useState<Transport | null>(null)
   const gruppi = useMemo(() => perData(trip), [trip])

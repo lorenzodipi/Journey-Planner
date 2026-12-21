@@ -62,12 +62,13 @@ export const finoAl = (ymd: string) => tt('fino al {v0}', { v0: new Intl.DateTim
 export function sorgente(e: SpesaVista, trip: Pick<Trip, 'days'>): { href: string; label: string } | null {
   switch (e.source?.kind) {
     case 'stay':
-      return { href: '/altro/alloggi', label: tt('Modifica in Alloggi') }
+      return { href: `/altro/alloggi?apri=${e.source.id}`, label: tt('Modifica in Alloggi') }
     case 'flight':
+      return { href: `/altro/voli?apri=${e.source.id}`, label: tt('Modifica nei Voli') }
     case 'transport':
-      return { href: '/altro/trasporti', label: e.source.kind === 'flight' ? tt('Modifica nei Voli') : tt('Modifica in Trasporti') }
+      return { href: `/altro/trasporti?apri=${e.source.id}`, label: tt('Modifica in Trasporti') }
     case 'booking':
-      return { href: '/altro/prenotazioni', label: tt('Modifica in Prenotazioni') }
+      return { href: `/altro/prenotazioni?apri=${e.source.id}`, label: tt('Modifica in Prenotazioni') }
     case 'day_item': {
       const day = trip.days.find((d) => d.items.some((i) => i.id === e.source?.id))
       return day ? { href: `/giorni/${day.id}`, label: tt('Apri la tappa') } : null

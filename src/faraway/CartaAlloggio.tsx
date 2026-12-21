@@ -136,7 +136,7 @@ export function CartaAlloggio({ trip, stay: s, open, onToggle, onEdit, onDelete,
     </>
   )
   return (
-    <div className="k-Biglietto fa-stay">
+    <div className="k-Biglietto fa-stay" id={`carta-${s.id}`}>
       <article className="tk t-lavanda" aria-label={s.name}>
         <div className="top">
           {apribile ? (

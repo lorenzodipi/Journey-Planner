@@ -33,7 +33,7 @@ import { useInCorso } from '../../faraway/Attesa'
 import { t as tt } from '../../i18n'
 
 // ristorante, ingresso e attività hanno ognuno il suo disegno (non quello della categoria di spesa, che li unisce)
-const ICONA_TIPO: Partial<Record<Booking['type'], string>> = { restaurant: 'i-cat-restaurant', ticket: 'i-cat-ticket', activity: 'i-cat-attraction' }
+const ICONA_TIPO: Partial<Record<Booking['type'], string>> = { restaurant: 'i-cat-food', ticket: 'i-cat-ticket', activity: 'i-cat-attraction' }
 const icona = (b: Booking) => ICONA_TIPO[b.type] ?? CATEGORIE_BASE.find((c) => c.label === BOOKING_BUDGET_CATEGORY[b.type])?.icon ?? 'i-sez-ticket'
 
 export function PrenotazioniPage() {

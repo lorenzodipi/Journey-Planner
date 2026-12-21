@@ -1,5 +1,6 @@
 // Pagina Alloggi (mock Fa-37, #39): biglietti lavanda raggruppati per città con le notti, aperti in linea uno alla volta, FAB «+ Alloggio».
 import { conDipendenze, dipendenze } from '../../lib/registro'
+import { useApriDaLink } from '../../lib/apriDaLink'
 import { useMemo, useState } from 'react'
 import { notti, perCitta } from '../../lib/alloggi'
 import { overlappingStays, stayFuoriViaggio } from '../../lib/stays'
@@ -22,6 +23,7 @@ export function AlloggiPage() {
   const t = useTrips()
   const [ask, confirmNode] = useConferma()
   const open = useUnaAperta()
+  useApriDaLink((id) => trip.stays.some((s) => s.id === id), open.setOpen)
   const [sheet, setSheet] = useState<{ stay?: Stay } | null>(null)
   const gruppi = useMemo(() => perCitta(trip.stays), [trip.stays])
   const fuori = stayFuoriViaggio(trip)

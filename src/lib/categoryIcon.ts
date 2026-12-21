@@ -3,7 +3,6 @@ import {
   faArchway,
   faDove,
   faFaceSmileBeam,
-  faBowlFood,
   faCameraRetro,
   faChurch,
   faFutbol,
@@ -76,7 +75,6 @@ export type PinIcon =
   | 'laundry'
   | 'parking'
   | 'cash'
-  | 'restaurant'
   | 'attraction'
   | 'leisure'
   | 'theater'
@@ -128,8 +126,7 @@ const RULES: [PinIcon, RegExp][] = [
   ['viewpoint', /panoram|belvedere|osservator|\bvista|skyline|montagn|monte\b|vulcan|cima|torre/],
   ['nature', /natur|parco|giardin|lago|foresta|bosco|cascat|fiume|isola|sentier|trekking|escursion|hike|ciliegi|fioritur/],
   ['cafe', /caff|\bbar\b|\bte\b|tea|dolc|pasticc|gelat|colazion|bevand/],
-  ['restaurant', /ristorant|trattor|osteria|izakaya|pizzer|\bcena\b|tavola/],
-  ['food', /cibo|ramen|sushi|pranzo|street food|cucina|mangiare|food|udon|soba|tempura|yakitori|pizz/],
+  ['food', /cibo|ristorant|trattor|osteria|izakaya|pizzer|\bcena\b|tavola|ramen|sushi|pranzo|street food|cucina|mangiare|food|udon|soba|tempura|yakitori|pizz/],
   ['shopping', /shopping|negozi|acquist|mercat|market|souvenir|outlet|centro commerciale|boutique/],
   ['home', /\bcasa\b|\bcase\b|homestay/],
   ['stay', /alloggi|hotel|ryokan|hostel|dormire|\bbnb\b|pernott|appartament|airbnb|ostell/],
@@ -153,7 +150,6 @@ const normalize = (s: string) =>
 /** Icone che si possono scegliere per una categoria nuova, con il nome per chi usa lo screen reader. */
 export const ICONE_CATEGORIA: { id: PinIcon; nome: string }[] = [
   { id: 'food', nome: t('Cibo') },
-  { id: 'restaurant', nome: t('Ristorante') },
   { id: 'cafe', nome: t('Caffè') },
   { id: 'shopping', nome: t('Shopping') },
   { id: 'grocery', nome: tc('Spesa', 'alimentari') },
@@ -205,7 +201,11 @@ const SCEGLIBILI = new Set<string>([...ICONE_CATEGORIA, ...ICONE_SPESA].map((x) 
 const scelte = new Map<string, PinIcon>()
 export function impostaIconeScelte(cats: readonly { label: string; icon?: string }[]): void {
   scelte.clear()
-  for (const c of cats) if (c.icon && SCEGLIBILI.has(c.icon)) scelte.set(normalize(c.label), c.icon as PinIcon)
+  // «Ristorante» non è più una categoria a sé: un'icona «restaurant» ancora salvata vale «Cibo»
+  for (const c of cats) {
+    const icona = c.icon === 'restaurant' ? 'food' : c.icon
+    if (icona && SCEGLIBILI.has(icona)) scelte.set(normalize(c.label), icona as PinIcon)
+  }
 }
 
 /** Icona dedotta dal nome, senza guardare quelle scelte (per proporla mentre si scrive il nome). */
@@ -227,8 +227,7 @@ export function categoryIcon(label: string | undefined | null): PinIcon {
 // Sono di Font Awesome Free (https://fontawesome.com, licenza CC BY 4.0).
 export const PIN_ICONS: Record<PinIcon, IconDefinition> = {
   temple: faToriiGate,
-  food: faBowlFood,
-  restaurant: faUtensils,
+  food: faUtensils,
   attraction: faCameraRetro,
   leisure: faFaceSmileBeam,
   theater: faMasksTheater,

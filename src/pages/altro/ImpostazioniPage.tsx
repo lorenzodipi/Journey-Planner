@@ -47,7 +47,7 @@ export function ImpostazioniPage() {
     if (!on) return setNotif(tipo, false)
     // il permesso si chiede solo la prima volta, dopo aver spiegato perché
     if ((await statoPermesso()) === 'prompt') {
-      const ok = await ask({ title: t('Vuoi ricevere gli avvisi?'), message: t('Per avvisarti prima di una tappa o quando piove, il telefono ti chiede il permesso di mostrare le notifiche. Gli avvisi restano su questo telefono.'), confirm: t('Continua'), cancel: t('Non ora'), destructive: false })
+      const ok = await ask({ title: t('Vuoi ricevere gli avvisi?'), message: t('Per mandarti gli avvisi che attivi, il telefono ti chiede il permesso di mostrare le notifiche. Gli avvisi restano su questo telefono.'), confirm: t('Continua'), cancel: t('Non ora'), destructive: false })
       if (!ok) return
     }
     const r = await attivaNotifica()

@@ -41,7 +41,6 @@ const ICON_COLOR: Record<PinIcon, string> = {
   laundry: '#9fe6f5',
   parking: '#6f9bf7',
   cash: '#c5e86c',
-  restaurant: '#ff9f6b',
   attraction: '#5ec4e8',
   leisure: '#f2c14e',
   theater: '#e58ad0',

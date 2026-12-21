@@ -54,7 +54,7 @@ interface Voce {
 }
 
 /** Voli, alloggi, trasporti e documenti con un costo: pagati o ancora da pagare. */
-function vociConCosto(trip: Pick<Trip, 'stays' | 'flights' | 'transports' | 'bookings' | 'travelers'>, fx: FxContext): Voce[] {
+function vociConCosto(trip: Pick<Trip, 'stays' | 'flights' | 'transports' | 'bookings' | 'travelers'> & Partial<Pick<Trip, 'days' | 'places' | 'categories' | 'bookingLinks' | 'expenseCategories'>>, fx: FxContext): Voce[] {
   const people = (who?: string[]) => Math.max(1, who?.length || trip.travelers.length)
   const tot = (amount: number, scope: 'per_person' | 'total', who?: string[]) => (scope === 'per_person' ? round2(amount * people(who)) : amount)
   const out: Voce[] = []
@@ -62,7 +62,7 @@ function vociConCosto(trip: Pick<Trip, 'stays' | 'flights' | 'transports' | 'boo
   for (const s of trip.stays) if (s.totalCost != null) out.push({ category: 'Alloggi', base: toBase(s.totalCost, s.currency, fx), paid: s.paid, who: chi(s.forTravelers) })
   for (const f of trip.flights) if (f.cost != null) out.push({ category: 'Voli', base: toBase(tot(f.cost, f.scope, f.forTravelers), f.currency, fx), paid: f.paid, who: chi(f.forTravelers) })
   for (const t of trip.transports) if (t.cost != null) out.push({ category: 'Trasporti', base: toBase(tot(t.cost, t.scope, t.forTravelers), t.currency, fx), paid: t.bought, who: chi(t.forTravelers) })
-  for (const b of trip.bookings) if (b.cost != null) out.push({ category: BOOKING_BUDGET_CATEGORY[b.type], base: toBase(tot(b.cost, b.scope ?? 'per_person', b.forTravelers), b.currency ?? 'EUR', fx), paid: true, who: chi(b.forTravelers) })
+  for (const b of trip.bookings) if (b.cost != null) out.push({ category: categoriaPrenotazione({ days: [], places: [], categories: [], expenseCategories: [], ...trip }, b), base: toBase(tot(b.cost, b.scope ?? 'per_person', b.forTravelers), b.currency ?? 'EUR', fx), paid: true, who: chi(b.forTravelers) })
   return out
 }
 
@@ -323,11 +323,26 @@ export function iconaPrenotazione(trip: Pick<Trip, 'days' | 'places' | 'categori
   return cat ? iconaCategoria(cat) : fallback
 }
 
+/**
+ * Categoria di spesa di una prenotazione: quella del suo tipo («Attività» per biglietti e attività), ma se è collegata a una
+ * tappa la cui categoria (Museo, Teatro…) esiste anche tra le categorie di spesa del viaggio, vale quella: un museo resta «Museo».
+ */
+export function categoriaPrenotazione(
+  trip: Pick<Trip, 'days' | 'places' | 'categories' | 'bookingLinks' | 'expenseCategories'>,
+  b: { id: string; type: keyof typeof BOOKING_BUDGET_CATEGORY },
+): string {
+  const base = BOOKING_BUDGET_CATEGORY[b.type]
+  if (base !== 'Attività' && base !== 'Altro') return base
+  const itemId = trip.bookingLinks?.find((l) => l.bookingId === b.id)?.itemId
+  const cat = itemId ? categoriaDellaTappa(trip, itemId) : ''
+  const hit = cat ? (trip.expenseCategories ?? []).find((c) => !c.archived && catKey(c.label) === catKey(cat)) : undefined
+  return hit ? hit.label : base
+}
+
 /** Categoria di spesa per il costo di una tappa, dalla categoria del luogo (Ristorante → Cibo, Tempio → Attività…). */
 export function categoriaDaTappa(label: string): string {
   switch (categoryIcon(label)) {
     case 'food':
-    case 'restaurant':
     case 'cafe':
     case 'grocery':
       return 'Cibo'

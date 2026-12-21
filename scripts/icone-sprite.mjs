@@ -11,9 +11,8 @@ const file = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'ui', 's
 
 // id dello sprite (senza «i-»), icona di Font Awesome, colore del disco
 const ICONE = [
-  ['cat-food', 'faBowlFood', '#FF7C80'],
+  ['cat-food', 'faUtensils', '#FF7C80'],
   ['cat-fun', 'faGamepad', '#D28AE8'],
-  ['cat-restaurant', 'faUtensils', '#FF9F6B'],
   ['cat-attraction', 'faCameraRetro', '#5EC4E8'],
   ['cat-leisure', 'faFaceSmileBeam', '#F2C14E'],
   ['cat-beach', 'faUmbrellaBeach', '#F7B267'],
