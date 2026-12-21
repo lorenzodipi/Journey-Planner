@@ -21,6 +21,34 @@ export function leggiPremium(uid: string | undefined): Promise<boolean> {
   return p
 }
 
+const CHIAVE_PREMIUM = 'jp.premium'
+
+/**
+ * Per le copie sui telefono (file offline): l'ultima risposta del server, ricordata, perché senza rete (proprio quando
+ * le copie servono) la domanda non arriva e non si deve perdere ciò che è già sul telefono. Mai ricordato per un altro account.
+ */
+export async function premiumPerOffline(uid: string | undefined): Promise<boolean> {
+  if (!supabase || !uid) return false
+  const memo = (() => {
+    try {
+      return localStorage.getItem(CHIAVE_PREMIUM)
+    } catch {
+      return null
+    }
+  })()
+  const ricordato = memo === `${uid}:1` ? true : memo === `${uid}:0` ? false : null
+  if (!navigator.onLine) return ricordato ?? false
+  const { data, error } = await Promise.resolve(supabase.rpc('sono_premium')).catch(() => ({ data: null, error: true as unknown }))
+  if (error) return ricordato ?? false
+  const si = data === true
+  try {
+    localStorage.setItem(CHIAVE_PREMIUM, `${uid}:${si ? 1 : 0}`)
+  } catch {
+    // storage bloccato: vale per ora
+  }
+  return si
+}
+
 /** `true` solo quando il server ha detto che si ha il premium. */
 export function usePremium(): boolean {
   const uid = useAuth().session?.user.id

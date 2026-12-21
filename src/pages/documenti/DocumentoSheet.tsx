@@ -5,9 +5,10 @@ import { useEffect, useRef, useState } from 'react'
 import { Campo, Chip, Interruttore, Pulsante, Segmenti } from '../../faraway/base'
 import { Foglio, useConferma } from '../../faraway/Foglio'
 import { Sv } from '../../faraway/icons'
-import { checkFile, imageUrl, isFileCached, openBookingFile, cacheBookingFile } from '../../lib/bookingFiles'
+import { checkFile, imageUrl, openBookingFile } from '../../lib/bookingFiles'
 import { allarga, anteprimaImmagine, controllaVisibilita, dimensione, proponi, puoCambiare, TIPO_LABEL, VIS_LABEL, type TipoCarico } from '../../lib/documenti'
-import { isDocOffline, setDocOffline } from '../../lib/documentiOffline'
+import { usePremium } from '../../lib/premium'
+import { ModalePremium } from '../../faraway/ModalePremium'
 import { useAuth } from '../../lib/auth'
 import { showToast } from '../../state/toast'
 import { useTrips } from '../../state/trip'
@@ -274,7 +275,8 @@ export function DocumentoDettaglio({ trip, doc, onClose }: { trip: Trip; doc: Do
   const [ask, confirmNode] = useConferma()
   const [vis, setVis] = useState<Visibilita>(doc.visibility)
   const [access, setAccess] = useState<string[]>(doc.access)
-  const [offline, setOffline] = useState(isDocOffline(doc.id))
+  const premium = usePremium()
+  const [premiumAperto, setPremiumAperto] = useState(false)
   const [img, setImg] = useState<string | null>(null)
   const [imgFallita, setImgFallita] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -339,12 +341,6 @@ export function DocumentoDettaglio({ trip, doc, onClose }: { trip: Trip; doc: Do
     showToast(tt('Documento eliminato'))
     onClose()
   }
-  async function toggleOffline(on: boolean) {
-    setOffline(on)
-    setDocOffline(doc.id, on)
-    if (on) await cacheBookingFile(doc.path).catch(() => undefined)
-    else void isFileCached(doc.path)
-  }
   return (
     <Foglio
       open
@@ -378,7 +374,12 @@ export function DocumentoDettaglio({ trip, doc, onClose }: { trip: Trip; doc: Do
         <Pulsante iconLeading="file" onPress={() => void openBookingFile(doc.path).catch((e: Error) => showToast(describeError(e)))}>
           {tt('Apri')}
         </Pulsante>
-        <Interruttore label={tt('Disponibile offline')} isSelected={offline} onChange={(v) => void toggleOffline(v)} />
+        {/* col premium ogni documento è già sul telefono, senza spunta; senza premium il tasto spiega perché no */}
+        {premium ? (
+          <span className="fa-help">{tt('Disponibile anche senza rete: il file è già salvato sul telefono.')}</span>
+        ) : (
+          <Interruttore label={tt('Disponibile offline')} hint={tt('Solo con il premium.')} isSelected={false} onChange={() => setPremiumAperto(true)} />
+        )}
         <CostoDocumento trip={trip} value={costo} onChange={setCosto} />
         {mio ? (
           <>
@@ -392,6 +393,9 @@ export function DocumentoDettaglio({ trip, doc, onClose }: { trip: Trip; doc: Do
         )}
       </div>
       {confirmNode}
+      <ModalePremium open={premiumAperto} onClose={() => setPremiumAperto(false)} titolo={tt('Serve il premium')}>
+        {tt('I documenti sul telefono, da aprire anche senza rete, sono solo per chi ha il premium.')}
+      </ModalePremium>
     </Foglio>
   )
 }

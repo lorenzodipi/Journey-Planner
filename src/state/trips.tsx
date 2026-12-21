@@ -21,7 +21,8 @@ import * as money from '../lib/moneyApi'
 import type { RigaPagamento } from '../lib/debitiSpese'
 import * as planning from '../lib/planningApi'
 import * as restore from '../lib/restoreApi'
-import { syncOfflineFiles } from '../lib/bookingFiles'
+import { impostaOfflineFile, syncOfflineFiles } from '../lib/bookingFiles'
+import { premiumPerOffline } from '../lib/premium'
 import { supabase } from '../lib/supabase'
 import { tripCenter } from '../lib/tzCenter'
 import type { ImportPlan } from '../lib/kmzPlan'
@@ -287,6 +288,19 @@ export function TripProvider({ children }: { children: ReactNode }) {
   const [queue, setQueueState] = useState<Entry[]>(() => (demo ? [] : loadQueue()))
   const queueRef = useRef<Entry[]>(queue)
   const tripsRef = useRef<Trip[]>([])
+  // le copie dei file sul telefono sono solo per il premium: appena si sa, si scaricano (o si liberano) quelle che servono
+  const uidOffline = auth.session?.user.id
+  useEffect(() => {
+    let vivo = true
+    void premiumPerOffline(uidOffline).then((v) => {
+      if (!vivo) return
+      impostaOfflineFile(v)
+      if (tripsRef.current.length > 0) void syncOfflineFiles(tripsRef.current)
+    })
+    return () => {
+      vivo = false
+    }
+  }, [uidOffline])
   const flushing = useRef(false)
   // posizioni delle tappe spostate a mano (trascinamento) in attesa della risposta del server: la tappa resta subito dove la si lascia
   const [posLocali, setPosLocali] = useState<ReadonlyMap<string, number>>(() => new Map())

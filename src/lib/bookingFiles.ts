@@ -1,7 +1,6 @@
 import type { Trip } from '../types'
 import { client } from './db'
 import { cifra, decifra, dimenticaChiave } from './cifra'
-import { isDocOffline } from './documentiOffline'
 import { t as tt } from '../i18n'
 
 // File delle prenotazioni (biglietti, conferme) nel bucket privato "bookings" di Supabase Storage.
@@ -134,8 +133,16 @@ export async function isFileCached(path: string): Promise<boolean> {
   }
 }
 
-/** Scarica il file e lo tiene sul dispositivo. */
+// Le copie sul telefono sono solo per il premium: lo dice l'app appena lo sa (`impostaOfflineFile`, da state/trips.tsx).
+// `null` finché non si sa: allora non si scarica né si cancella niente (altrimenti a ogni apertura le copie sparirebbero).
+let offlineFile: boolean | null = null
+export function impostaOfflineFile(premium: boolean): void {
+  offlineFile = premium
+}
+
+/** Scarica il file e lo tiene sul dispositivo (solo con il premium). */
 export async function cacheBookingFile(path: string): Promise<void> {
+  if (!offlineFile) return
   const store = await getStore()
   if (!store) return
   const res = await fetch(await signedUrl(path))
@@ -157,10 +164,13 @@ export async function syncOfflineFiles(trips: Trip[]): Promise<void> {
   try {
     const store = await getStore()
     if (!store) return
+    // senza premium niente copie: si liberano anche quelle rimaste da prima
+    if (offlineFile === null) return
+    if (!offlineFile) return void (await store.clear())
     const wanted = new Set<string>()
     for (const t of trips) {
       for (const b of t.bookings) if (b.keepOffline) for (const f of fileDellaPrenotazione(b)) wanted.add(f)
-      for (const d of t.documents ?? []) if (isDocOffline(d.id)) wanted.add(d.path) // solo i documenti che posso ancora vedere
+      for (const d of t.documents ?? []) wanted.add(d.path) // tutti i documenti che posso vedere, senza spunta
       for (const c of t.ticketCodes ?? []) wanted.add(c.filePath) // i codici dei biglietti sono sempre sul telefono (#38)
     }
     for (const path of wanted) {
@@ -195,7 +205,7 @@ export async function openBookingFile(path: string): Promise<void> {
     const store = await getStore()
     let blob = await store?.get(path)
     if (!blob) {
-      if (!navigator.onLine) throw new Error('Sei offline e questo file non è salvato sul telefono. Attiva "Disponibile offline" quando sei in rete.')
+      if (!navigator.onLine) throw new Error('Sei offline e questo file non è salvato sul telefono.')
       const res = await fetch(await signedUrl(path))
       if (!res.ok) throw new Error('Download del file non riuscito.')
       blob = await res.blob()
@@ -211,7 +221,7 @@ export async function openBookingFile(path: string): Promise<void> {
     const cached = await (await getStore())?.get(path)
     if (cached) url = URL.createObjectURL(cached)
     else {
-      if (!navigator.onLine) throw new Error('Sei offline e questo file non è salvato sul telefono. Attiva "Disponibile offline" quando sei in rete.')
+      if (!navigator.onLine) throw new Error('Sei offline e questo file non è salvato sul telefono.')
       url = await signedUrl(path)
     }
     if (win) win.location.href = url

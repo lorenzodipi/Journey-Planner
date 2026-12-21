@@ -13,7 +13,7 @@ import { Affianca, BarraIndietro, Schermata } from '../../faraway/shell'
 import { useAuth } from '../../lib/auth'
 import { openBookingFile } from '../../lib/bookingFiles'
 import { chiVede, dimensione, puoCambiare, senzaCollegamenti } from '../../lib/documenti'
-import { isDocOffline } from '../../lib/documentiOffline'
+import { usePremium } from '../../lib/premium'
 import { formatMoney } from '../../lib/money'
 import { showToast } from '../../state/toast'
 import { useTrip, useTrips } from '../../state/trip'
@@ -32,6 +32,7 @@ export function DocumentiPage() {
   const uid = session?.user.id
   const [ask, confirmNode] = useConferma()
   const open = useUnaAperta()
+  const premium = usePremium()
   const [nuovo, setNuovo] = useState(false)
   const [modifica, setModifica] = useState<string | null>(null)
   const lista = senzaCollegamenti(trip.documents)
@@ -78,7 +79,7 @@ export function DocumentiPage() {
             [tt('Caricato il'), caricato(d)],
             [tt('Dimensione'), dimensione(d.size)],
             [tt('Costo'), spesa ? formatMoney(spesa.amount, spesa.currency) : ''],
-            [tt('Offline'), isDocOffline(d.id) ? tt('Disponibile anche senza rete') : ''],
+            [tt('Offline'), premium ? tt('Disponibile anche senza rete') : ''],
           ]
           return (
             <div key={d.id} className="k-TicketOrizzontale">

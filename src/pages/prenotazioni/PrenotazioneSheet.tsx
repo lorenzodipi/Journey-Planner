@@ -70,6 +70,7 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
   const premium = usePremium()
   const limite = limiteFile(premium)
   const [limiteRaggiunto, setLimiteRaggiunto] = useState(false)
+  const [soloPremium, setSoloPremium] = useState(false)
   const [offline, setOffline] = useState(b?.keepOffline ?? true)
   const [notes, setNotes] = useState(b?.notes ?? '')
   const [status, setStatus] = useState<BookingStatus>(b?.status ?? 'confirmed')
@@ -280,7 +281,7 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
             </Pulsante>
             {errors.file ? <Errore>{errors.file}</Errore> : <span className="fa-help">{tt('PDF o immagine, fino a 10 MB ciascuno. Fino a {n} file.', { n: limite })}</span>}
           </div>
-          <Interruttore label={tt('Disponibile offline')} hint={tt('Il file resta sul telefono e si apre anche senza rete.')} isSelected={offline} onChange={setOffline} />
+          <Interruttore label={tt('Disponibile offline')} hint={premium ? tt('Il file resta sul telefono e si apre anche senza rete.') : tt('Solo con il premium.')} isSelected={premium && offline} onChange={(v) => (premium ? setOffline(v) : setSoloPremium(true))} />
         </Gruppo>
         <Gruppo titolo={tt('Note')}>
           <Campo label={tt('Note sulla prenotazione')} hideLabel textarea value={notes} onChange={setNotes} placeholder={tt('es. Arrivare 15 minuti prima')} />
@@ -292,6 +293,9 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
         {errors.form ? <Errore>{errors.form}</Errore> : null}
       </form>
       {confirmNode}
+      <ModalePremium open={soloPremium} onClose={() => setSoloPremium(false)} titolo={tt('Serve il premium')}>
+        {tt('I file sul telefono, da aprire anche senza rete, sono solo per chi ha il premium.')}
+      </ModalePremium>
       <ModalePremium open={limiteRaggiunto} onClose={() => setLimiteRaggiunto(false)} titolo={tt('Hai raggiunto il limite di {n} file', { n: limite })}>
         {premium ? tt('Una prenotazione può avere al massimo {n} file. Toglierne uno per aggiungerne un altro.', { n: limite }) : tt('Senza premium una prenotazione può avere al massimo {n} file. Se ne vuoi di più serve l’account premium: ne puoi allegare fino a {max}.', { n: limite, max: MAX_FILE_PREMIUM })}
       </ModalePremium>
