@@ -713,6 +713,10 @@ dialog.fa-mod:focus{outline:none}
 
 /* pallini con le iniziali: misure in em, così crescono con il testo (con il testo normale sono gli stessi px di prima) */
 .fa-av{width:calc(32em / 12);height:calc(32em / 12)}
+/* scelta della persona (codice del biglietto): quella aperta ha un anello con stacco, le altre sono più chiare */
+.fa-av-scelta{transition:box-shadow .15s ease,opacity .15s ease}
+.fa-av-scelta.on{box-shadow:0 0 0 2px var(--surface-card),0 0 0 5px var(--ink)}
+@media (prefers-reduced-motion:reduce){.fa-av-scelta{transition:none}}
 .fa-avs .fa-av+.fa-av{margin-left:calc(-8em / 12)}
 .fa-stay .avs span{width:2.4em;height:2.4em}
 :is(.k-Ticket,.k-TicketOrizzontale,.k-TicketTrasporti) .tv .avs span{width:2.6em;height:2.6em}
