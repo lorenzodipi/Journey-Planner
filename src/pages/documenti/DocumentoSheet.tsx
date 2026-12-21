@@ -288,6 +288,9 @@ export function DocumentoDettaglio({ trip, doc, onClose }: { trip: Trip; doc: Do
   const cambiata = vis !== doc.visibility || access.slice().sort().join() !== doc.access.slice().sort().join()
   // file: si può togliere e sostituire; senza un file (né quello di prima né uno nuovo) non si salva
   const inputFile = useRef<HTMLInputElement>(null)
+  const [nome, setNome] = useState(doc.name)
+  const nomeNuovo = nome.trim()
+  const nomeCambiato = mio && nomeNuovo !== '' && nomeNuovo !== doc.name
   const [fileTolto, setFileTolto] = useState(false)
   const [fileNuovo, setFileNuovo] = useState<File | null>(null)
   const senzaFile = fileTolto && !fileNuovo
@@ -305,6 +308,7 @@ export function DocumentoDettaglio({ trip, doc, onClose }: { trip: Trip; doc: Do
   /** Un solo «Salva»: visibilità (solo per chi ha caricato il file) e costo, poi il foglio si chiude. */
   async function salva() {
     if (senzaFile) return showToast(tt('Il documento ha bisogno di un file: scegline uno.'))
+    if (mio && nome.trim() === '') return showToast(tt('Scrivi un nome per il documento.'))
     if (fileNuovo) {
       const bad = checkFile(fileNuovo)
       if (bad) return showToast(bad)
@@ -323,11 +327,12 @@ export function DocumentoDettaglio({ trip, doc, onClose }: { trip: Trip; doc: Do
         if (!ok) return
       }
     }
-    const r = costo.importo.trim() ? spesaDaCosto(trip, costo, doc.name, doc.id, spesa) : null
+    const r = costo.importo.trim() ? spesaDaCosto(trip, costo, mio && nomeNuovo ? nomeNuovo : doc.name, doc.id, spesa) : null
     if (r && 'errore' in r) return showToast(r.errore)
     setBusy(true)
     let m: string | null = null
-    if (mio && fileNuovo) m = await t.replaceDocumentFile(doc.id, trip.id, doc.path, fileNuovo)
+    if (nomeCambiato) m = await t.renameDocument(doc.id, nomeNuovo)
+    if (!m && mio && fileNuovo) m = await t.replaceDocumentFile(doc.id, trip.id, doc.path, fileNuovo)
     if (!m && mio && cambiata) m = await t.updateDocumentVisibility(doc.id, vis, access)
     if (!m && costoCambiato) {
       if (r && 'input' in r) m = spesa ? await t.updateExpense(trip.id, spesa, r.input) : await t.createExpense(trip.id, r.input)
@@ -359,7 +364,7 @@ export function DocumentoDettaglio({ trip, doc, onClose }: { trip: Trip; doc: Do
       title={doc.name}
       onClose={onClose}
       footer={
-        <Pulsante isDisabled={senzaFile || (!cambiata && !costoCambiato && !fileCambiato)} isLoading={busy} onPress={() => void salva()}>
+        <Pulsante isDisabled={senzaFile || (mio && nome.trim() === '') || (!cambiata && !costoCambiato && !fileCambiato && !nomeCambiato)} isLoading={busy} onPress={() => void salva()}>
           {tt('Salva')}
         </Pulsante>
       }
@@ -388,6 +393,7 @@ export function DocumentoDettaglio({ trip, doc, onClose }: { trip: Trip; doc: Do
             {tt('Apri')}
           </Pulsante>
         )}
+        {mio ? <Campo label={tt('Nome')} value={nome} onChange={setNome} placeholder={tt('es. Assicurazione di viaggio')} maxLength={120} /> : null}
         {mio ? (
           <div className="fa-fld">
             {tt('File')}
