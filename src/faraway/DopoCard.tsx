@@ -72,7 +72,7 @@ export function CardCitta({ dati }: { dati: NonNullable<Dati['larghe']['citta']>
         {c.map((x, i) => (
           <span key={x.nome} className={`dp-pin${pos[i].x > 55 ? ' sx' : ''}`} style={{ left: `${pos[i].x}%`, top: `${pos[i].y}%` }}>
             <i style={{ background: disco(i) }} aria-hidden="true">{numerati ? i + 1 : null}</i>
-            {soloNumeri ? null : <span style={{ transform: `translateY(${((yEtichetta[i] - pos[i].y) / 100) * 15.3846}em)` }}>{etichetta(x)}</span>}
+            {soloNumeri ? null : <span style={{ transform: `translateY(${((yEtichetta[i] - pos[i].y) / 100) * 15.3846}em)` }}>{x.nome}</span>}
           </span>
         ))}
       </div>
