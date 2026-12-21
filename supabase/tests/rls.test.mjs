@@ -1500,6 +1500,33 @@ await asUser(null, 'postgres')
   check('0075 nessuna funzione SECURITY DEFINER si chiama da anon', esp75.length === 0, esp75.join(', '))
 }
 
+// 0076: un documento ha sempre un file (percorso non vuoto, nel viaggio; il file nuovo deve esistere nello Storage)
+{
+  await asUser(null, 'postgres')
+  await runMigration('0076_documenti_file_obbligatorio.sql')
+  await runMigration('0076_documenti_file_obbligatorio.sql') // si può rilanciare
+  const Q = 'a0760000-0000-0000-0000-00000000000'
+  await db.exec(`insert into auth.users (id, email) values ('${Q}1','q1@test.it')`)
+  const tq = (await db.query(`insert into trips (title, owner_id, timezone, theme) values ('Documenti','${Q}1','Europe/Rome','japan') returning id`)).rows[0].id
+  await db.exec(`insert into trip_members (trip_id, user_id, role) values ('${tq}','${Q}1','owner') on conflict do nothing`)
+  await db.query(`insert into storage.buckets values ('bookings','bookings',false) on conflict do nothing`)
+  await asUser(Q + '1')
+  const dq = (await db.query(`insert into documents (trip_id,file_path,name) values ($1,$2,'Uno') returning id`, [tq, `${tq}/doc/uno.pdf`])).rows[0].id
+  await throws('0076 file vuoto rifiutato (modifica)', () => db.query(`update documents set file_path='' where id=$1`, [dq]))
+  await throws('0076 file vuoto rifiutato (nuovo)', () => db.query(`insert into documents (trip_id,file_path,name) values ($1,'  ','Due')`, [tq]))
+  await throws('0076 file di un altro viaggio rifiutato', () => db.query(`update documents set file_path='altro/doc/x.pdf' where id=$1`, [dq]))
+  await throws('0076 file nuovo non ancora caricato rifiutato', () => db.query(`update documents set file_path=$2 where id=$1`, [dq, `${tq}/doc/non-esiste.pdf`]))
+  await asUser(null, 'postgres')
+  await db.query(`insert into storage.objects (bucket_id,name) values ('bookings',$1)`, [`${tq}/doc/nuovo.pdf`])
+  await asUser(Q + '1')
+  await db.query(`update documents set file_path=$2 where id=$1`, [dq, `${tq}/doc/nuovo.pdf`])
+  check('0076 file nuovo già caricato accettato', (await db.query(`select file_path from documents where id=$1`, [dq])).rows[0].file_path.endsWith('nuovo.pdf'))
+  await asUser(null, 'postgres')
+  const esp76 = (await db.query(`select p.proname as fn from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')`)).rows.map((r) => r.fn)
+  check('0076 nessuna funzione SECURITY DEFINER si chiama da anon', esp76.length === 0, esp76.join(', '))
+}
+
 // service_role (script di import): solo le tabelle concesse, nessuna cancellazione
 await asUser(null, 'service_role')
 const svcTrip = (await db.query(`select id from trips limit 1`)).rows

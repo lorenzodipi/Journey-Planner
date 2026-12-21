@@ -1,5 +1,5 @@
 // Scelta da un elenco molto lungo (aeroporti, paesi, valute, fusi orari): un campo in cui si scrive. Al tocco non si
-// apre niente; appena si scrive compaiono al massimo `max` voci che corrispondono (codice esatto per primo), sotto il
+// apre niente (con `tutteAlTocco`, per gli elenchi brevi, si apre con tutte le voci); appena si scrive compaiono al massimo `max` voci che corrispondono (codice esatto per primo), sotto il
 // campo e nel flusso del foglio: un popover finirebbe sotto il <dialog> nativo dei fogli. ComboBox di react-aria:
 // frecce, Invio ed Esc, ruolo e annunci per il lettore di schermo. Lasciando il campo senza scegliere torna la voce di
 // prima (o, con `libero`, il testo scritto se è valido; con `facoltativo`, il campo vuoto toglie la scelta).
@@ -33,9 +33,11 @@ interface Props<T extends VoceCerca> {
   /** l'elenco si sta ancora caricando */
   caricamento?: boolean
   autoComplete?: string
+  /** elenco breve: al tocco, anche col campo vuoto, si vedono tutte le voci (di default si scrive prima) */
+  tutteAlTocco?: boolean
 }
 
-export function CampoCerca<T extends VoceCerca>({ label, value, onChange, voci, testoDi, placeholder, hint, error, icon, facoltativo, libero, max = 8, segno, caricamento, autoComplete = 'off' }: Props<T>) {
+export function CampoCerca<T extends VoceCerca>({ label, value, onChange, voci, testoDi, placeholder, hint, error, icon, facoltativo, libero, max = 8, segno, caricamento, autoComplete = 'off', tutteAlTocco }: Props<T>) {
   const id = useId()
   const voce = useMemo(() => voci.find((v) => v.id === value), [voci, value])
   const mostra = testoDi ? testoDi(value, voce) : (voce?.label ?? value)
@@ -46,8 +48,8 @@ export function CampoCerca<T extends VoceCerca>({ label, value, onChange, voci, 
   useEffect(() => {
     if (!scrive) setTesto(mostra)
   }, [mostra, scrive])
-  const trovate = useMemo(() => (scrive ? cercaVoci(voci, testo, max) : []), [scrive, voci, testo, max])
-  const aperto = scrive && testo.trim().length > 0
+  const trovate = useMemo(() => (scrive ? (tutteAlTocco && !testo.trim() ? voci : cercaVoci(voci, testo, max)) : []), [scrive, voci, testo, max, tutteAlTocco])
+  const aperto = scrive && (testo.trim().length > 0 || !!tutteAlTocco)
   // l'elenco appena aperto resta visibile sopra la tastiera
   useEffect(() => {
     if (aperto) lista.current?.scrollIntoView({ block: 'nearest' })
@@ -95,6 +97,11 @@ export function CampoCerca<T extends VoceCerca>({ label, value, onChange, voci, 
       <span className={cx('fa-in', error && 'bad')}>
         {icon ? <Sv name={icon} size={20} /> : <Sv name="search" size={20} />}
         <Input
+          onFocus={() => {
+            if (!tutteAlTocco) return
+            setScrive(true)
+            setTesto('')
+          }}
           // Esc con l'elenco aperto chiude solo l'elenco (e torna la voce di prima), non il foglio
           onKeyDown={(e) => {
             if (e.key !== 'Escape' || !aperto) return

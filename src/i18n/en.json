@@ -2816,7 +2816,6 @@
  "Prima invita un altro partecipante e passagli il viaggio. Se il viaggio non ti serve più, puoi eliminarlo dalla sua scheda.": "First invite another participant and hand the trip over. If you no longer need the trip, you can delete it from its sheet.",
  "Scrivi il nome della tappa": "Type the stop's name",
  "Non ci sono ancora tappe: creane una da qui.": "There are no stops yet: create one from here.",
- "Scrivi per cercare tra le tappe del viaggio. Il tipo e il giorno arrivano da lei.": "Type to search the trip's stops. The type and the day come from it.",
  "Nuova tappa": "New stop",
  "A quale tappa appartiene": "Which stop it belongs to",
  "Togliere il file da qui?": "Remove the file from here?",
@@ -2830,5 +2829,14 @@
  "Disponibile anche senza rete: il file è già salvato sul telefono.": "Available without a connection: the file is already saved on the phone.",
  "Solo con il premium.": "Premium only.",
  "I documenti sul telefono, da aprire anche senza rete, sono solo per chi ha il premium.": "Documents saved on the phone, to open without a connection, are for premium only.",
- "I file sul telefono, da aprire anche senza rete, sono solo per chi ha il premium.": "Files saved on the phone, to open without a connection, are for premium only."
+ "I file sul telefono, da aprire anche senza rete, sono solo per chi ha il premium.": "Files saved on the phone, to open without a connection, are for premium only.",
+ "Il documento ha bisogno di un file: scegline uno.": "The document needs a file: choose one.",
+ "Il documento ha bisogno di un file: scegline uno per poter salvare.": "The document needs a file: choose one to be able to save.",
+ "Solo chi ha caricato il documento può cambiarne il file.": "Only the person who uploaded the document can change its file.",
+ "Nessun file": "No file",
+ "Togli il file scelto": "Remove the chosen file",
+ "Togli il file dal documento": "Remove the file from the document",
+ "Sostituisci il file": "Replace the file",
+ "Il file di prima viene tolto quando salvi.": "The previous file is removed when you save.",
+ "Tocca per vedere tutte le tappe, o scrivi per cercare. Il tipo e il giorno arrivano da lei.": "Tap to see all the stops, or type to search. The type and the day come from it."
 }

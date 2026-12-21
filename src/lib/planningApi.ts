@@ -245,6 +245,19 @@ export async function updateDocumentVisibility(id: string, visibility: Visibilit
   }
 }
 
+/** Sostituisce il file di un documento (solo chi l'ha caricato: lo garantisce il database, che rifiuta anche un file vuoto o non caricato). Il vecchio file si toglie solo dopo. */
+export async function replaceDocumentFile(id: string, tripId: string, oldPath: string, file: File): Promise<void> {
+  const db = client()
+  const path = await uploadBookingFile(tripId, file, `doc/${id}`)
+  const up = await db.from('documents').update({ file_path: path, mime_type: file.type || null, size_bytes: file.size }).eq('id', id).select('id')
+  if (up.error || !up.data?.length) {
+    await removeBookingFile(path).catch(() => undefined) // niente file orfani
+    if (up.error) throw /documento_(senza_file|file_mancante|file_fuori_viaggio)/.test(up.error.message ?? '') ? new Error(t('Il documento ha bisogno di un file: scegline uno.')) : needs0030(up.error)
+    throw new Error(t('Solo chi ha caricato il documento può cambiarne il file.'))
+  }
+  await removeBookingFile(oldPath).catch(() => undefined)
+}
+
 export async function renameDocument(id: string, name: string): Promise<void> {
   const { error } = await client().from('documents').update({ name: name.trim() }).eq('id', id)
   if (error) throw needs0030(error)

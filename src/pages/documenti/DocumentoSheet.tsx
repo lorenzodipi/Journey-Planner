@@ -2,10 +2,10 @@
 // (anteprima, apri, offline, chi lo vede, cambio di visibilità solo per chi l'ha caricato, elimina).
 import { describeError } from '../../lib/db'
 import { useEffect, useRef, useState } from 'react'
-import { Campo, Chip, Interruttore, Pulsante, Segmenti } from '../../faraway/base'
+import { Campo, Chip, Interruttore, Pulsante, PulsanteIcona, Segmenti } from '../../faraway/base'
 import { Foglio, useConferma } from '../../faraway/Foglio'
 import { Sv } from '../../faraway/icons'
-import { checkFile, imageUrl, openBookingFile } from '../../lib/bookingFiles'
+import { checkFile, imageUrl, nomeDalPercorso, openBookingFile } from '../../lib/bookingFiles'
 import { allarga, anteprimaImmagine, controllaVisibilita, dimensione, proponi, puoCambiare, TIPO_LABEL, VIS_LABEL, type TipoCarico } from '../../lib/documenti'
 import { usePremium } from '../../lib/premium'
 import { ModalePremium } from '../../faraway/ModalePremium'
@@ -286,6 +286,12 @@ export function DocumentoDettaglio({ trip, doc, onClose }: { trip: Trip; doc: Do
   const costoIniziale = spesa ? costoDi(spesa, trip.baseCurrency) : costoVuoto(trip, me?.id)
   const costoCambiato = spesa ? JSON.stringify(costo) !== JSON.stringify(costoIniziale) : costo.importo.trim() !== ''
   const cambiata = vis !== doc.visibility || access.slice().sort().join() !== doc.access.slice().sort().join()
+  // file: si può togliere e sostituire; senza un file (né quello di prima né uno nuovo) non si salva
+  const inputFile = useRef<HTMLInputElement>(null)
+  const [fileTolto, setFileTolto] = useState(false)
+  const [fileNuovo, setFileNuovo] = useState<File | null>(null)
+  const senzaFile = fileTolto && !fileNuovo
+  const fileCambiato = !!fileNuovo
   useEffect(() => {
     if (!anteprimaImmagine(doc)) return
     let off = false
@@ -298,6 +304,11 @@ export function DocumentoDettaglio({ trip, doc, onClose }: { trip: Trip; doc: Do
   }, [doc])
   /** Un solo «Salva»: visibilità (solo per chi ha caricato il file) e costo, poi il foglio si chiude. */
   async function salva() {
+    if (senzaFile) return showToast(tt('Il documento ha bisogno di un file: scegline uno.'))
+    if (fileNuovo) {
+      const bad = checkFile(fileNuovo)
+      if (bad) return showToast(bad)
+    }
     if (mio && cambiata) {
       const err = controllaVisibilita(vis, access)
       if (err) return showToast(err)
@@ -316,7 +327,8 @@ export function DocumentoDettaglio({ trip, doc, onClose }: { trip: Trip; doc: Do
     if (r && 'errore' in r) return showToast(r.errore)
     setBusy(true)
     let m: string | null = null
-    if (mio && cambiata) m = await t.updateDocumentVisibility(doc.id, vis, access)
+    if (mio && fileNuovo) m = await t.replaceDocumentFile(doc.id, trip.id, doc.path, fileNuovo)
+    if (!m && mio && cambiata) m = await t.updateDocumentVisibility(doc.id, vis, access)
     if (!m && costoCambiato) {
       if (r && 'input' in r) m = spesa ? await t.updateExpense(trip.id, spesa, r.input) : await t.createExpense(trip.id, r.input)
       else if (spesa) m = await t.setExpenseDeleted(spesa.id, true)
@@ -347,7 +359,7 @@ export function DocumentoDettaglio({ trip, doc, onClose }: { trip: Trip; doc: Do
       title={doc.name}
       onClose={onClose}
       footer={
-        <Pulsante isDisabled={!cambiata && !costoCambiato} isLoading={busy} onPress={() => void salva()}>
+        <Pulsante isDisabled={senzaFile || (!cambiata && !costoCambiato && !fileCambiato)} isLoading={busy} onPress={() => void salva()}>
           {tt('Salva')}
         </Pulsante>
       }
@@ -371,9 +383,48 @@ export function DocumentoDettaglio({ trip, doc, onClose }: { trip: Trip; doc: Do
             .filter(Boolean)
             .join(' · ')}
         </p>
-        <Pulsante iconLeading="file" onPress={() => void openBookingFile(doc.path).catch((e: Error) => showToast(describeError(e)))}>
-          {tt('Apri')}
-        </Pulsante>
+        {fileTolto ? null : (
+          <Pulsante iconLeading="file" onPress={() => void openBookingFile(doc.path).catch((e: Error) => showToast(describeError(e)))}>
+            {tt('Apri')}
+          </Pulsante>
+        )}
+        {mio ? (
+          <div className="fa-fld">
+            {tt('File')}
+            <input
+              ref={inputFile}
+              type="file"
+              accept="image/*,application/pdf"
+              hidden
+              onChange={(e) => {
+                const f = e.currentTarget.files?.[0] ?? null
+                e.currentTarget.value = ''
+                if (f) setFileNuovo(f)
+              }}
+            />
+            {fileTolto || fileNuovo ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                <span className="ell" style={{ flex: 1, minWidth: 0 }}>{fileNuovo ? fileNuovo.name : tt('Nessun file')}</span>
+                {fileNuovo ? <PulsanteIcona icon="trash" label={tt('Togli il file scelto')} onPress={() => setFileNuovo(null)} /> : null}
+              </div>
+            ) : (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                <span className="ell" style={{ flex: 1, minWidth: 0 }}>{nomeDalPercorso(doc.path)}</span>
+                <PulsanteIcona icon="trash" label={tt('Togli il file dal documento')} onPress={() => setFileTolto(true)} />
+              </div>
+            )}
+            <Pulsante color="secondary" iconLeading="file" onPress={() => inputFile.current?.click()}>
+              {fileTolto || fileNuovo ? tt('Scegli un altro file') : tt('Sostituisci il file')}
+            </Pulsante>
+            {senzaFile ? (
+              <span className="fa-help bad" role="alert">
+                {tt('Il documento ha bisogno di un file: scegline uno per poter salvare.')}
+              </span>
+            ) : fileNuovo ? (
+              <span className="fa-help">{tt('Il file di prima viene tolto quando salvi.')}</span>
+            ) : null}
+          </div>
+        ) : null}
         {/* col premium ogni documento è già sul telefono, senza spunta; senza premium il tasto spiega perché no */}
         {premium ? (
           <span className="fa-help">{tt('Disponibile anche senza rete: il file è già salvato sul telefono.')}</span>

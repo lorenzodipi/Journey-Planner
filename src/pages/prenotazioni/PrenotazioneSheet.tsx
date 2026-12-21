@@ -181,10 +181,11 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
               label={tt('Tappa')}
               value={tappa}
               voci={voci}
+              tutteAlTocco
               icon="search"
               placeholder={tt('Scrivi il nome della tappa')}
               error={errors.tappa}
-              hint={voci.length === 0 ? tt('Non ci sono ancora tappe: creane una da qui.') : tt('Scrivi per cercare tra le tappe del viaggio. Il tipo e il giorno arrivano da lei.')}
+              hint={voci.length === 0 ? tt('Non ci sono ancora tappe: creane una da qui.') : tt('Tocca per vedere tutte le tappe, o scrivi per cercare. Il tipo e il giorno arrivano da lei.')}
               onChange={(id) => {
                 setTappa(id)
                 const d = id ? giornoDellaTappa(trip, id)?.date : undefined

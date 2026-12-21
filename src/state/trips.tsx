@@ -187,6 +187,7 @@ interface TripsValue {
   /** Documenti (#52): servono la rete e la migrazione 0030. */
   createDocument: (tripId: string, input: planning.DocumentoInput) => Result
   updateDocumentVisibility: (id: string, visibility: Visibilita, access: string[]) => Result
+  replaceDocumentFile: (id: string, tripId: string, oldPath: string, file: File) => Result
   renameDocument: (id: string, name: string) => Result
   deleteDocument: (id: string, path: string) => Result
   linkDocument: (id: string, kind: DocKind, refId: string) => Result
@@ -885,6 +886,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
     cancelSettlement: (id) => run(() => money.cancelSettlement(id), ['money']),
     createDocument: (tripId, input) => run(() => planning.createDocument(tripId, input), ['planning']),
     updateDocumentVisibility: (id, visibility, access) => run(() => planning.updateDocumentVisibility(id, visibility, access, auth.session?.user.id), ['planning']),
+    replaceDocumentFile: (id, tripId, oldPath, file) => run(() => planning.replaceDocumentFile(id, tripId, oldPath, file), ['planning']),
     renameDocument: (id, name) => run(() => planning.renameDocument(id, name), ['planning']),
     deleteDocument: (id, path) => run(() => planning.deleteDocument(id, path), ['planning']),
     linkDocument: (id, kind, refId) => run(() => planning.linkDocument(id, kind, refId), ['planning']),
