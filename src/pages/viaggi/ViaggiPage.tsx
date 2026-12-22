@@ -11,15 +11,14 @@ import { Sv } from '../../faraway/icons'
 import { presenti } from '../../lib/presenti'
 import { riassunto } from '../../lib/spese'
 import { soloLettura } from '../../lib/ruolo'
-import { ordinaViaggi, rigaFinale, scenaDelViaggio, statoViaggio, STATO_TESTO } from '../../lib/viaggi'
-import { copertinaDelViaggio } from '../../lib/copertine'
+import { ordinaViaggi, rigaFinale, statoViaggio, STATO_TESTO } from '../../lib/viaggi'
 import { useAuth } from '../../lib/auth'
 import { initials, discOf, useMe } from '../../state/me'
 import { useTrips } from '../../state/trip'
 import type { Trip } from '../../types'
-import { ART } from '../../ui/art'
 import { Button as AriaButton } from 'react-aria-components'
 import { Avatar, Avatars, Campo, Pillola, Pulsante, Segmenti } from '../../faraway/base'
+import { Copertina } from '../../faraway/Copertina'
 import { cx } from '../../faraway/cx'
 import { Foglio } from '../../faraway/Foglio'
 import { Affianca, BarraGrande, Schermata } from '../../faraway/shell'
@@ -28,17 +27,7 @@ import { ViaggioSheet } from '../viaggio/ViaggioSheet'
 import { DuplicaSheet } from './DuplicaSheet'
 import { t as tt } from '../../i18n'
 
-const SCENE = { tempio: ART.tempio, mare: ART.mare, citta: ART.citta, natura: ART.natura, panorama: ART.panorama }
 const TONO = { prossimo: 'soft', incorso: 'acq', concluso: 'mut' } as const
-
-/** L'illustrazione del paese in cui il viaggio passa più giorni; se manca o non si carica, la scena generica. */
-function Copertina({ trip }: { trip: Trip }) {
-  const paese = copertinaDelViaggio(trip)
-  // si ricorda quale indirizzo non si è caricato: se il paese cambia, si riprova con la nuova immagine
-  const [rotta, setRotta] = useState<string | null>(null)
-  const src = paese && paese !== rotta ? paese : SCENE[scenaDelViaggio(trip)]
-  return <img src={src} alt="" loading="lazy" decoding="async" onError={() => paese && setRotta(paese)} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-}
 
 type Sezione = 'partecipo' | 'visualizzo' | 'archiviati'
 

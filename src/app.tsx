@@ -135,7 +135,7 @@ export function App() {
   const sceltaViaggio = (onChosen: () => void) => (
     <Switch>
       <Route path="/altro/account">
-        <ProfiloPage senzaSchede />
+        <ProfiloPage senzaSchede onChosen={onChosen} />
       </Route>
       <Route path="/altro/account/password">
         <CambiaPasswordPage />

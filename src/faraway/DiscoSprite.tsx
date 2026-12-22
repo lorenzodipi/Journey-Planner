@@ -1,5 +1,5 @@
 // Dischi colorati nello stile dello sprite del design system (glifo pieno, in grassetto) con un colore a scelta.
-import { faUser, faWifi, type IconDefinition } from '@fortawesome/free-solid-svg-icons'
+import { faEnvelope, faLock, faUser, faWifi, type IconDefinition } from '@fortawesome/free-solid-svg-icons'
 import { SPRITE } from '../ui/spriteData'
 
 const SIMBOLI = SPRITE.replace(/\\"/g, '"')
@@ -26,4 +26,4 @@ export function DiscoGlifo({ icona, colore, size = 44 }: { icona: IconDefinition
   )
 }
 
-export const GLIFI = { persona: faUser, rete: faWifi }
+export const GLIFI = { persona: faUser, rete: faWifi, lucchetto: faLock, posta: faEnvelope }

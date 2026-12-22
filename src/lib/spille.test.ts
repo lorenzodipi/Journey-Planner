@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { misure, spille, spilleDelViaggio, SPILLE, viaggiConclusi } from './spille'
+import { misure, spille, spilleDelViaggio, spillePerViaggio, SPILLE, viaggiConclusi } from './spille'
 import type { Trip } from '../types'
 
 let n = 0
@@ -113,5 +113,34 @@ describe('spille', () => {
     expect(nuove.find((x) => x.spilla.id === 'compagnia')?.nuova).toBe(true)
     expect(nuove.map((x) => x.spilla.id)).not.toContain('siparte')
     expect(spilleDelViaggio([ultimo], { ...ultimo, myRole: 'viewer' })).toEqual([])
+  })
+})
+
+describe('spillePerViaggio', () => {
+  it('mette ogni spilla nel viaggio che l’ha fatta prendere, e solo lì', () => {
+    const paese = (c: string, startDate: string, endDate: string, o: Partial<Trip> = {}) =>
+      viaggio({ startDate, endDate, countries: [{ id: c, country: c, name: c, currency: '', timezone: '', startDate: '', endDate: '', position: 0 }], ...o })
+    const uno = paese('FR', '2025-01-10', '2025-01-14')
+    const due = paese('DE', '2025-03-10', '2025-03-14')
+    const tre = paese('ES', '2025-05-10', '2025-05-14')
+    const futuro = paese('JP', '2027-01-10', '2027-01-14')
+    const visto = paese('IT', '2025-04-10', '2025-04-14', { myRole: 'viewer' })
+    const per = spillePerViaggio([tre, futuro, visto, uno, due], oggi)
+    const ids = (t: Trip) => (per.get(t.id) ?? []).map((s) => s.id)
+    expect(ids(uno)).toContain('siparte')
+    expect(ids(due)).not.toContain('siparte')
+    expect(ids(tre)).toContain('curioso')
+    expect(per.has(futuro.id)).toBe(false)
+    expect(per.has(visto.id)).toBe(false)
+  })
+
+  it('i livelli dei viaggi sommati sono quelli del profilo, e coincidono con «Com’è andata»', () => {
+    const t = ['FR', 'DE', 'ES', 'IT', 'JP'].map((c, k) =>
+      viaggio({ startDate: `2025-0${k + 1}-10`, endDate: `2025-0${k + 1}-14`, countries: [{ id: c, country: c, name: c, currency: '', timezone: '', startDate: '', endDate: '', position: 0 }] }),
+    )
+    const per = spillePerViaggio(t, oggi)
+    const finali = spille(misure(t, oggi)).filter((s) => s.livello > 0).map((s) => s.id)
+    expect(new Set([...per.values()].flat().map((s) => s.id))).toEqual(new Set(finali))
+    for (const x of t) expect(per.get(x.id)?.map((s) => [s.id, s.livello])).toEqual(spilleDelViaggio(t, x).map(({ spilla: s }) => [s.id, s.livello]))
   })
 })

@@ -161,6 +161,23 @@ export function CardSpille({ spille }: { spille: { spilla: Spilla; nuova: boolea
   )
 }
 
+/** Le spille prese con un viaggio, dentro il foglio del Profilo: immagine, nome e livello. Toccandone una si apre il popup (`onApri`). */
+export function ElencoSpille({ spille, onApri }: { spille: Spilla[]; onApri: (s: Spilla) => void }) {
+  return (
+    <ul className="fa-spille">
+      {spille.map((s) => (
+        <li key={s.id} className="fa-spilla-c">
+          <Tocca s={s} onApri={onApri}>
+            <ImmagineSpilla s={s} />
+            <b>{s.titolo}</b>
+          </Tocca>
+          <span className={`st${s.metallo ? ` ${s.metallo}` : ''}`}>{stato(s)}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /** Popup al centro con la spilla presa: nome, immagine grande, cosa vuol dire, a che livello sei. Si chiude con la X. */
 export function PopupSpilla({ s, onClose }: { s: Spilla | null; onClose: () => void }) {
   return (

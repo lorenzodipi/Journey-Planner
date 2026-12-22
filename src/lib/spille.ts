@@ -380,3 +380,19 @@ export function spilleDelViaggio(trips: readonly Trip[], trip: Trip, uid?: strin
   const b = spille(misure([...prima, trip], dopo, uid))
   return b.flatMap((s, k) => (s.livello > a[k].livello ? [{ spilla: s, nuova: a[k].livello === 0 }] : []))
 }
+
+/**
+ * Le spille prese o salite di livello con ognuno dei viaggi conclusi (Profilo), per id del viaggio. Si aggiunge un viaggio alla
+ * volta, dal primo finito: così ogni spilla sta in un viaggio solo per livello, e con venti viaggi si fa un giro solo.
+ */
+export function spillePerViaggio(trips: readonly Trip[], oggi: string, uid?: string): Map<string, Spilla[]> {
+  const conclusi = viaggiConclusi(trips, oggi).sort((a, b) => a.endDate.localeCompare(b.endDate))
+  const per = new Map<string, Spilla[]>()
+  let prima = spille(misure([], oggi, uid))
+  conclusi.forEach((trip, k) => {
+    const dopo = spille(misure(conclusi.slice(0, k + 1), dateAddDays(trip.endDate, 1), uid))
+    per.set(trip.id, dopo.filter((s, i) => s.livello > prima[i].livello))
+    prima = dopo
+  })
+  return per
+}
