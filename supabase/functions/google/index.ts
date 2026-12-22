@@ -277,8 +277,10 @@ Deno.serve(async (req) => {
   const { data: chi } = await admin().auth.getUser(token)
   if (!chi?.user) return json({ codice: 'accesso' }, 401)
   const conta = async () => {
-    const { data: sotto } = await admin().rpc('google_conta', { _user: chi.user.id, _limite: LIMITE_GIORNO })
-    return sotto !== false
+    const { data: sotto, error } = await admin().rpc('google_conta', { _user: chi.user.id, _limite: LIMITE_GIORNO })
+    if (error) console.error(`google_conta ${error.message}`)
+    // se il conteggio non risponde la richiesta non parte: ogni chiamata a Google costa
+    return sotto === true
   }
   // i tempi con i mezzi costano a ogni calcolo: solo per chi ha il premium (tabella `premium`, 0068), controllato qui sul server
   if (corpo.azione === 'mezzi' && !(await haPremium(chi.user.id))) return json({ codice: 'premium' }, 403)
