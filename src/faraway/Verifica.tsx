@@ -50,6 +50,9 @@ function Riquadro({ id, onToken, onErrore, onAttesa, onVista }: { id: { current:
   const el = useRef<HTMLDivElement>(null)
   useEffect(() => {
     let vivo = true
+    // il posto si libera solo quando il riquadro sparisce davvero
+    const misura = new ResizeObserver(([r]) => r.contentRect.height === 0 && onVista(false))
+    if (el.current) misura.observe(el.current)
     const timer = setTimeout(() => vivo && onAttesa(true), ATTESA_MS)
     carica()
       .then((ts) => {
@@ -62,8 +65,8 @@ function Riquadro({ id, onToken, onErrore, onAttesa, onVista }: { id: { current:
           size: (el.current.closest('.fa-verifica')?.parentElement?.clientWidth ?? 0) < 300 ? 'compact' : 'flexible',
           language: LINGUA,
           callback: (v: string) => (onToken(v), onErrore(false)),
+          // una volta comparso tiene il suo posto anche a verifica riuscita: Cloudflare lascia in vista «Operazione completata!»
           'before-interactive-callback': () => onVista(true),
-          'after-interactive-callback': () => onVista(false),
           'expired-callback': () => onToken(undefined),
           // `true`: l'errore lo mostriamo noi
           'error-callback': () => (onToken(undefined), onErrore(true), true),
@@ -73,6 +76,8 @@ function Riquadro({ id, onToken, onErrore, onAttesa, onVista }: { id: { current:
     return () => {
       vivo = false
       clearTimeout(timer)
+      misura.disconnect()
+      onVista(false)
       if (id.current) window.turnstile?.remove(id.current)
       id.current = null
       onToken(undefined)
