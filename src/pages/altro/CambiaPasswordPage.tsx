@@ -8,6 +8,7 @@ import { useOnline } from '../../state/online'
 import { useTrips } from '../../state/trip'
 import { showToast } from '../../state/toast'
 import { Banner, Pulsante } from '../../faraway/base'
+import { useVerifica } from '../../faraway/Verifica'
 import { ModaleErrore } from '../../faraway/ModaleErrore'
 import { useConferma } from '../../faraway/Foglio'
 import { BarraIndietro, Schermata } from '../../faraway/shell'
@@ -26,6 +27,7 @@ export function CambiaPasswordPage() {
   const [errore, setErrore] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [ask, confirmNode] = useConferma()
+  const verifica = useVerifica()
   const c = controlliPassword(nuova, ripeti)
   const demo = auth.status !== 'signed-in'
 
@@ -42,7 +44,8 @@ export function CambiaPasswordPage() {
       setBusy(false)
       return
     }
-    const m = await auth.cambiaPassword(attuale, nuova)
+    const m = await auth.cambiaPassword(attuale, nuova, verifica.token)
+    verifica.consuma()
     setBusy(false)
     if (m) return setErrore(m)
     showToast(t('Password cambiata. Gli altri dispositivi sono usciti dall’account.'))
@@ -77,7 +80,8 @@ export function CambiaPasswordPage() {
         <CampoPassword label={t('Ripeti la nuova password')} autoComplete="new-password" placeholder={t('Scrivila di nuovo')} value={ripeti} onChange={setRipeti} error={provato && c.valida && !c.uguali ? t('Le due password non coincidono.') : null} />
         <RegolaUguale c={c} iniziata={ripeti.length > 0} />
         <p className="fa-c" style={{ margin: 0 }}>{t('Meglio una che non usi altrove. Salvandola, gli altri dispositivi escono dall’account.')}</p>
-        <Pulsante type="submit" isLoading={busy} isDisabled={!online || demo}>
+        {demo ? null : verifica.nodo}
+        <Pulsante type="submit" isLoading={busy} isDisabled={!online || demo || !verifica.pronta}>
           {t('Salva la nuova password')}
         </Pulsante>
         <p className="fa-m fa-fraselnk">

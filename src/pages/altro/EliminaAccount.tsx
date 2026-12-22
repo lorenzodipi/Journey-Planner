@@ -10,6 +10,7 @@ import { useTrips } from '../../state/trip'
 import { useOnline } from '../../state/online'
 import { Pulsante } from '../../faraway/base'
 import { Modale } from '../../faraway/Modale'
+import { useVerifica } from '../../faraway/Verifica'
 import { ModaleErrore } from '../../faraway/ModaleErrore'
 import { CampoPassword } from '../accesso/parti'
 import { t } from '../../i18n'
@@ -32,6 +33,7 @@ export function EliminaAccount({ aperto, onClose }: { aperto: boolean; onClose: 
   const [password, setPassword] = useState('')
   const [errore, setErrore] = useState<string | null>(null)
   const [erroreCampo, setErroreCampo] = useState<string | null>(null)
+  const verifica = useVerifica()
 
   /** I due modali si chiudono da soli quando si passa dall'uno all'altro: per questo ognuno chiude tutto solo se è quello in vista. */
   function chiudi() {
@@ -44,7 +46,8 @@ export function EliminaAccount({ aperto, onClose }: { aperto: boolean; onClose: 
   async function continua() {
     if (!online) return setErrore(t('Serve la connessione per eliminare l’account.'))
     setErroreCampo(null)
-    const m = await auth.verificaPassword(password)
+    const m = await auth.verificaPassword(password, verifica.token)
+    verifica.consuma()
     if (m) return setErroreCampo(m)
     setPasso(2)
   }
@@ -68,7 +71,7 @@ export function EliminaAccount({ aperto, onClose }: { aperto: boolean; onClose: 
         onClose={() => passo === 1 && chiudi()}
         actions={
           <>
-            <Pulsante className="err" isDisabled={!password || !online} onPress={() => void continua()}>
+            <Pulsante className="err" isDisabled={!password || !online || !verifica.pronta} onPress={() => void continua()}>
               {t('Continua')}
             </Pulsante>
             <Pulsante color="secondary" onPress={chiudi}>
@@ -89,6 +92,7 @@ export function EliminaAccount({ aperto, onClose }: { aperto: boolean; onClose: 
         <div className="campo">
           <CampoPassword label={t('Scrivi la password per confermare')} autoComplete="current-password" value={password} onChange={(v) => (setPassword(v), setErroreCampo(null))} error={erroreCampo} />
         </div>
+        {verifica.nodo}
       </Modale>
       <Modale
         open={aperto && passo === 2}

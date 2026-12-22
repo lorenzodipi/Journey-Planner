@@ -42,8 +42,8 @@ export function scenaDelViaggio(trip: Pick<Trip, 'originCountry' | 'destination'
   return 'panorama'
 }
 
-/** Riga finale: «Tra 23 giorni · Budget 5.000,00 €» · «In corso · oggi a Kyoto» · «Spesi 1.240,00 €». */
-export function rigaFinale(trip: Pick<Trip, 'startDate' | 'endDate' | 'timezone' | 'days' | 'destination' | 'budgetLimit' | 'budgets' | 'baseCurrency'>, speso: number, now?: Date): string {
+/** Riga finale: «Tra 23 giorni · Budget 5.000,00 €» · «Spesi 1.240,00 €». Vuota se è in corso: lo dice già la pillola sulla copertina. */
+export function rigaFinale(trip: Pick<Trip, 'startDate' | 'endDate' | 'timezone' | 'budgetLimit' | 'budgets' | 'baseCurrency'>, speso: number, now?: Date): string {
   const stato = statoViaggio(trip, now)
   const today = tripToday(trip, now)
   if (stato === 'prossimo') {
@@ -52,9 +52,6 @@ export function rigaFinale(trip: Pick<Trip, 'startDate' | 'endDate' | 'timezone'
     const budget = budgetTotale(trip).importo
     return budget ? t('{quando} · Budget {v1}', { quando, v1: formatMoney(budget, trip.baseCurrency) }) : quando
   }
-  if (stato === 'incorso') {
-    const city = trip.days.find((d) => d.date === today)?.city || trip.destination
-    return city ? t('In corso · oggi a {city}', { city }) : t('In corso')
-  }
+  if (stato === 'incorso') return ''
   return t('Spesi {v0}', { v0: formatMoney(speso, trip.baseCurrency) })
 }

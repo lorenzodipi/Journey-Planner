@@ -3,7 +3,7 @@
 // a «Conferma la tua email». Un'email già iscritta porta alla stessa schermata: non si dice se un indirizzo ha un account.
 import { useState } from 'react'
 import { Link, useLocation } from 'wouter'
-import { USERNAME_MAX, USERNAME_MIN, erroreEmail, erroreUsername } from '../../lib/accesso'
+import { SERVE_CODICE_INVITO, USERNAME_MAX, USERNAME_MIN, erroreEmail, erroreUsername } from '../../lib/accesso'
 import { useAuth } from '../../lib/auth'
 import { ETA_MINIMA } from '../../lib/legale'
 import { controlliPassword, volteRubata } from '../../lib/password'
@@ -34,7 +34,8 @@ export function Iscrizione({ email, setEmail }: { email: string; setEmail: (v: s
   const verifica = useVerifica()
   const c = controlliPassword(password, ripeti)
 
-  const errInvito = provato && !invito.trim() ? t('Scrivi il codice d’invito che hai ricevuto.') : null
+  const mancaInvito = SERVE_CODICE_INVITO && !invito.trim()
+  const errInvito = provato && mancaInvito ? t('Scrivi il codice d’invito che hai ricevuto.') : null
   const errNome = provato && !nome.trim() ? t('Scrivi il tuo nome.') : null
   const errCognome = provato && !cognome.trim() ? t('Scrivi il tuo cognome.') : null
   const errUsername = username.trim() ? erroreUsername(username) : provato ? t('Scegli uno username.') : null
@@ -42,7 +43,7 @@ export function Iscrizione({ email, setEmail }: { email: string; setEmail: (v: s
   const errPassword = rubata ? t('Questa password è comparsa in una fuga di dati: scegline un’altra.') : provato && !c.valida ? t('La password non rispetta ancora le regole qui sotto.') : null
   const errRipeti = provato && c.valida && !c.uguali ? t('Le due password non coincidono.') : null
   // «Crea l’account» si preme solo con tutto a posto: codice, nome, cognome, username, email valida, password lunga e ripetuta uguale, età
-  const pronto = !!invito.trim() && !!nome.trim() && !!cognome.trim() && !!username.trim() && !erroreUsername(username) && !!email.trim() && !erroreEmail(email) && c.valida && c.uguali && eta && !rubata
+  const pronto = !mancaInvito && !!nome.trim() && !!cognome.trim() && !!username.trim() && !erroreUsername(username) && !!email.trim() && !erroreEmail(email) && c.valida && c.uguali && eta && !rubata
   const errEta = provato && !eta ? t('Per usare Faraway devi avere almeno {n} anni.', { n: ETA_MINIMA }) : null
 
   async function invia(e: { preventDefault(): void }) {
@@ -50,7 +51,7 @@ export function Iscrizione({ email, setEmail }: { email: string; setEmail: (v: s
     if (busy || !online) return
     setProvato(true)
     setErrore(null)
-    if (!invito.trim() || !nome.trim() || !cognome.trim() || !username.trim() || erroreUsername(username) || !email.trim() || erroreEmail(email) || !c.valida || !c.uguali || !eta) return
+    if (mancaInvito || !nome.trim() || !cognome.trim() || !username.trim() || erroreUsername(username) || !email.trim() || erroreEmail(email) || !c.valida || !c.uguali || !eta) return
     setBusy(true)
     const volte = await volteRubata(password)
     if (volte && volte > 0) {
@@ -80,7 +81,7 @@ export function Iscrizione({ email, setEmail }: { email: string; setEmail: (v: s
                   {t('Sei offline: per iscriversi serve la rete.')}
                 </Banner>
               ) : null}
-              <Campo label={t('Codice d’invito')} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} placeholder={t('es. ABCD-1234')} maxLength={40} value={invito} onChange={(v) => (setInvito(v), setErrore(null))} error={errInvito} hint={t('Per ora ci si iscrive solo con un invito.')} />
+              {SERVE_CODICE_INVITO ? <Campo label={t('Codice d’invito')} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} placeholder={t('es. ABCD-1234')} maxLength={40} value={invito} onChange={(v) => (setInvito(v), setErrore(null))} error={errInvito} hint={t('Per ora ci si iscrive solo con un invito.')} /> : null}
               <Campo label={t('Nome')} autoComplete="given-name" autoCapitalize="words" placeholder={t('Il tuo nome')} maxLength={40} value={nome} onChange={setNome} error={errNome} />
               <Campo label={t('Cognome')} autoComplete="family-name" autoCapitalize="words" placeholder={t('Il tuo cognome')} maxLength={40} value={cognome} onChange={setCognome} error={errCognome} />
               <Campo label={t('Username')} autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder={t('Scegli uno username')} maxLength={USERNAME_MAX} value={username} onChange={setUsername} error={errUsername} hint={t('Da {min} a {max} caratteri: lettere, numeri, punto, trattino.', { min: USERNAME_MIN, max: USERNAME_MAX })} />

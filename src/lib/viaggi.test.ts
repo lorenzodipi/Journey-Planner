@@ -20,9 +20,9 @@ describe('viaggi', () => {
     expect(scenaDelViaggio({ destination: 'Boh', title: 'X' } as never)).toBe('panorama')
   })
   it('riga finale per stato', () => {
-    const base = { timezone: 'Europe/Rome', days: [{ date: '2026-11-10', city: 'Kyoto' }], destination: 'Giappone', baseCurrency: 'EUR' } as never
+    const base = { timezone: 'Europe/Rome', baseCurrency: 'EUR' } as never
     expect(rigaFinale({ ...(base as object), startDate: '2026-12-03', endDate: '2026-12-09', budgetLimit: 5000 } as never, 0, now)).toMatch(/^Tra 23 giorni · Budget 5\.?000,00/)
-    expect(rigaFinale({ ...(base as object), startDate: '2026-11-08', endDate: '2026-11-12' } as never, 0, now)).toBe('In corso · oggi a Kyoto')
+    expect(rigaFinale({ ...(base as object), startDate: '2026-11-08', endDate: '2026-11-12' } as never, 0, now)).toBe('')
     expect(rigaFinale({ ...(base as object), startDate: '2026-10-01', endDate: '2026-10-09' } as never, 1240, now)).toMatch(/^Spesi 1\.?240,00/)
   })
 })

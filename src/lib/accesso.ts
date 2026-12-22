@@ -13,6 +13,13 @@ export function erroreEmail(email: string): string | null {
   return null
 }
 
+/**
+ * Per iscriversi serve un codice d'invito (0070)? Finché l'app è in prova sì. Per aprire le iscrizioni a tutti: qui `false` (il
+ * campo sparisce) e sul database si spengono i codici (`update public.codici_invito set attivo = false`), insieme e solo con
+ * la verifica anti-robot accesa in Supabase. Passi in docs/accesso-impostazioni.md, «Aprire le iscrizioni a tutti».
+ */
+export const SERVE_CODICE_INVITO: boolean = true
+
 /** Username: da 3 a 20 caratteri, solo lettere minuscole senza accenti, numeri, punto, trattino e trattino basso (per usi futuri). */
 export const USERNAME_MIN = 3
 export const USERNAME_MAX = 20

@@ -21,15 +21,20 @@ Queste impostazioni le fa Lorenzo nei pannelli (chiavi e password non vanno mai 
 ## Codice d'invito (per ora)
 - Le iscrizioni chiedono un codice d'invito (migrazione 0070). Il codice sta solo nel database: Supabase → SQL Editor → `select codice from public.codici_invito where attivo;`.
 - Un codice nuovo: `insert into public.codici_invito (codice, nota) values ('…', 'per chi');`. Uno da spegnere: `update public.codici_invito set attivo = false where codice = '…';`.
-- Per aprire le iscrizioni a tutti: `update public.codici_invito set attivo = false;` (poi si può togliere il campo dall'app).
+- Per aprire le iscrizioni a tutti: vedi «Aprire le iscrizioni a tutti», più sotto.
 - Serve «Confirm email» acceso: chi nasce già confermato non passa dal controllo. Per lo stesso motivo restano spenti gli accessi con Google, Apple e gli altri fornitori (creerebbero utenti già confermati) finché c'è il codice.
 - Il rifiuto non dice il perché (0071: «iscrizione_non_riuscita»); l'app mostra un messaggio generico anche per un'email già presente.
 
 ## 3. Cloudflare Turnstile (verifica anti-robot)
-- Cloudflare → Turnstile → Add widget, modalità **Managed**; domini: `faraway-travel.it`, `localhost`.
-- La **site key** (pubblica) va nella variabile `VITE_TURNSTILE_SITE_KEY`: variabile di build di Cloudflare per il sito, variabile di GitHub Actions per le app, `.env.local` in locale.
-- La **secret key** va solo in Supabase → Authentication → Attack Protection → Enable Captcha protection → Turnstile.
-- **Accendere la protezione in Supabase solo dopo aver provato accesso, iscrizione e recupero su sito, Android e iOS con la chiave già nell'app.** Se è accesa e l'app non manda il gettone, nessuno riesce più a entrare. Su iOS l'app gira su `capacitor://localhost`: va verificato che Turnstile la accetti.
+- **Fatto il 22/12**: widget «Faraway accesso», modalità **Managed**, domini `faraway-travel.it` e `localhost` (le app girano su `localhost`). La **site key** è pubblica e sta in `src/faraway/Verifica.tsx`: la ricevono sito, Android e iOS. Spenta in sviluppo e in demo; `VITE_TURNSTILE_SITE_KEY` la sostituisce (`no` la spegne).
+- La verifica passa da: Accedi, Crea account, Conferma la tua email, Password dimenticata, Cambia password, Elimina l'account. **Una schermata nuova che controlla una password o manda un'email di Auth deve usare `useVerifica` e passare il gettone**, se no con la protezione accesa smette di funzionare.
+- Se la verifica non risponde entro 10 secondi il pulsante si riaccende: a rifiutare chi non ha il gettone è il server.
+- **Da fare (Lorenzo)**: Cloudflare → Turnstile → «Faraway accesso» → copia la **secret key**; Supabase → Authentication → Attack Protection → Enable Captcha protection → Turnstile → incolla la secret key → Save. Mai su Git né in chat.
+- **Prima di accenderla**: sito, Android e iPhone devono avere una versione dal 22/12 in poi e riuscire a entrare. Con la protezione accesa le app più vecchie non riescono più ad accedere (chi è già dentro resta dentro). Su iOS l'app gira su `capacitor://localhost`: se in Accedi compare «Non siamo riusciti a verificare…», non accenderla.
+- Per tornare indietro basta spegnere l'interruttore in Supabase.
+
+## Aprire le iscrizioni a tutti (senza codice d'invito)
+Nell'ordine: 1) verifica anti-robot accesa e provata (punto 3); 2) testi legali rivisti e indirizzo privacy attivo (punto 4); 3) `SERVE_CODICE_INVITO = false` in `src/lib/accesso.ts` (il campo sparisce) e pubblicazione; 4) `update public.codici_invito set attivo = false;` sul database. Per richiudere: un codice di nuovo attivo e `SERVE_CODICE_INVITO = true`.
 
 ## 4. Pubblicazione delle pagine legali
 - Pagine pubbliche: `https://faraway-travel.it/privacy` e `https://faraway-travel.it/termini` (da mettere nelle schede degli store).

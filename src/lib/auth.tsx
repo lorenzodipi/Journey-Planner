@@ -3,6 +3,7 @@ import { describeError } from './db'
 import { useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js'
+import { SERVE_CODICE_INVITO } from './accesso'
 import { attendi } from './attesa'
 import { cancellaDatiLocali } from './datiLocali'
 import { CHIAVE_SESSIONE, isSupabaseConfigured, provaPassword, supabase } from './supabase'
@@ -75,9 +76,9 @@ interface AuthValue {
   /** Esce dal recupero a metà (dopo il codice): si torna fuori dall'account. */
   annullaRecupero: () => Promise<void>
   /** Cambio password da dentro l'app: serve quella attuale. Chiude le sessioni sugli altri dispositivi. */
-  cambiaPassword: (attuale: string, nuova: string) => Promise<string | null>
+  cambiaPassword: (attuale: string, nuova: string, captcha?: string) => Promise<string | null>
   /** Controlla la password dell'account senza cambiare nulla (per le azioni definitive). Errore o `null`. */
-  verificaPassword: (password: string) => Promise<string | null>
+  verificaPassword: (password: string, captcha?: string) => Promise<string | null>
   /** Elimina l'account (logico: anonimizzato e disattivato, 0072): toglie i file, passa i viaggi condivisi al primo entrato ed esce. Errore o `null`. */
   eliminaAccount: () => Promise<string | null>
   /** Codice di recupero verificato, password nuova ancora da scegliere: l'app mostra il passo 3, non i viaggi. */
@@ -287,7 +288,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         t('Le iscrizioni sono chiuse per ora.'),
         t('Questa password non è abbastanza sicura: usane una più lunga, che non usi altrove.'),
       ]
-      return innocui.includes(m) ? m : t('Non siamo riusciti a creare l’account. Controlla i dati e il codice d’invito e riprova.')
+      return innocui.includes(m) ? m : SERVE_CODICE_INVITO ? t('Non siamo riusciti a creare l’account. Controlla i dati e il codice d’invito e riprova.') : t('Non siamo riusciti a creare l’account. Controlla i dati e riprova.')
     },
     async rimandaConferma(email, captcha) {
       if (!supabase) return t('Supabase non è configurato.')
@@ -326,19 +327,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setRecupero(false)
       await supabase?.auth.signOut({ scope: 'local' })
     },
-    async cambiaPassword(attuale, nuova) {
+    async cambiaPassword(attuale, nuova, captcha) {
       if (!supabase || !session?.user.email) return t('Supabase non è configurato.')
       // si controlla la password attuale (vale anche come nuovo accesso recente, che Supabase può chiedere)
-      const prova = await attendi(() => supabase!.auth.signInWithPassword({ email: session.user.email!, password: attuale }))
+      const prova = await attendi(() => supabase!.auth.signInWithPassword({ email: session.user.email!, password: attuale, ...(captcha ? { options: { captchaToken: captcha } } : {}) }))
       if (prova.error) return prova.error.code === 'invalid_credentials' || /invalid login credentials/i.test(prova.error.message) ? t('La password attuale non è giusta.') : translateError(prova.error)
       const { error } = await attendi(() => supabase!.auth.updateUser({ password: nuova }))
       if (error) return translateError(error)
       await supabase.auth.signOut({ scope: 'others' }).catch(() => undefined)
       return null
     },
-    async verificaPassword(password) {
+    async verificaPassword(password, captcha) {
       if (!supabase || !session?.user.email) return t('Supabase non è configurato.')
-      const prova = await attendi(() => provaPassword(session.user.email!, password))
+      const prova = await attendi(() => provaPassword(session.user.email!, password, captcha))
       if (prova.error) return prova.error.code === 'invalid_credentials' || /invalid login credentials/i.test(prova.error.message) ? t('La password non è giusta.') : translateError(prova.error)
       return null
     },

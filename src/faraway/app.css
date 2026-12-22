@@ -269,6 +269,10 @@ dialog.fa-dlg[open]>.fa-sheet{animation:fa-up 220ms cubic-bezier(.32,.72,0,1)}
 .fa-fraselnk{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;column-gap:4px;margin:0;text-align:center}
 .fa-fraselnk .fa-lnk{padding:0}
 /* testi legali (Termini, Privacy): ci devono essere ma non in primo piano */
+/* verifica anti-robot: finché lavora da sola non occupa spazio (nemmeno quello tra i campi) */
+.fa-verifica{display:grid;gap:8px;justify-items:start}
+.fa-verifica>div{max-width:100%;width:100%}
+.fa-verifica.nascosta{position:absolute;width:300px;max-width:100%}
 .fa-legalepiccolo{font:400 12px/18px var(--font-sans);color:var(--ink-muted);margin:0}
 .fa-legalepiccolo .fa-lnk,.fa-lnk.piccolo{font:600 12px/18px var(--font-sans);padding:0}
 .fa-lnk.dimenticata{font:600 13px/18px var(--font-sans);padding:0}

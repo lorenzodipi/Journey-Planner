@@ -39,12 +39,12 @@ export const supabase: SupabaseClient | null =
 /**
  * Controlla email e password SENZA toccare la sessione dell'app: un client a parte, che non salva niente e non manda eventi
  * di accesso (con quello dell'app la pagina si ricaricherebbe a metà di una conferma; la chiave a parte evita che gli eventi arrivino all'app dagli altri client del browser). Dopo la prova chiude la sessione che ha aperto.
- * Se un giorno la verifica anti-robot sarà obbligatoria sul server per l'accesso, questa prova la rifiuterebbe: andrebbe passato il token.
+ * `captcha`: il gettone della verifica anti-robot, senza il quale il server (con la protezione accesa) rifiuta la prova.
  */
-export async function provaPassword(email: string, password: string): Promise<{ error: { code?: string; message: string } | null }> {
+export async function provaPassword(email: string, password: string, captcha?: string): Promise<{ error: { code?: string; message: string } | null }> {
   if (!url || !key) return { error: { message: 'Supabase non configurato' } }
   const prova = createClient(url, key, { global: { fetch: fetchWithTimeout }, auth: { storageKey: 'jp-prova-password', persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } })
-  const { error } = await prova.auth.signInWithPassword({ email, password })
+  const { error } = await prova.auth.signInWithPassword({ email, password, ...(captcha ? { options: { captchaToken: captcha } } : {}) })
   if (!error) await prova.auth.signOut({ scope: 'local' }).catch(() => undefined)
   return { error }
 }

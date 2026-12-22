@@ -114,6 +114,7 @@ export function ViaggiPage({ onChosen }: { onChosen?: () => void }) {
 
   function card(trip: Trip) {
     const stato = statoViaggio(trip)
+    const fine = soloLettura(trip) ? rigaFinale({ ...trip, budgetLimit: undefined, budgets: undefined }, 0).replace(/^Spesi .*/, 'Concluso') : rigaFinale(trip, stato === 'concluso' ? riassunto(trip, undefined).speso : 0)
     const people = presenti(trip.travelers).slice(0, 4).map((p) => ({ initials: initials(p.name), n: discOf(trip, p.id) }))
     return (
       <button key={trip.id} type="button" onClick={() => apri(trip.id)} aria-label={`${trip.title}, ${STATO_TESTO[stato]}`} style={{ padding: 0, overflow: 'hidden', textAlign: 'left', cursor: 'pointer', color: 'inherit', background: 'none', border: 0, display: 'block', width: '100%' }}>
@@ -129,9 +130,7 @@ export function ViaggiPage({ onChosen }: { onChosen?: () => void }) {
             <span className="fa-m">{periodo(trip)}</span>
             {people.length ? <Avatars people={people} /> : null}
           </span>
-          <span style={{ font: '600 14px/20px var(--font-sans)', color: 'var(--ink)' }}>
-            {soloLettura(trip) ? rigaFinale({ ...trip, budgetLimit: undefined, budgets: undefined }, 0).replace(/^Spesi .*/, 'Concluso') : rigaFinale(trip, stato === 'concluso' ? riassunto(trip, undefined).speso : 0)}
-          </span>
+          {fine ? <span style={{ font: '600 14px/20px var(--font-sans)', color: 'var(--ink)' }}>{fine}</span> : null}
         </span>
       </button>
     )

@@ -669,7 +669,6 @@
  "In autobus": "By bus",
  "In bus": "By bus",
  "In corso": "Ongoing",
- "In corso · oggi a {city}": "Ongoing · today in {city}",
  "In metro": "By metro",
  "In programma": "Planned",
  "In traghetto": "By ferry",
@@ -2856,5 +2855,6 @@
  "C’è un rimborso in attesa di risposta": "A repayment is waiting for an answer",
  "Meglio chiudere prima i conti. Con «Togli comunque» perde subito l’accesso, ma resta in elenco con spese e rimborsi: i pagamenti che mancano li segnate voi.": "It’s best to settle up first. With “Remove anyway” they lose access right away but stay on the list with their expenses and repayments: you record the missing payments.",
  "Meglio chiudere prima i conti. Con «Togli comunque» resta in elenco con spese e rimborsi: i pagamenti che mancano li segnate voi.": "It’s best to settle up first. With “Remove anyway” they stay on the list with their expenses and repayments: you record the missing payments.",
- "Devi {v0} a {v1}. Lo registro subito.": "You owe {v0} to {v1}. It’s recorded right away."
+ "Devi {v0} a {v1}. Lo registro subito.": "You owe {v0} to {v1}. It’s recorded right away.",
+ "Non siamo riusciti a creare l’account. Controlla i dati e riprova.": "We couldn’t create your account. Check your details and try again."
 }
