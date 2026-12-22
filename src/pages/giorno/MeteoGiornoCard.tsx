@@ -49,11 +49,12 @@ export function MeteoGiornoCard({ trip, day }: { trip: Trip; day: Pick<Day, 'dat
             sk
           )
         }
-        if (!g || ore.length === 0) return null
+        if (!g) return null
         const sole = sunForDay(day.date, centro.lat, centro.lng, trip.timezone)
         const domani = sunForDay(dateAddDays(day.date, 1), centro.lat, centro.lng, trip.timezone)
+        // le ore ci sono solo per i primi tre giorni (Google): dopo, la card mostra massima, minima e pioggia del giorno
         const primo = oggi ? ore[0] : (oraDelMeteo(g, 14) ?? ore[0])
-        const notte = notteAlle(primo.h, sole)
+        const notte = primo ? notteAlle(primo.h, sole) : false
         const luce = sole.sunrise !== null && sole.sunset !== null ? sole.sunset - sole.sunrise : null
         // oggi: stessa riga della Home; altri giorni: alba e tramonto di quel giorno con le ore di luce
         const rigaSole_ = oggi
@@ -65,10 +66,10 @@ export function MeteoGiornoCard({ trip, day }: { trip: Trip; day: Pick<Day, 'dat
           <MeteoCard
             key={c}
             city={c}
-            t={primo.t}
-            code={primo.code}
+            t={primo?.t ?? g.max}
+            code={primo?.code ?? g.code}
             night={notte}
-            desc={descrizione(primo.code, g.min, notte)}
+            desc={primo || g.rainPct === null ? descrizione(primo?.code ?? g.code, g.min, notte) : tt('{desc}, pioggia {p}%', { desc: descrizione(g.code, g.min, false), p: g.rainPct })}
             hours={ore.map((h, i) => ({ label: oggi && i === 0 ? tc('Ora', 'adesso') : `${pad(h.h)}:00`, t: h.t, code: h.code, night: notteAlle(h.h, sole), rain: (h.rain ?? 0) >= 50 || (h.mm ?? 0) >= 0.5, now: oggi && i === 0 }))}
             sun={rigaSole_}
             fonte={<FonteMeteo paesi={[paeseDelGiorno(trip, day.date).country]} punti={[centro]} />}

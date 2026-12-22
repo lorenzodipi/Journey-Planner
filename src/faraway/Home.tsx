@@ -387,16 +387,20 @@ export function MeteoCard({ city, t, code, night, desc, hours, sun, fonte }: { f
             <Wx kind={wxKind(code, night)} size={72} />
           </div>
         </div>
-        <div aria-hidden="true" className="rule" />
-        <ul className="hours" role="list" tabIndex={0} aria-label={tt('Previsione ora per ora, scorri in orizzontale')}>
-          {hours.map((h, i) => (
-            <li key={i} className={cx('hr', h.now && 'now', h.rain && !h.now && 'rn')}>
-              <span className="t">{h.label}</span>
-              <Wx kind={wxKind(h.code, h.night)} size={32} />
-              <span className="d">{gradi(h.t)}</span>
-            </li>
-          ))}
-        </ul>
+        {hours.length ? (
+          <>
+            <div aria-hidden="true" className="rule" />
+            <ul className="hours" role="list" tabIndex={0} aria-label={tt('Previsione ora per ora, scorri in orizzontale')}>
+              {hours.map((h, i) => (
+                <li key={i} className={cx('hr', h.now && 'now', h.rain && !h.now && 'rn')}>
+                  <span className="t">{h.label}</span>
+                  <Wx kind={wxKind(h.code, h.night)} size={32} />
+                  <span className="d">{gradi(h.t)}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
         {sun ? (
           <div className="sunrow" role="group" aria-label={tt('{next} tra {inText}', { next: sun.next, inText: sun.inText })}>
             <div className="se">
