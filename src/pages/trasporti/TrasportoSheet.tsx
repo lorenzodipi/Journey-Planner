@@ -11,6 +11,7 @@ import { useMe } from '../../state/me'
 import { compilati, costoTotale, durataTesto } from '../../lib/moduli'
 import { showToast } from '../../state/toast'
 import { useTrips } from '../../state/trip'
+import { perChiIniziale } from '../../lib/presenti'
 import type { Transport, TransportMode, Trip } from '../../types'
 import { Campo, Interruttore, Pulsante } from '../../faraway/base'
 import { AltriDettagli, Gruppo, Micro, PerChi, Percorso, Riquadri, SegmentiFacoltativi } from '../../faraway/Moduli'
@@ -55,7 +56,7 @@ export function TrasportoSheet({ trip, transport: t, date, focus, open, onClose 
   const [ad, setAd] = useState(times.arriveDate)
   const [at, setAt] = useState(times.arriveTime)
   const [stops, setStops] = useState(t?.stops === undefined ? 'nd' : String(Math.min(t.stops, 3)))
-  const [who, setWho] = useState<string[]>(t?.forTravelers?.length ? t.forTravelers : all)
+  const [who, setWho] = useState<string[]>(() => perChiIniziale(trip.travelers, t?.forTravelers, !!t))
   // il costo è sempre totale: una voce salvata «a persona» si apre già moltiplicata per le persone
   const [cost, setCost] = useState(() => amountToText(costoTotale(t?.cost, t?.scope ?? 'per_person', t?.forTravelers?.length ? t.forTravelers.length : all.length)))
   const [currency, setCurrency] = useState(t?.currency ?? trip.localCurrency ?? trip.baseCurrency)

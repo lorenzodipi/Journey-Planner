@@ -1,6 +1,7 @@
 // Persone dentro una riga delle card (alloggi, trasporti): pallini con le iniziali, poi «Tutti» se ci sono tutti i
 // viaggiatori, altrimenti i nomi. Stesso formato in ogni card.
 import { discOf, initials } from '../state/me'
+import { presenti } from '../lib/presenti'
 import type { Trip } from '../types'
 import { t } from '../i18n'
 
@@ -14,7 +15,9 @@ export function stessePersone(a: readonly string[], b: readonly string[]): boole
 export function PersoneRiga({ trip, ids }: { trip: Pick<Trip, 'travelers'>; ids: readonly string[] }) {
   // nell'ordine dei viaggiatori, così i pallini sono uguali in ogni riga
   const people = trip.travelers.filter((p) => ids.includes(p.id))
-  const tutti = trip.travelers.length > 1 && stessePersone(trip.travelers.map((p) => p.id), people.map((p) => p.id))
+  const scelti = people.map((p) => p.id)
+  const uguali = (gruppo: Trip['travelers']) => gruppo.length > 1 && stessePersone(gruppo.map((p) => p.id), scelti)
+  const tutti = uguali(trip.travelers) || uguali(presenti(trip.travelers))
   return (
     <>
       <span aria-hidden="true" className="avs">

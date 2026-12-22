@@ -20,6 +20,8 @@ import { useInCorso } from '../../faraway/Attesa'
 import { t as tt } from '../../i18n'
 
 const first = (trip: Trip, id: string) => trip.travelers.find((p) => p.id === id)?.name.split(/\s+/)[0] ?? '—'
+/** Ha lasciato il viaggio: non vede più i pagamenti e non può contestarli. */
+const uscito = (trip: Trip, id: string) => !!trip.travelers.find((p) => p.id === id)?.leftAt
 
 /** Quante richieste aspettano la mia conferma (per il badge sulla scheda Spese e la card in Oggi). */
 export function useRichiesteDaDecidere(trip: Trip | null | undefined): Rimborso[] {
@@ -105,7 +107,7 @@ export function DichiaraSheet({ trip, toId, dovuto, onClose, expenseId }: { trip
     >
       <form id="rimborso-form" className="frm" onSubmit={submit} noValidate>
         <p className="fa-m" style={{ margin: 0 }}>
-          {tt('Devi {v0} a {v1}. Lo registro subito: {v2} lo vede e, se non torna, può contestarlo.', { v0: formatMoney(dovuto, cur), v1: first(trip, toId), v2: first(trip, toId) })}
+          {uscito(trip, toId) ? tt('Devi {v0} a {v1}. Lo registro subito.', { v0: formatMoney(dovuto, cur), v1: first(trip, toId) }) : tt('Devi {v0} a {v1}. Lo registro subito: {v2} lo vede e, se non torna, può contestarlo.', { v0: formatMoney(dovuto, cur), v1: first(trip, toId), v2: first(trip, toId) })}
         </p>
         <Campo label={tt('Importo')} importo value={text} onChange={(v) => (setText(v), setError(''))} trailing={<span>{cur}</span>} error={error || undefined} />
         <Campo label={tt('Data')} type="date" value={data} onChange={setData} max={tripToday(trip)} />
@@ -317,8 +319,12 @@ export function BilanciaSheet({ trip, piano, onClose }: { trip: Trip; piano: Pia
       <p className="fa-m" style={{ margin: 0, textAlign: 'center' }}>
         {piano.compensato > 0 ? tt('{v0} si annullano tra debiti e crediti. ', { v0: formatMoney(piano.compensato, cur) }) : ''}
         {piano.chiPaga === 'io' ? tt('Tu dai {v0} a {chi}.', { v0: formatMoney(piano.daPagare, cur), chi }) : piano.chiPaga === 'altro' ? tt('{chi} ti dà {v1}.', { chi, v1: formatMoney(piano.daPagare, cur) }) : tt('Nessuno deve dare niente.')}
-        <br />
-        {tt('{chi} lo vede subito e, se non torna, può contestarlo.', { chi })}
+        {uscito(trip, piano.otherId) ? null : (
+          <>
+            <br />
+            {tt('{chi} lo vede subito e, se non torna, può contestarlo.', { chi })}
+          </>
+        )}
       </p>
       {errore ? (
         <Banner tone="cor" icon="warn">

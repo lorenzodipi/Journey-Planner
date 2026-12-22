@@ -30,6 +30,8 @@ import type { BookingInput, ChecklistInput } from '../lib/planningData'
 import type { BudgetInput, ExpenseInput } from '../lib/moneyData'
 import type { FlightInput, StayInput, TransportInput } from '../lib/logistics'
 import type { ItemInput, PlaceInput, TravelerInput, TripInput, TripPeople } from '../lib/tripApi'
+import { perChiIniziale } from '../lib/presenti'
+import { beneficiari } from '../lib/spese'
 import type { Booking, BudgetItem, DocKind, Visibilita, ChecklistItem, DatiRimborso, DayItem, Expense, ExpensePayer, ExpenseShare, Flight, ItemStatus, MezzoTratto, PlacePref, PlaceStatus, ReceivedInvite, SplitMode, Trip, Stay, TicketCode, TicketKind } from '../types'
 import { schema } from '../lib/schema'
 import { t as tt } from '../i18n'
@@ -112,7 +114,7 @@ interface TripsValue {
   promoteViewer: (tripId: string, userId: string) => Result
   removeViewer: (tripId: string, userId: string) => Result
   cancelInvite: (id: string) => Result
-  removeMember: (tripId: string, userId: string | undefined, travelerId: string) => Result
+  removeMember: (tripId: string, travelerId: string, comunque?: boolean) => Result
   /** 0075: il creatore passa la proprietà a un altro partecipante */
   transferOwnership: (tripId: string, userId: string) => Result
   /** 0075: esce dal viaggio (il creatore prima passa la proprietà) */
@@ -123,7 +125,6 @@ interface TripsValue {
   /** Accetta o rifiuta un invito; accettando ricarica i viaggi e restituisce l'id del viaggio. */
   respondInvite: (id: string, accept: boolean) => Promise<{ error?: string; tripId?: string | null }>
   updateTraveler: (id: string, input: TravelerInput) => Result
-  removeTraveler: (id: string) => Result
   createPlace: (tripId: string, input: PlaceInput) => Result
   updatePlace: (id: string, tripId: string, input: PlaceInput) => Result
   setPlaceStatus: (id: string, status: PlaceStatus) => Result
@@ -670,7 +671,8 @@ export function TripProvider({ children }: { children: ReactNode }) {
     promoteViewer: (tripId, userId) => run(() => api.promoteViewer(tripId, userId)),
     removeViewer: (tripId, userId) => run(() => api.removeViewer(tripId, userId)),
     cancelInvite: (id) => run(() => api.cancelInvite(id), ['trips']),
-    removeMember: (tripId, userId, travelerId) => run(() => api.removeMember(tripId, userId, travelerId), ['trips']),
+    // chi ha accesso cambia (e documenti e spese possono passare di mano): si ricarica tutto
+    removeMember: (tripId, travelerId, comunque) => run(() => api.removeMember(tripId, travelerId, comunque)),
     transferOwnership: (tripId, userId) => run(() => api.transferOwnership(tripId, userId)),
     leaveTrip: (tripId) => run(() => api.leaveTrip(tripId)),
     receivedInvites,
@@ -688,7 +690,6 @@ export function TripProvider({ children }: { children: ReactNode }) {
       }
     },
     updateTraveler: (id, input) => run(() => api.updateTraveler(id, input)),
-    removeTraveler: (id) => run(() => api.removeTraveler(id)),
     createPlace: (tripId, input) =>
       run(() => api.createPlace(tripId, input, trips.find((t) => t.id === tripId)?.categories ?? []), ['places', 'categories']),
     updatePlace: (id, tripId, input) =>
@@ -822,7 +823,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
         ...(cost.payers?.length ? { payers: cost.payers } : {}),
         spentDate: cost.spentDate ?? day.date,
         notes: cost.notes ?? '',
-        travelerIds: cost.travelerIds.length > 0 ? cost.travelerIds : trip.travelers.map((t) => t.id),
+        travelerIds: cost.travelerIds.length > 0 ? cost.travelerIds : perChiIniziale(trip.travelers, linked && beneficiari(linked, trip.travelers), !!linked),
         ...(cost.splitMode ? { splitMode: cost.splitMode } : {}),
         ...(cost.shares?.length ? { shares: cost.shares } : {}),
         source: { kind: 'day_item', id: itemId },

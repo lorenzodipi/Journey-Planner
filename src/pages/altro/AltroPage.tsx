@@ -4,6 +4,7 @@ import { DiscoGlifo, DiscoSprite, GLIFI } from '../../faraway/DiscoSprite'
 import { useLocation } from 'wouter'
 import { useAuth } from '../../lib/auth'
 import { cittaDelViaggio, periodo, personeText, riepilogoAlloggi, riepilogoBudget, riepilogoCambio, riepilogoChecklist, riepilogoDocumenti, riepilogoPrenotazioni, riepilogoTrasportiAltro, riepilogoVoli, rigaBudgetValute, viaggiText } from '../../lib/altro'
+import { presenti } from '../../lib/presenti'
 import { riassunto } from '../../lib/spese'
 import { paginaPermessa, soloLettura } from '../../lib/ruolo'
 import { discOf, initials, useMe } from '../../state/me'
@@ -37,7 +38,7 @@ export function AltroPage() {
   const owner = trip.myRole === undefined || trip.myRole === 'owner'
   const lettura = soloLettura(trip)
   const citta = cittaDelViaggio(trip)
-  const people = trip.travelers.map((p) => ({ initials: initials(p.name), n: discOf(trip, p.id) }))
+  const people = presenti(trip.travelers).map((p) => ({ initials: initials(p.name), n: discOf(trip, p.id) }))
 
   const righe: { icon: string | ReactNode; title: string; sub: string; to?: string; onPress?: () => void }[] = [
     { icon: 'i-sez-bed', title: tt('Alloggi'), sub: riepilogoAlloggi(trip), to: '/altro/alloggi' },
@@ -48,7 +49,7 @@ export function AltroPage() {
     { icon: 'i-sez-checklist', title: tt('Checklist'), sub: riepilogoChecklist(trip), to: '/altro/checklist' },
     { icon: 'i-con-spese', title: tt('Budget'), sub: riepilogoBudget(r.speso, r.limit, trip.baseCurrency), to: '/spese/budget' },
     { icon: <DiscoSprite name="i-azi-swap" colore="#FFD23F" />, title: tt('Cambio valuta'), sub: riepilogoCambio(trip), onPress: () => setFx(true) },
-    { icon: <DiscoGlifo icona={GLIFI.persona} colore="#D28AE8" />, title: tt('Viaggiatori'), sub: personeText(trip.travelers.length), to: '/altro/viaggiatori' },
+    { icon: <DiscoGlifo icona={GLIFI.persona} colore="#D28AE8" />, title: tt('Viaggiatori'), sub: personeText(presenti(trip.travelers).length), to: '/altro/viaggiatori' },
   ].filter((x) => (x.to ? paginaPermessa(x.to, trip) : !lettura)) // il visualizzatore: niente prenotazioni, documenti, checklist, budget, cambio
 
   return (
@@ -92,7 +93,7 @@ export function AltroPage() {
               {lettura ? null : <p style={{ margin: 0, font: '400 14px/20px var(--font-sans)', color: 'var(--on-tinta-muted)' }}>{rigaBudgetValute(trip)}</p>}
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
                 <Avatars people={people.slice(0, 4)} />
-                <span style={{ font: '600 14px/20px var(--font-sans)' }}>{personeText(trip.travelers.length)}</span>
+                <span style={{ font: '600 14px/20px var(--font-sans)' }}>{personeText(presenti(trip.travelers).length)}</span>
               </div>
               {owner ? (
                 <div style={{ marginTop: 8 }}>

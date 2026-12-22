@@ -18,6 +18,7 @@ import { tripToday } from '../../lib/today'
 import { useMe } from '../../state/me'
 import { showToast } from '../../state/toast'
 import { useTrips } from '../../state/trip'
+import { perChiIniziale } from '../../lib/presenti'
 import type { Expense, ExpenseFile, SplitMode, Trip } from '../../types'
 import { Campo, Chip, Pulsante } from '../../faraway/base'
 import { Foglio } from '../../faraway/Foglio'
@@ -78,11 +79,10 @@ export function SpesaSheet({ trip, expense: netta, open, onClose, category: cat0
   // note libere sulla spesa (le spese di prima non ne hanno: il campo parte vuoto)
   const [notes, setNotes] = useState(expense?.notes ?? '')
   const [paidBy, setPaidBy] = useState(expense ? (expense.paidBy ?? '') : (me?.id ?? (trip.travelers.length === 1 ? trip.travelers[0].id : '')))
-  const all = trip.travelers.map((p) => p.id)
   const shared = expense ? expense.shares.filter((s) => s.weight > 0).map((s) => s.travelerId) : []
   const num = (n: number) => String(n).replace('.', ',')
   const [mode, setMode] = useState<SplitMode>(expense?.splitMode ?? 'equal')
-  const [who, setWho] = useState<string[]>(shared.length > 0 ? shared : all)
+  const [who, setWho] = useState<string[]>(() => perChiIniziale(trip.travelers, shared, !!expense))
   const [vals, setVals] = useState<Record<string, string>>(() =>
     expense && expense.splitMode && expense.splitMode !== 'equal'
       ? Object.fromEntries(expense.shares.map((x) => [x.travelerId, num(expense.splitMode === 'percent' ? (x.percent ?? 0) : (x.amount ?? 0))]))

@@ -1,4 +1,5 @@
 // Partecipanti e inviti (#44, FRD TRIP-004/005/006/013): stati, validazione e testi.
+import { presenti } from './presenti'
 import type { StatoInvito, Traveler, Trip, TripInvite } from '../types'
 import { t } from '../i18n'
 
@@ -24,7 +25,7 @@ export const ruoloTesto = (p: Pick<Traveler, 'role'>): string => (p.role === 'ow
 
 /** Numero complessivo: «3 persone» (+ «1 invito in attesa»). */
 export function riepilogoPartecipanti(trip: Pick<Trip, 'travelers' | 'invites' | 'viewers'>, now: Date = new Date()): string {
-  const n = trip.travelers.length
+  const n = presenti(trip.travelers).length
   const v = trip.viewers?.length ?? 0
   const att = (trip.invites ?? []).filter((i) => statoInvito(i, now) === 'inviato').length
   return `${n} ${n === 1 ? t('persona') : t('persone')}${v ? ` · ${v} ${v === 1 ? t('visualizzatore') : t('visualizzatori')}` : ''}${att ? ` · ${att} ${att === 1 ? t('invito in attesa') : t('inviti in attesa')}` : ''}`

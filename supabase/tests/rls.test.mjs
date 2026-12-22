@@ -1676,6 +1676,62 @@ await asUser(null, 'postgres')
   check('0078 nessuno può svuotare una tabella', tr78.length === 0)
 }
 
+// 0079: togliere una persona
+await asUser(null, 'postgres')
+await runMigration('0079_togliere_una_persona.sql')
+await runMigration('0079_togliere_una_persona.sql') // si può rilanciare
+{
+  const [O, E, G, H, V] = [1, 2, 3, 4, 5].map((n) => `79797979-0000-4000-8000-00000000000${n}`)
+  await db.exec('alter table auth.users disable trigger controlla_codice_invito')
+  await db.exec(`insert into auth.users (id, email) select x, 't79' || n || '@test.it' from unnest(array['${O}','${E}','${G}','${H}','${V}']::uuid[]) with ordinality as u(x, n)`)
+  await db.exec('alter table auth.users enable trigger controlla_codice_invito')
+  const una = async (sql, p) => (await db.query(sql, p)).rows[0]
+  const nuovo = async (titolo) => (await una(`insert into trips (title, owner_id, timezone, theme) values ($1,'${O}','Europe/Rome','japan') returning id`, [titolo])).id
+  const T = await nuovo('Togli'), T2 = await nuovo('Altro')
+  await db.exec(`insert into trip_members (trip_id, user_id, role) values ('${T}','${E}','editor'),('${T}','${G}','editor'),('${T}','${H}','editor'),('${T}','${V}','viewer')`)
+  const tv = async (nome, u, t = T) => (await una(`insert into trip_travelers (trip_id, name, user_id) values ($1,$2,$3) returning id`, [t, nome, u])).id
+  const tO = await tv('O', O), tE = await tv('E', E), tG = await tv('G', G), tH = await tv('H', H), altro = await tv('X', null, T2)
+  const cena = (await una(`insert into expenses (trip_id,label,amount,currency,paid_by,created_by) values ($1,'Cena',60,'EUR',$2,$3) returning id`, [T, tE, E])).id
+  for (const p of [tO, tE, tG]) await db.query(`insert into expense_shares (trip_id, expense_id, traveler_id, weight) values ($1,$2,$3,1)`, [T, cena, p])
+  const togli = (p, comunque = false, t = T) => una(`select togli_viaggiatore($1,$2,$3) as r`, [t, p, comunque])
+  const riga = async (p) => { await asUser(null, 'postgres'); return una(`select user_id, left_at, deleted_at from trip_travelers where id=$1`, [p]) }
+
+  await asUser(E)
+  await throws('0079 un partecipante non toglie nessuno', () => togli(tG, true))
+  await asUser(V)
+  await throws('0079 un visualizzatore nemmeno', () => togli(tG, true))
+  await asUser(O)
+  await throws('0079 il creatore non toglie sé stesso', () => togli(tO, true))
+  await throws('0079 né una persona di un altro viaggio', () => togli(altro, true))
+  await throws('0079 un viaggiatore non si toglie a mano', () => db.query(`update trip_travelers set deleted_at=now() where id=$1`, [tG]))
+  check('0079 un partecipante non si toglie cancellando il membro', (await db.query(`delete from trip_members where trip_id=$1 and user_id=$2 returning 1`, [T, G])).rows.length === 0)
+  check('0079 un visualizzatore sì', (await db.query(`delete from trip_members where trip_id=$1 and user_id=$2 returning 1`, [T, V])).rows.length === 1)
+  await throws('0079 con dei conti aperti il server si ferma', () => togli(tG))
+  await throws('0079 anche con NULL al posto di «comunque»', () => togli(tG, null))
+  check('0079 chi non ha lasciato niente sparisce', (await togli(tH)).r === 'tolto' && (await riga(tH)).deleted_at !== null)
+  await asUser(O)
+  check('0079 «Togli comunque»: resta in elenco', (await togli(tG, true)).r === 'uscito')
+  const g = await riga(tG)
+  check('0079 senza account, con la data di uscita', g.user_id === null && g.left_at !== null && g.deleted_at === null)
+  await asUser(G)
+  check('0079 perde subito l\'accesso', (await db.query(`select 1 from trips where id=$1`, [T])).rows.length === 0)
+  await throws('0079 e non registra più pagamenti', () => db.query(`select declare_settlements($1,$2::jsonb)`, [T, JSON.stringify([{ from: tG, to: tE, amount: 20, currency: 'EUR', paid_on: '2026-01-02' }])]))
+  await asUser(O)
+  await throws('0079 chi è uscito con delle spese non sparisce dall\'elenco', () => togli(tG, true))
+  await asUser(E)
+  await db.query(`select declare_settlements($1,$2::jsonb)`, [T, JSON.stringify([{ from: tG, to: tE, amount: 20, currency: 'EUR', paid_on: '2026-01-02', expense_id: cena }])])
+  await asUser(null, 'postgres')
+  check('0079 il pagamento che mancava lo segna chi resta', Number((await una(`select count(*) n from settlements where trip_id=$1 and from_traveler=$2 and status='confermato'`, [T, tG])).n) === 1)
+  await asUser(O)
+  await db.query(`select declare_settlements($1,$2::jsonb)`, [T, JSON.stringify([{ from: tO, to: tE, amount: 20, currency: 'EUR', paid_on: '2026-01-02', expense_id: cena }])])
+  check('0079 con i conti chiusi si toglie senza «comunque» e il nome resta', (await togli(tE)).r === 'uscito' && (await riga(tE)).deleted_at === null)
+  await asUser(null, 'postgres')
+  check('0079 le sue spese passano al creatore', (await una(`select created_by from expenses where id=$1`, [cena])).created_by === O)
+  const esp = (await db.query(`select p.proname as fn from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prosecdef and (has_function_privilege('anon', p.oid, 'execute') or (p.proname = 'viaggiatore_ha_tracce' and has_function_privilege('authenticated', p.oid, 'execute')))`)).rows.map((r) => r.fn)
+  check('0079 nessuna funzione aperta a chi non deve', esp.length === 0, esp.join(', '))
+}
+
 // service_role (script di import): solo le tabelle concesse, nessuna cancellazione
 await asUser(null, 'service_role')
 const svcTrip = (await db.query(`select id from trips limit 1`)).rows

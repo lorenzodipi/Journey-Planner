@@ -12,6 +12,7 @@ import { dateInZone } from './flights'
 import { round2 } from './money'
 import { spesaDivisa } from './divisioneVoce'
 import { zonedToInstant } from './zoned'
+import { ciSonoTutti } from './presenti'
 import type { Expense, ExpenseSourceKind, Traveler, Trip } from '../types'
 
 export interface SpesaVista extends Expense {
@@ -85,10 +86,9 @@ export function beneficiari(e: Pick<Expense, 'shares'>, travelers: readonly Pick
  * Sezione del Dettaglio spese (decisione di Lorenzo): «tutti» = divisa tra tutti i partecipanti;
  * «mie» = pagata da me o divisa con alcune persone tra cui io; `null` = non mi riguarda (non si vede).
  */
-export function sezioneSpesa(e: Pick<Expense, 'shares' | 'paidBy' | 'payers'>, travelers: readonly Pick<Traveler, 'id'>[], me: string | undefined): 'tutti' | 'mie' | null {
+export function sezioneSpesa(e: Pick<Expense, 'shares' | 'paidBy' | 'payers'>, travelers: readonly Pick<Traveler, 'id' | 'leftAt'>[], me: string | undefined): 'tutti' | 'mie' | null {
   const who = beneficiari(e, travelers)
-  const all = travelers.length > 0 && travelers.every((t) => who.includes(t.id))
-  if (all) return 'tutti'
+  if (ciSonoTutti(who, travelers)) return 'tutti'
   if (!me) return null
   if (who.includes(me) || e.paidBy === me || e.payers?.some((p) => p.travelerId === me)) return 'mie'
   return null

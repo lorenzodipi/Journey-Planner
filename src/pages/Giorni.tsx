@@ -1,5 +1,6 @@
 // Giorni (mock Fa-08, issue #31): riga meteo per città, gruppi per città/viaggio/rientro,
 // calendarietti del componente SelettoreGiorni (passato grigio, oggi, futuro, libero).
+import { presenti } from '../lib/presenti'
 import { corrisponde } from '../lib/cerca'
 import { paesiDi, paeseDelGiorno } from '../lib/paesi'
 import { gradi } from '../lib/formati'
@@ -114,7 +115,7 @@ function ElencoGiorni({ scelto }: { scelto?: string }) {
 
   const first = trip.days[0]?.date
   const last = trip.days[trip.days.length - 1]?.date
-  const people = trip.travelers.length
+  const people = presenti(trip.travelers).length
   const sub = first && last ? [`${dm.format(parseYmd(first)).replace('.', '')} – ${dm.format(parseYmd(last)).replace('.', '')}`, `${trip.days.length} ${trip.days.length === 1 ? t('giorno') : t('giorni')}`, people > 1 ? t('{people} persone', { people }) : null].filter(Boolean).join(' · ') : undefined
 
   const hour = hourIn(trip.timezone)

@@ -40,8 +40,9 @@ interface Props {
 
 export function CodiceBiglietto({ trip, kind, refId, title, when, detail, travelerIds, start, leg, open, onClose }: Props) {
   const tr = useTrips()
-  const people = trip.travelers.filter((p) => !travelerIds?.length || travelerIds.includes(p.id))
   const codes = codiciDi(trip, kind, refId)
+  // senza persone scelte: chi è ancora nel viaggio, più chi è uscito ma ha già un codice
+  const people = trip.travelers.filter((p) => (travelerIds?.length ? travelerIds.includes(p.id) : !p.leftAt || codes.some((c) => c.travelerId === p.id)))
   const first = start ?? people.find((p) => codicePer(codes, p.id, leg))?.id ?? people[0]?.id
   const [who, setWho] = useState(first)
   const [src, setSrc] = useState<string | null>(null)

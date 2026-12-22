@@ -8,6 +8,7 @@ import { formatShort } from '../../lib/dates'
 import { discOf, initials } from '../../state/me'
 import { showToast } from '../../state/toast'
 import { useTrip, useTrips } from '../../state/trip'
+import { presenti } from '../../lib/presenti'
 import type { ChecklistItem, Trip } from '../../types'
 import { Campo, MenuAzioni, Pulsante, PulsanteIcona, Segmenti } from '../../faraway/base'
 import { cx } from '../../faraway/cx'
@@ -164,7 +165,8 @@ export function ChecklistPage() {
     const late = !i.done && !!i.dueDate && i.dueDate < today
     // nella scheda «Solo mie» sono tutte private: la pillola «Solo io» sarebbe una ripetizione
     const chipPrivata = i.private && !(v2 && gruppo && lista === 'mine')
-    const persone = i.forTravelers ? trip.travelers.filter((p) => i.forTravelers?.includes(p.id)) : trip.travelers
+    // chi ha lasciato il viaggio non spunta più: non conta tra chi manca
+    const persone = i.forTravelers ? presenti(trip.travelers).filter((p) => i.forTravelers?.includes(p.id)) : presenti(trip.travelers)
     const s = i.forTravelers ? { done: persone.filter((p) => (p.id === trip.myTravelerId ? i.done : !!i.others?.find((o) => o.travelerId === p.id)?.done)).length, total: persone.length } : spunteDi(i, trip.travelers.length)
     const mostraPersone = gruppo && !i.private && v2
     return (

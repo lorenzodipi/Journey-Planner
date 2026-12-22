@@ -14,6 +14,8 @@ import { DivisioneEditor, PagantiEditor, payersFromRows, sharesFrom, type PayRow
 import { durata } from '../../lib/tappa'
 import { useTrips } from '../../state/trip'
 import { useMe } from '../../state/me'
+import { ciSonoTutti, perChiIniziale } from '../../lib/presenti'
+import { beneficiari } from '../../lib/spese'
 import type { Day, DayItem, ItemKind, SplitMode, Trip } from '../../types'
 import { schema } from '../../lib/schema'
 import { disallineamenti, prenotazioniFisse } from '../../lib/vincoli'
@@ -85,13 +87,12 @@ export function TappaSheet({ trip, day: day0, item, open, onClose, dayNumber: da
   )
   const [erroreChi, setErroreChi] = useState<string | undefined>()
   // per chi e come si divide il costo, come in Spese (uguali, in %, a importi): `who` è l'elenco esplicito, tutti = nessuna scelta
-  const tutti = trip.travelers.map((p) => p.id)
-  const [who, setWho] = useState<string[]>(item?.participants?.length ? item.participants : tutti)
+  const [who, setWho] = useState<string[]>(() => perChiIniziale(trip.travelers, item?.participants?.length ? item.participants : linked && beneficiari(linked, trip.travelers), false))
   const [mode, setMode] = useState<SplitMode>(linked?.splitMode ?? 'equal')
   const [vals, setVals] = useState<Record<string, string>>(() =>
     linked?.splitMode && linked.splitMode !== 'equal' ? Object.fromEntries(linked.shares.map((x) => [x.travelerId, String(linked.splitMode === 'percent' ? (x.percent ?? 0) : (x.amount ?? 0)).replace('.', ',')])) : {},
   )
-  const partecipanti = who.length >= tutti.length && tutti.every((id) => who.includes(id)) ? [] : who
+  const partecipanti = ciSonoTutti(who, trip.travelers) ? [] : who
   const [error, setError] = useState<string | null>(null)
   const [kind, setKind] = useState<ItemKind>(item?.kind ?? 'visit')
   const [vincolata, setVincolata] = useState(item?.timeLock === 'locked')
@@ -175,7 +176,7 @@ export function TappaSheet({ trip, day: day0, item, open, onClose, dayNumber: da
         ...(giornoSpesa && giornoSpesa !== day.date ? { spentDate: giornoSpesa } : {}),
       }
       const catLabel = linked?.category || categoriaDaTappa(trip.categories.find((c) => c.id === categoryId)?.label || place?.category || '')
-      message = await t.saveItemCost(trip.id, id, amount ? { ...tieniSpesa, amount, currency, paidBy: payRows ? (paganti[0]?.travelerId ?? paidBy) : paidBy, ...(payRows ? { payers: paganti } : {}), travelerIds: partecipanti, category: catLabel, notes: linked?.notes, splitMode: divisa ? mode : 'equal', ...(divisa ? { shares: sharesFrom(mode, who, vals) } : {}) } : null)
+      message = await t.saveItemCost(trip.id, id, amount ? { ...tieniSpesa, amount, currency, paidBy: payRows ? (paganti[0]?.travelerId ?? paidBy) : paidBy, ...(payRows ? { payers: paganti } : {}), travelerIds: who, category: catLabel, notes: linked?.notes, splitMode: divisa ? mode : 'equal', ...(divisa ? { shares: sharesFrom(mode, who, vals) } : {}) } : null)
     }
     setBusy(false)
     if (message) setError(message)

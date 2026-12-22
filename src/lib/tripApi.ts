@@ -919,14 +919,19 @@ export async function cancelInvite(id: string): Promise<void> {
   if (error) throw error
 }
 
-/** Toglie una persona dal viaggio: perde l'accesso e non compare più tra i viaggiatori (solo chi ha creato il viaggio). */
-export async function removeMember(tripId: string, userId: string | undefined, travelerId: string): Promise<void> {
-  if (userId) {
-    const del = await client().from('trip_members').delete().eq('trip_id', tripId).eq('user_id', userId).select('user_id')
-    if (del.error) throw del.error
-    if ((del.data ?? []).length === 0) throw new Error('Non posso togliere questa persona dal viaggio')
-  }
-  await removeTraveler(travelerId)
+/** Il server si è fermato perché la persona ha dei conti aperti: l'app propone «Togli comunque». */
+export const CONTI_APERTI = 'conti_aperti'
+
+/**
+ * Toglie una persona dal viaggio (solo chi l'ha creato, 0079): perde l'accesso. Se ha spese, rimborsi o voci del viaggio resta
+ * in elenco come «Ha lasciato il viaggio», altrimenti sparisce. Con dei conti aperti serve `comunque`.
+ */
+export async function removeMember(tripId: string, travelerId: string, comunque = false): Promise<void> {
+  const { error } = await client().rpc('togli_viaggiatore', { _trip: tripId, _traveler: travelerId, _comunque: comunque })
+  if (!error) return
+  if (/conti aperti/i.test(error.message)) throw new Error(CONTI_APERTI)
+  if (/resta in elenco/i.test(error.message)) throw new Error(tt('Questa persona ha spese o rimborsi nel viaggio: resta in elenco.'))
+  throw error
 }
 
 /** Chi ha creato il viaggio ne passa la proprietà a un altro partecipante (0075): lui resta partecipante. */
@@ -967,14 +972,6 @@ export async function respondInvite(id: string, accept: boolean): Promise<string
   const { data, error } = await client().rpc('respond_invite', { _invite: id, _accept: accept })
   if (error) throw error
   return (data as string | null) ?? null
-}
-
-export async function removeTraveler(id: string): Promise<void> {
-  const { error } = await client()
-    .from('trip_travelers')
-    .update({ deleted_at: new Date().toISOString() })
-    .eq('id', id)
-  if (error) throw error
 }
 
 // ---------- luoghi e categorie ----------

@@ -2,6 +2,7 @@
 // del viaggio alla funzione `assistente` di Supabase, che chiama il modello con la chiave che sta solo sul server.
 // Senza chiave (o senza la funzione, o in demo) l'app risponde in **modalità prova**: risposte semplici costruite dai dati del
 // viaggio, per vedere e provare l'interfaccia. Regole: docs/linee-guida/01-prodotto.md, «Assistente».
+import { presenti } from './presenti'
 import type { Trip } from '../types'
 import { dateInZone } from './flights'
 import { formatMoney } from './money'
@@ -56,7 +57,7 @@ export function contestoViaggio(trip: Trip, oggi: string, vis: Visibilita): stri
   const n = trip.days.findIndex((d) => d.date === oggi)
   r.push(`Viaggio: ${trip.title} — ${trip.destination}. Dal ${trip.startDate} al ${trip.endDate}. Fuso orario della destinazione: ${trip.timezone}.`)
   r.push(`Oggi è ${oggi}${n >= 0 ? ` (giorno ${n + 1} di ${trip.days.length})` : oggi < trip.startDate ? ' (prima della partenza)' : ' (dopo il ritorno)'}.`)
-  if (trip.travelers.length > 0) r.push(`Viaggiatori: ${trip.travelers.map((v) => v.name).join(', ')}.`)
+  if (trip.travelers.length > 0) r.push(`Viaggiatori: ${presenti(trip.travelers).map((v) => v.name).join(', ')}.`)
   if (trip.days.length > 0) {
     r.push('Giorni:')
     trip.days.forEach((d, i) => {

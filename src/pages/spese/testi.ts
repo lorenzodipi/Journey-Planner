@@ -1,5 +1,6 @@
 // Frasi delle spese (mock Fa-27): «Pagata da te · per te, Marta e Sara», «Diviso in tre», giorni «Oggi · gio 26 nov».
 import { dateAddDays, daysBetween, parseYmd } from '../../lib/dates'
+import { ciSonoTutti } from '../../lib/presenti'
 import { beneficiari, type SpesaVista } from '../../lib/spese'
 import type { Traveler, Trip } from '../../types'
 import { elenco, LOCALE, t as tt } from '../../i18n'
@@ -12,7 +13,7 @@ const nome = (travelers: readonly Traveler[], id: string) => travelers.find((t) 
 /** «per tutti» · «solo tua» · «per te, Marta e Sara» · «per Marta e Sara». */
 export function perChi(e: Pick<SpesaVista, 'shares'>, travelers: readonly Traveler[], me: string | undefined): string {
   const who = beneficiari(e, travelers)
-  if (travelers.length > 1 && travelers.every((t) => who.includes(t.id))) return tt('per tutti')
+  if (travelers.length > 1 && who.length > 1 && ciSonoTutti(who, travelers)) return tt('per tutti')
   if (me && who.length === 1 && who[0] === me) return tt('solo tua')
   const others = who.filter((id) => id !== me).map((id) => nome(travelers, id))
   return tt('per {v0}', { v0: elenco(me && who.includes(me) ? ['te', ...others] : others) })

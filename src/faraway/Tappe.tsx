@@ -20,6 +20,7 @@ import { daAggiornare, durata, fase, riepilogo, rigaOrario, statoOf, statusOf, T
 import { itemDuration } from '../lib/duration'
 import { Sv } from './icons'
 import { discOf, initials } from '../state/me'
+import { presenti } from '../lib/presenti'
 import type { Day, DayItem, ItemStatus, Place, Trip } from '../types'
 import { cx } from './cx'
 import { t, tc } from '../i18n'
@@ -346,7 +347,7 @@ export function TappeLista({ trip, day, header, ctx, segments, openId, onToggle,
                   </div>
                   {slittabile ? (
                     <div className="slt">
-                      <span>{trip.travelers.length > 1 ? t('Siete in ritardo?') : t('Sei in ritardo?')}</span>
+                      <span>{presenti(trip.travelers).length > 1 ? t('Siete in ritardo?') : t('Sei in ritardo?')}</span>
                       <Pulsante size="sm" color="secondary-soft" iconLeading="slitta" onPress={() => onSlitta?.(item)}>
                         {t('Slitta')}
                       </Pulsante>

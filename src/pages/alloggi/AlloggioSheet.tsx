@@ -12,6 +12,7 @@ import { compilati, nottiTesto } from '../../lib/moduli'
 import { useMe } from '../../state/me'
 import { showToast } from '../../state/toast'
 import { useTrips } from '../../state/trip'
+import { perChiIniziale, sceglibili } from '../../lib/presenti'
 import type { CameraAlloggio, Stay, Trip } from '../../types'
 import { camereDi } from '../../lib/alloggi'
 import { luogoDaAlloggio, luogoEsistente } from '../../lib/luogoAlloggio'
@@ -115,7 +116,7 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
   const [cost, setCost] = useState(amountToText(s?.totalCost))
   const [currency, setCurrency] = useState(s?.currency ?? trip.localCurrency ?? trip.baseCurrency)
   const [paid, setPaid] = useState(s?.paid ?? false)
-  const [who, setWho] = useState<string[]>(s?.forTravelers?.length ? s.forTravelers : all)
+  const [who, setWho] = useState<string[]>(() => perChiIniziale(trip.travelers, s?.forTravelers, !!s))
   const [breakfast, setBreakfast] = useState(s?.breakfast ?? false)
   const [dinner, setDinner] = useState(s?.dinner ?? false)
   const [kitchen, setKitchen] = useState(s?.kitchen ?? false)
@@ -281,7 +282,7 @@ export function AlloggioSheet({ trip, stay: s, open, onClose }: Props) {
                   <div className="fa-fld" role="group" aria-label={piu ? t('Chi dorme nella camera {n}', { n: i + 1 }) : t('Chi dorme qui')}>
                     {piu ? t('Chi dorme in questa camera') : t('Chi dorme qui')}
                     <div className="fa-chips wrap">
-                      {trip.travelers.map((p) => (
+                      {sceglibili(trip.travelers, c.people).map((p) => (
                         <Chip key={p.id} on={c.people.includes(p.id)} onPress={() => dormeIn(c.k, p.id)}>{nome(p.id)}</Chip>
                       ))}
                     </div>

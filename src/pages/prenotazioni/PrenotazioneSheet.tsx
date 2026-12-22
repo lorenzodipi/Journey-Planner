@@ -17,6 +17,7 @@ import { compilati, costoTotale } from '../../lib/moduli'
 import { showToast } from '../../state/toast'
 import { useTrips } from '../../state/trip'
 import { schema } from '../../lib/schema'
+import { perChiIniziale } from '../../lib/presenti'
 import type { Booking, Day, BookingStatus, BookingType, TimeKind, Trip } from '../../types'
 import { formatShort } from '../../lib/dates'
 import { Campo, Chip, Interruttore, Pulsante } from '../../faraway/base'
@@ -63,7 +64,7 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
   const [cost, setCost] = useState(() => amountToText(costoTotale(b?.cost, b?.scope ?? 'total', b?.forTravelers?.length ? b.forTravelers.length : all.length)))
   const [currency, setCurrency] = useState(b?.currency ?? trip.localCurrency ?? trip.baseCurrency)
   const scope = 'total' as const
-  const [who, setWho] = useState<string[]>(b?.forTravelers?.length ? b.forTravelers : all)
+  const [who, setWho] = useState<string[]>(() => perChiIniziale(trip.travelers, b?.forTravelers, !!b))
   // file: quelli salvati che restano, quelli nuovi da caricare; il limite è 2 (5 con il premium)
   const [salvati, setSalvati] = useState<string[]>(() => (b ? fileDellaPrenotazione(b) : []))
   const [nuovi, setNuovi] = useState<File[]>([])

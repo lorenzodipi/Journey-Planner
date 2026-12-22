@@ -3,6 +3,7 @@
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { alterna, alternaPersona, modoPerChi, selezionePerModo, type ModoPerChi } from '../lib/moduli'
 import { discOf, initials } from '../state/me'
+import { presenti } from '../lib/presenti'
 import type { Trip } from '../types'
 import { Ic } from '../ui/Sprite'
 import { cx } from './cx'
@@ -151,13 +152,15 @@ export function Riquadri<T extends string>({ label, cols, value, options, onChan
  */
 export function PerChi({ trip, meId, value, onChange, label = t('Diviso tra'), help }: { trip: Pick<Trip, 'travelers'>; meId?: string | null; value: string[]; onChange: (ids: string[]) => void; label?: string; help?: ReactNode }) {
   const all = trip.travelers.map((p) => p.id)
+  // chi ha lasciato il viaggio non è in «Tutti»: si aggiunge a mano da «Scegli» (con due persone in tutto restano i loro nomi)
+  const qui = all.length >= 3 ? presenti(trip.travelers).map((p) => p.id) : all
   const me = meId && all.includes(meId) ? meId : null
-  const [scegli, setScegli] = useState(() => all.length >= 3 && modoPerChi(value, all, me, false) === 'pick')
+  const [scegli, setScegli] = useState(() => all.length >= 3 && modoPerChi(value, all, me, false, qui) === 'pick')
   if (all.length < 2) return null
-  const modo = modoPerChi(value, all, me, scegli)
+  const modo = modoPerChi(value, all, me, scegli, qui)
   const nome = (id: string) => primo(trip.travelers.find((p) => p.id === id)?.name ?? '')
   const opzioni: Riquadro<ModoPerChi>[] = [
-    { value: 'all', label: t('Tutti'), icona: 'users', sub: all.length === 2 ? elenco([nome(all[0]), nome(all[1])]) : t('{length} persone', { length: all.length }) },
+    { value: 'all', label: t('Tutti'), icona: 'users', sub: qui.length <= 2 ? elenco(qui.map(nome)) : t('{length} persone', { length: qui.length }) },
   ]
   if (me) opzioni.push({ value: 'me', label: t('Solo io'), icona: 'user', sub: nome(me) })
   if (all.length === 2) for (const id of all.filter((x) => x !== me)) opzioni.push({ value: `solo:${id}`, label: t('Solo {v0}', { v0: nome(id) }), icona: 'user' })
@@ -172,7 +175,7 @@ export function PerChi({ trip, meId, value, onChange, label = t('Diviso tra'), h
       onChange={(m) => {
         if (!m) return
         setScegli(m === 'pick')
-        onChange(selezionePerModo(m, scelti, all, me))
+        onChange(selezionePerModo(m, scelti, all, me, qui))
       }}
     >
       {modo === 'pick' ? (
@@ -188,6 +191,7 @@ export function PerChi({ trip, meId, value, onChange, label = t('Diviso tra'), h
                 <b>
                   {p.name}
                   {p.id === me ? t(' (io)') : ''}
+                  {p.leftAt ? <span className="fa-m" style={{ display: 'block', fontWeight: 400 }}>{t('Ha lasciato il viaggio')}</span> : null}
                 </b>
                 <span className={cx('cb', on && 'on')} aria-hidden="true">
                   <Sv name="check" size={14} className="ic" />

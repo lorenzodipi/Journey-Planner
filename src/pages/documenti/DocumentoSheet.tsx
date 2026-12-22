@@ -17,6 +17,8 @@ import { parseAmount, rateFor, tripCurrencies } from '../../lib/money'
 import { CATEGORIE_BASE, catKey } from '../../lib/ricevuta'
 import { tripToday } from '../../lib/today'
 import type { ExpenseInput } from '../../lib/moneyData'
+import { perChiIniziale, sceglibili } from '../../lib/presenti'
+import { beneficiari } from '../../lib/spese'
 import type { DocKind, Documento, Expense, Trip, Visibilita } from '../../types'
 import { LOCALE, nomeCategoria, t as tt } from '../../i18n'
 
@@ -57,6 +59,8 @@ export function spesaDaCosto(trip: Trip, c: CostoDoc, nome: string, docId: strin
     return {
       errore: tt('Manca il cambio di {valuta}: impostalo in Altro › Cambio valuta.', { valuta: c.valuta }),
     }
+  // una spesa già scritta tiene le sue persone; una nuova è di chi è ancora nel viaggio
+  const chi = perChiIniziale(trip.travelers, esistente && beneficiari(esistente, trip.travelers), !!esistente)
   return {
     input: {
       ...(esistente ? {} : { id: crypto.randomUUID() }),
@@ -67,10 +71,10 @@ export function spesaDaCosto(trip: Trip, c: CostoDoc, nome: string, docId: strin
       fxRate: c.valuta !== trip.baseCurrency ? rate : null,
       paidBy: c.paidBy,
       splitMode: 'equal',
-      shares: trip.travelers.map((p) => ({ travelerId: p.id, weight: 1 })),
+      shares: chi.map((travelerId) => ({ travelerId, weight: 1 })),
       spentDate: esistente ? esistente.spentAt.slice(0, 10) : tripToday(trip),
       notes: '',
-      travelerIds: trip.travelers.map((p) => p.id),
+      travelerIds: chi,
       source: { kind: 'document', id: docId },
     },
   }
@@ -144,7 +148,7 @@ export function ScegliVisibilita({ trip, vis, access, onChange }: { trip: Trip; 
       />
       {vis === 'selected' ? (
         <div className="fa-chips wrap" role="group" aria-label={tt('Persone')}>
-          {trip.travelers.map((p) => (
+          {sceglibili(trip.travelers, access).map((p) => (
             <Chip key={p.id} on={access.includes(p.id)} onPress={() => onChange(vis, access.includes(p.id) ? access.filter((x) => x !== p.id) : [...access, p.id])}>
               {first(trip, p.id)}
             </Chip>

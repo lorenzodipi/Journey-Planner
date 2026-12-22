@@ -25,9 +25,10 @@ export function nottiTesto(checkIn: string, checkOut: string): string {
 export type ModoPerChi = 'all' | 'me' | `solo:${string}` | 'pick'
 
 /** Il riquadro acceso per una selezione. `scegli` = l'utente ha aperto «Scegli» (resta aperto anche se poi sceglie tutti). */
-export function modoPerChi(sel: readonly string[], all: readonly string[], meId: string | null | undefined, scegli: boolean): ModoPerChi {
+/* `presenti`: chi è ancora nel viaggio (di base tutti). «Tutti» vuol dire loro; se c'è anche chi è uscito è una scelta a mano. */
+export function modoPerChi(sel: readonly string[], all: readonly string[], meId: string | null | undefined, scegli: boolean, presenti: readonly string[] = all): ModoPerChi {
   if (scegli && all.length >= 3) return 'pick'
-  const tutti = all.length > 0 && all.every((id) => sel.includes(id))
+  const tutti = all.length > 0 && presenti.every((id) => sel.includes(id)) && !all.some((id) => sel.includes(id) && !presenti.includes(id))
   if (tutti || sel.length === 0) return 'all'
   if (sel.length === 1 && meId && sel[0] === meId) return 'me'
   if (sel.length === 1 && all.length === 2) return `solo:${sel[0]}`
@@ -35,8 +36,8 @@ export function modoPerChi(sel: readonly string[], all: readonly string[], meId:
 }
 
 /** Le persone di un riquadro (per «pick» resta la selezione attuale, mai vuota). */
-export function selezionePerModo(modo: ModoPerChi, sel: readonly string[], all: readonly string[], meId: string | null | undefined): string[] {
-  if (modo === 'all') return [...all]
+export function selezionePerModo(modo: ModoPerChi, sel: readonly string[], all: readonly string[], meId: string | null | undefined, presenti: readonly string[] = all): string[] {
+  if (modo === 'all') return [...presenti]
   if (modo === 'me') return meId ? [meId] : [...all]
   if (modo.startsWith('solo:')) return [modo.slice(5)]
   return sel.length > 0 ? all.filter((id) => sel.includes(id)) : [...all]

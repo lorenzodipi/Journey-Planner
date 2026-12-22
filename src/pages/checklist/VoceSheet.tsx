@@ -6,6 +6,7 @@ import { categoriesFor, categoryOf, kindOfCategory, parseQuantity } from '../../
 import { cleanUrl, type ChecklistInput } from '../../lib/planningData'
 import { showToast } from '../../state/toast'
 import { useTrips } from '../../state/trip'
+import { ciSonoTutti, sceglibili } from '../../lib/presenti'
 import type { ChecklistItem, Trip } from '../../types'
 import { Campo, Chip, Pulsante } from '../../faraway/base'
 import { cx } from '../../faraway/cx'
@@ -34,7 +35,9 @@ export function VoceSheet({ trip, item, where = 'all', open, onClose, onElimina 
   const v2 = !!trip.checklistV2
   // «Dove» serve solo in gruppo; «Scegli» da tre persone in su
   const canPrivate = v2 && !!userId && trip.travelers.length > 1
-  const canPick = trip.travelers.length >= 3
+  // chi ha lasciato il viaggio non si propone, resta solo se era già scelto
+  const persone = sceglibili(trip.travelers, item?.forTravelers)
+  const canPick = persone.length >= 3 || (!!item?.forTravelers?.length && persone.length > 1)
   const [text, setText] = useState(item?.text ?? '')
   const [description, setDescription] = useState(item?.description ?? '')
   const [quantity, setQuantity] = useState(item?.quantity ? String(item.quantity) : '')
@@ -66,7 +69,7 @@ export function VoceSheet({ trip, item, where = 'all', open, onClose, onElimina 
       text, kind: kindOfCategory(cat), travelerId: null, dueDate: due, quantity: q, url,
       v2, description, unit: q > 1 ? unit : '', category: cat, ownerId: dove === 'mine' && userId ? userId : undefined,
       // tutti scelti = per tutti; si scrive solo se si usa «Scegli» o se prima c'era una scelta
-      ...(dove === 'pick' && scelti.size < trip.travelers.length
+      ...(dove === 'pick' && !ciSonoTutti([...scelti], trip.travelers)
         ? { forTravelers: trip.travelers.map((p) => p.id).filter((id) => scelti.has(id)) }
         : item?.forTravelers?.length ? { forTravelers: [] } : {}),
     }
@@ -130,7 +133,7 @@ export function VoceSheet({ trip, item, where = 'all', open, onClose, onElimina 
             </div>
             {dove === 'pick' ? (
               <div className="pk" role="group" aria-label={t('Persone')}>
-                {trip.travelers.map((p) => {
+                {persone.map((p) => {
                   const on = scelti.has(p.id)
                   return (
                     <button

@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'wouter'
 import { soloLettura } from '../../lib/ruolo'
-import { visualizzatoriAttivi } from '../../lib/tripApi'
+import { CONTI_APERTI, visualizzatoriAttivi } from '../../lib/tripApi'
 import { erroreInvito, invitiVisibili, riepilogoPartecipanti, ruoloTesto, scadenzaTesto, STATO_INVITO } from '../../lib/inviti'
 import { discOf, initials, useMe } from '../../state/me'
 import { showToast } from '../../state/toast'
@@ -15,7 +15,8 @@ import { useAuth } from '../../lib/auth'
 import { Foglio, useConferma } from '../../faraway/Foglio'
 import { Modale, useConfermaCentrata } from '../../faraway/Modale'
 import { showAvviso } from '../../state/avviso'
-import { contiAperti } from '../../lib/uscita'
+import { contiAperti, contiDellAltro, haSpese } from '../../lib/uscita'
+import type { Traveler } from '../../types'
 import { formatMoney } from '../../lib/money'
 import { Sv } from '../../faraway/icons'
 import { Azioni, KV, RigaApribile, useUnaAperta } from '../../faraway/Righe'
@@ -71,19 +72,27 @@ export function ViaggiatoriPage() {
   }
 
   const [occ, faiOcc] = useInCorso()
+  // con dei conti aperti (0079) prima si avvisa: si chiudono, oppure «Togli comunque»
+  const [conConti, setConConti] = useState<string | null>(null)
+  const daTogliere = conConti ? trip.travelers.find((x) => x.id === conConti) : undefined
+  const contiSuoi = daTogliere ? contiDellAltro(trip, daTogliere.id) : null
+  async function togliPersona(p: Traveler, comunque: boolean) {
+    const m = await faiOcc(`rimuovi:${p.id}`, () => t.removeMember(trip.id, p.id, comunque))
+    if (m === CONTI_APERTI) return setConConti(p.id)
+    showToast(m ?? tt('{name} non è più nel viaggio', { name: p.name }))
+  }
   async function rimuovi(id: string) {
     const p = trip.travelers.find((x) => x.id === id)
     if (!p) return
+    if (!p.leftAt && contiDellAltro(trip, p.id)) return setConConti(p.id)
     const ok = await ask({
       title: tt('Togliere {name} dal viaggio?', { name: p.name }),
-      message: p.userId ? tt('Perde l’accesso al viaggio. Le spese già divise con lei o con lui restano nei conti.') : tt('Non è più tra i viaggiatori. Le spese già divise con lei o con lui restano nei conti.'),
+      message: !haSpese(trip, p.id) ? (p.userId ? tt('Perde l’accesso al viaggio.') : tt('Non è più tra i viaggiatori.')) : p.userId ? tt('Perde subito l’accesso al viaggio. A voi restano il suo nome, le spese e i rimborsi.') : tt('A voi restano il suo nome, le spese e i rimborsi.'),
       confirm: tt('Rimuovi dal viaggio'),
       cancel: tt('Tieni la persona'),
       destructive: true,
     })
-    if (!ok) return
-    const m = await faiOcc(`rimuovi:${p.id}`, () => t.removeMember(trip.id, p.userId, p.id))
-    showToast(m ?? tt('{name} non è più nel viaggio', { name: p.name }))
+    if (ok) await togliPersona(p, false)
   }
 
   async function passaProprieta(userId: string, nome: string) {
@@ -212,6 +221,25 @@ export function ViaggiatoriPage() {
               {conti && conti.inAttesa > 0 ? <b>{conti.inAttesa === 1 ? tt('1 rimborso in attesa di risposta') : tt('{n} rimborsi in attesa di risposta', { n: conti.inAttesa })}</b> : null}
             </div>
           </Modale>
+          <Modale
+            open={!!daTogliere}
+            title={tt('{nome} ha dei conti aperti', { nome: daTogliere?.name ?? '' })}
+            onClose={() => setConConti(null)}
+            actions={
+              <>
+                <Pulsante onPress={() => (setConConti(null), navigate('/spese/bilancio'))}>{tt('Vai al bilancio')}</Pulsante>
+                <Pulsante color="tertiary-destructive" onPress={() => (setConConti(null), daTogliere && void togliPersona(daTogliere, true))}>{tt('Togli comunque')}</Pulsante>
+                <Pulsante color="secondary-soft" onPress={() => setConConti(null)}>{tt('Tieni la persona')}</Pulsante>
+              </>
+            }
+          >
+            <div style={{ display: 'grid', gap: 8 }}>
+              {contiSuoi && contiSuoi.daDare >= 0.01 ? <b>{tt('Deve dare {importo}', { importo: formatMoney(contiSuoi.daDare, trip.baseCurrency) })}</b> : null}
+              {contiSuoi && contiSuoi.daRicevere >= 0.01 ? <b>{tt('Deve ricevere {importo}', { importo: formatMoney(contiSuoi.daRicevere, trip.baseCurrency) })}</b> : null}
+              {!contiSuoi || contiSuoi.inAttesa > 0 ? <b>{tt('C’è un rimborso in attesa di risposta')}</b> : null}
+              <span>{daTogliere?.userId ? tt('Meglio chiudere prima i conti. Con «Togli comunque» perde subito l’accesso, ma resta in elenco con spese e rimborsi: i pagamenti che mancano li segnate voi.') : tt('Meglio chiudere prima i conti. Con «Togli comunque» resta in elenco con spese e rimborsi: i pagamenti che mancano li segnate voi.')}</span>
+            </div>
+          </Modale>
         </>
       }
     >
@@ -224,7 +252,8 @@ export function ViaggiatoriPage() {
       <div className="fa-list">
         {trip.travelers.map((p) => {
           const sono = p.id === me?.id
-          const puoiRimuovere = creatore && !sono && p.role !== 'owner'
+          // chi è già uscito e ha spese resta in elenco: non c'è più niente da togliere
+          const puoiRimuovere = creatore && !sono && p.role !== 'owner' && !(p.leftAt && haSpese(trip, p.id))
           return (
             <RigaApribile
               key={p.id}

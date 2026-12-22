@@ -17,6 +17,7 @@ import { instantToZoned, isCompleteZoned, zonedToInstant } from '../../lib/zoned
 import { useMe } from '../../state/me'
 import { showToast } from '../../state/toast'
 import { useTrips } from '../../state/trip'
+import { perChiIniziale } from '../../lib/presenti'
 import type { Flight, Trip } from '../../types'
 import { Campo, Interruttore, Pulsante } from '../../faraway/base'
 import { AltriDettagli, Gruppo, Micro, PerChi, Percorso } from '../../faraway/Moduli'
@@ -65,9 +66,9 @@ export function VoloSheet({ trip, flight, open, onClose }: Props) {
   const [currency, setCurrency] = useState(flight?.currency ?? trip.baseCurrency)
   const scope = 'total' as const
   const [paid, setPaid] = useState(flight?.paid ?? false)
-  const [who, setWho] = useState<string[]>(flight?.forTravelers?.length ? flight.forTravelers : all)
+  const [who, setWho] = useState<string[]>(() => perChiIniziale(trip.travelers, flight?.forTravelers, !!flight))
   // chi viaggia: a parte dalla divisione del costo (si può pagare il volo di un'altra persona)
-  const [pass, setPass] = useState<string[]>(() => (flight ? passeggeriVolo(flight, trip.travelers) : all))
+  const [pass, setPass] = useState<string[]>(() => (flight ? passeggeriVolo(flight, trip.travelers) : perChiIniziale(trip.travelers, undefined, false)))
   const [baggage, setBaggage] = useState(flight?.baggage ?? '')
   const [bagagli, setBagagli] = useState<RigaBagaglio[]>(() => righeDa(flight?.bagagli))
   const [policy, setPolicy] = useState(flight?.policy ?? '')

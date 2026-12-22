@@ -8,6 +8,7 @@ import { periodo, viaggiText } from '../../lib/altro'
 import { formatShort } from '../../lib/dates'
 import { showToast } from '../../state/toast'
 import { Sv } from '../../faraway/icons'
+import { presenti } from '../../lib/presenti'
 import { riassunto } from '../../lib/spese'
 import { soloLettura } from '../../lib/ruolo'
 import { ordinaViaggi, rigaFinale, scenaDelViaggio, statoViaggio, STATO_TESTO } from '../../lib/viaggi'
@@ -113,7 +114,7 @@ export function ViaggiPage({ onChosen }: { onChosen?: () => void }) {
 
   function card(trip: Trip) {
     const stato = statoViaggio(trip)
-    const people = trip.travelers.slice(0, 4).map((p) => ({ initials: initials(p.name), n: discOf(trip, p.id) }))
+    const people = presenti(trip.travelers).slice(0, 4).map((p) => ({ initials: initials(p.name), n: discOf(trip, p.id) }))
     return (
       <button key={trip.id} type="button" onClick={() => apri(trip.id)} aria-label={`${trip.title}, ${STATO_TESTO[stato]}`} style={{ padding: 0, overflow: 'hidden', textAlign: 'left', cursor: 'pointer', color: 'inherit', background: 'none', border: 0, display: 'block', width: '100%' }}>
         <span style={{ position: 'relative', display: 'block', aspectRatio: '16/9', background: 'var(--tinta-azzurro)' }}>
