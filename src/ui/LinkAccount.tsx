@@ -28,11 +28,11 @@ export function LinkAccount({ onSubmit, onDone }: Props) {
     <form className="space-y-3 rounded-[20px] border border-hairline p-4" onSubmit={submit} noValidate>
       <h3 className="font-extrabold">{t('Collega a un account')}</h3>
       <p className="text-sm text-muted">
-        {t('Questa persona non ha ancora un account collegato. Scrivi la sua email: le spese e le voci già assegnate restano com\'è.')}
+        {t('Questa persona non ha ancora un account collegato. Scrivi la sua email: riceve un invito e, quando accetta, ritrova le spese e le voci già assegnate.')}
       </p>
       <TextField label={t('Email del suo account')} value={email} onChange={setEmail} autoComplete="off" />
       <FormError message={error} />
-      <PrimaryButton busy={busy}>{busy ? t('Collego…') : t('Collega account')}</PrimaryButton>
+      <PrimaryButton busy={busy}>{busy ? t('Invio…') : t('Invia l’invito')}</PrimaryButton>
     </form>
   )
 }

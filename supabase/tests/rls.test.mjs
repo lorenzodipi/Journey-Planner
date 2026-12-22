@@ -1573,6 +1573,109 @@ await asUser(null, 'postgres')
   check('0077 nessuna funzione SECURITY DEFINER si chiama da anon', esp77.length === 0, esp77.join(', '))
 }
 
+// 0078: ciò che l'app non permette lo rifiuta il server, anche con chiamate scritte a mano; uscita solo con i conti chiusi
+{
+  await asUser(null, 'postgres')
+  await db.exec('alter table storage.objects add column if not exists owner_id text')
+  for (const f of ['0009_transport_dates.sql', '0010_booking_cost.sql', '0054_voli_passeggeri.sql']) await runMigration(f)
+  await runMigration('0078_sicurezza_e_uscita.sql')
+  await runMigration('0078_sicurezza_e_uscita.sql') // si può rilanciare
+  const S = 'a0780000-0000-0000-0000-00000000000'
+  const [O, E, V, Z, G] = ['1', '2', '3', '4', '5'].map((n) => S + n) // creatore, partecipante malevolo, visualizzatore, estraneo, vittima
+  await throws('0078 iscrizione senza username ed età rifiutata', () => db.query(`insert into auth.users (id, email) values ('${O}','s1@test.it')`))
+  await db.exec('alter table auth.users disable trigger controlla_codice_invito')
+  await db.exec(`insert into auth.users (id, email) values ('${O}','s1@test.it'),('${E}','s2@test.it'),('${V}','s3@test.it'),('${Z}','s4@test.it'),('${G}','s5@test.it')`)
+  await db.exec('alter table auth.users enable trigger controlla_codice_invito')
+  const una = async (q, p = []) => (await db.query(q, p)).rows[0]
+  const T = (await una(`insert into trips (title, owner_id, timezone, theme) values ('Sicuro','${O}','Europe/Rome','japan') returning id`)).id
+  await db.exec(`insert into trip_members (trip_id, user_id, role) values ('${T}','${E}','editor'),('${T}','${V}','viewer'),('${T}','${G}','editor')`)
+  const tv = async (nome, u) => (await una(`insert into trip_travelers (trip_id, name, user_id) values ($1,$2,$3) returning id`, [T, nome, u])).id
+  const tO = await tv('O', O), tE = await tv('E', E), tG = await tv('G', G)
+  await db.query(`insert into traveler_budgets (trip_id, traveler_id, amount) values ($1,$2,777)`, [T, tG])
+  const spesaG = (await una(`insert into expenses (trip_id,label,amount,currency,paid_by,created_by) values ($1,'Cena',90,'EUR',$2,$3) returning id`, [T, tG, G])).id
+  const cat = (await una(`insert into categories (trip_id, label, position) values ($1,'Cx',1) returning id`, [T])).id
+  const luogo = (await una(`insert into places (trip_id, name, category_id) values ($1,'L',$2) returning id`, [T, cat])).id
+
+  await asUser(E)
+  await throws('0078 non si prende il viaggiatore di un altro', () => db.query(`update trip_travelers set user_id='${E}' where id=$1`, [tG]))
+  await throws('0078 non si rinomina un altro viaggiatore', () => db.query(`update trip_travelers set name='x' where id=$1`, [tG]))
+  await throws('0078 un partecipante non toglie nessuno', () => db.query(`update trip_travelers set deleted_at=now() where id=$1`, [tO]))
+  await throws('0078 nemmeno sé stesso (si esce con la funzione)', () => db.query(`update trip_travelers set deleted_at=now() where id=$1`, [tE]))
+  check('0078 il proprio nome si cambia', (await db.query(`update trip_travelers set name='E2' where id=$1 returning id`, [tE])).rows.length === 1)
+  await throws('0078 un viaggiatore non si elimina per sempre', () => db.query(`delete from trip_travelers where id=$1`, [tG]))
+  await throws('0078 un luogo non si elimina per sempre', () => db.query(`delete from places where id=$1`, [luogo]))
+  await throws('0078 un partecipante non cambia il proprietario', () => db.query(`update trips set owner_id='${E}' where id=$1`, [T]))
+  await throws('0078 un partecipante non elimina il viaggio', () => db.query(`update trips set deleted_at=now() where id=$1`, [T]))
+  await throws('0078 un partecipante non archivia il viaggio', () => db.query(`update trips set archived_at=now() where id=$1`, [T]))
+  check('0078 un partecipante modifica il viaggio', (await db.query(`update trips set title='Sicuro 2' where id=$1 returning id`, [T])).rows.length === 1)
+  for (const [nome, v] of [['NaN', "'NaN'"], ['negativo', '-5'], ['zero', '0']])
+    await throws(`0078 spesa con importo ${nome} rifiutata`, () => db.query(`insert into expenses (trip_id,label,amount,currency) values ($1,'x',${v},'EUR')`, [T]))
+  await throws('0078 valuta inventata rifiutata', () => db.query(`insert into expenses (trip_id,label,amount,currency) values ($1,'x',5,'E1')`, [T]))
+  await throws('0078 costo negativo di un alloggio rifiutato', () => db.query(`insert into stays (trip_id,name,check_in,check_out,total_cost) values ($1,'H','2026-01-01','2026-01-02',-9)`, [T]))
+  await throws('0078 costo negativo di una prenotazione rifiutato', () => db.query(`insert into bookings (trip_id,title,cost) values ($1,'H',-9)`, [T]))
+  await throws('0078 rimborso NaN rifiutato', () => db.query(`select declare_settlements($1,$2::jsonb)`, [T, JSON.stringify([{ from: tE, to: tO, amount: 'NaN', currency: 'EUR', paid_on: '2026-01-01' }])]))
+  await throws('0078 link javascript: rifiutato', () => db.query(`insert into bookings (trip_id,title,url) values ($1,'H',E'java\nscript:alert(1)')`, [T]))
+  await throws('0078 testo enorme rifiutato', () => db.query(`update places set notes=repeat('x',20000) where id=$1`, [luogo]))
+  await throws('0078 file di un altro viaggio rifiutato', () => db.query(`insert into bookings (trip_id,title,file_path) values ($1,'H','altro/x.pdf')`, [T]))
+  const firma = (await una(`insert into expenses (trip_id,label,amount,currency,created_by) values ($1,'x',5,'EUR','${G}') returning id, created_by`, [T]))
+  check('0078 una spesa porta la firma di chi la scrive', firma.created_by === E)
+  await db.query(`update expenses set deleted_at=now() where id=$1`, [firma.id])
+
+  await asUser(O)
+  await throws('0078 nessuno entra senza invito', () => db.query(`insert into trip_members (trip_id,user_id,role) values ($1,'${Z}','editor')`, [T]))
+  await db.query(`select add_traveler_by_email($1,'s4@test.it','x')`, [T])
+  await db.query(`select add_traveler_by_email($1,'nessuno@test.it','x')`, [T]) // stessa risposta: non dice chi ha un account
+  check('0078 aggiungere per email manda un invito', (await db.query(`select 1 from trip_invites where trip_id=$1`, [T])).rows.length === 2 && (await db.query(`select 1 from trip_members where trip_id=$1 and user_id='${Z}'`, [T])).rows.length === 0)
+  await asUser(null, 'postgres')
+  const vuoto = await tv('Senza account', null)
+  await db.query(`delete from trip_invites where trip_id=$1`, [T])
+  await asUser(O)
+  await db.query(`select link_traveler_to_email($1,'s4@test.it')`, [vuoto])
+  await asUser(Z)
+  const inv = (await una(`select id from my_invites()`)).id
+  await db.query(`select respond_invite($1,true)`, [inv])
+  await asUser(null, 'postgres')
+  check('0078 accettando, la persona prende il suo viaggiatore', (await una(`select user_id from trip_travelers where id=$1`, [vuoto])).user_id === Z)
+
+  // file di un documento privato rimasto senza riga: lo legge solo chi l'ha caricato
+  await db.query(`insert into storage.objects (bucket_id,name,owner_id) values ('bookings',$1,'${G}')`, [`${T}/doc/orfano/p.pdf`])
+  const vede = async (u) => { await asUser(u); return (await db.query(`select 1 from storage.objects where name=$1`, [`${T}/doc/orfano/p.pdf`])).rows.length === 1 }
+  check('0078 file di documento senza riga: gli altri non lo leggono', !(await vede(E)))
+  check('0078 file di documento senza riga: chi l\'ha caricato sì', await vede(G))
+  const caricato = await db.query(`insert into storage.objects (bucket_id,name,owner_id) values ('bookings',$1,'${G}') returning name`, [`${T}/doc/nuovo/q.pdf`])
+  check('0078 il caricamento di un documento funziona', caricato.rows.length === 1)
+
+  // uscita: G ha pagato 90 per quattro persone, gli altri tre gli devono 22,50 ciascuno
+  await asUser(G)
+  await throws('0078 chi deve ricevere non esce', () => db.query(`select esci_dal_viaggio($1)`, [T]))
+  await asUser(E)
+  await throws('0078 chi deve dare non esce', () => db.query(`select esci_dal_viaggio($1)`, [T]))
+  await asUser(V)
+  await db.query(`select esci_dal_viaggio($1)`, [T])
+  check('0078 il visualizzatore esce sempre', (await db.query(`select 1 from trips where id=$1`, [T])).rows.length === 0)
+  await asUser(G)
+  for (const da of [tO, tE, vuoto]) await db.query(`select declare_settlements($1,$2::jsonb)`, [T, JSON.stringify([{ from: da, to: tG, amount: 22.5, currency: 'EUR', paid_on: '2026-01-02', expense_id: spesaG }])])
+  await db.query(`insert into settlements (trip_id,from_traveler,to_traveler,amount,currency,paid_on) values ($1,$2,$3,1,'EUR','2026-01-02')`, [T, tG, tO])
+  await throws('0078 con un rimborso in attesa non si esce', () => db.query(`select esci_dal_viaggio($1)`, [T]))
+  await db.query(`select cancel_settlement(id) from settlements where trip_id=$1 and status='in_attesa'`, [T])
+  await db.query(`select esci_dal_viaggio($1)`, [T])
+  await asUser(null, 'postgres')
+  const uscito = await una(`select name, user_id, left_at, deleted_at from trip_travelers where id=$1`, [tG])
+  check('0078 con i conti chiusi si esce e il nome resta', uscito.name === 'G' && uscito.user_id === null && uscito.left_at !== null && uscito.deleted_at === null)
+  await asUser(E)
+  check('0078 chi resta vede ancora il rimborso con chi è uscito', (await db.query(`select 1 from settlements where trip_id=$1 and to_traveler=$2 and status='confermato'`, [T, tG])).rows.length === 1)
+  check('0078 chi resta vede ancora la spesa di chi è uscito', (await db.query(`select 1 from expenses where id=$1`, [spesaG])).rows.length === 1)
+  check('0078 il budget di chi è uscito resta privato', (await db.query(`select 1 from traveler_budgets where traveler_id=$1`, [tG])).rows.length === 0)
+  await asUser(O)
+  check('0078 la spesa di chi è uscito la può modificare il creatore', (await db.query(`update expenses set notes='ok' where id=$1 returning id`, [spesaG])).rows.length === 1)
+  await asUser(null, 'postgres')
+  const esp78 = (await db.query(`select p.proname as fn from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')`)).rows.map((r) => r.fn)
+  check('0078 nessuna funzione SECURITY DEFINER si chiama da anon', esp78.length === 0, esp78.join(', '))
+  const tr78 = (await db.query(`select c.relname from pg_class c where c.relnamespace='public'::regnamespace and c.relkind='r' and (has_table_privilege('anon',c.oid,'TRUNCATE') or has_table_privilege('authenticated',c.oid,'TRUNCATE'))`)).rows
+  check('0078 nessuno può svuotare una tabella', tr78.length === 0)
+}
+
 // service_role (script di import): solo le tabelle concesse, nessuna cancellazione
 await asUser(null, 'service_role')
 const svcTrip = (await db.query(`select id from trips limit 1`)).rows

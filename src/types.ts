@@ -23,6 +23,8 @@ export interface Traveler {
   email?: string
   /** Ruolo nel viaggio: creatore (owner) o partecipante (editor). */
   role?: MemberRole
+  /** Quando ha lasciato il viaggio (0078): resta in elenco con spese e rimborsi, senza account. */
+  leftAt?: string
 }
 
 /** Invito per email a un viaggio (#44). «Scaduto» si calcola anche dalla data (vedi lib/inviti). */

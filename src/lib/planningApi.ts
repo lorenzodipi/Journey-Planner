@@ -264,9 +264,10 @@ export async function renameDocument(id: string, name: string): Promise<void> {
 }
 
 export async function deleteDocument(id: string, path: string): Promise<void> {
+  // prima il file, poi la riga: senza la riga il file non è più raggiungibile (0078) e resterebbe nello Storage
+  await removeBookingFile(path)
   const { error } = await client().from('documents').delete().eq('id', id)
   if (error) throw needs0030(error)
-  await removeBookingFile(path).catch(() => undefined)
 }
 
 /** Collega un documento già caricato a un'altra voce: nessuna copia del file. */

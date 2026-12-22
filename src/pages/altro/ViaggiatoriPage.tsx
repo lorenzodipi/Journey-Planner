@@ -13,8 +13,10 @@ import { LinkAccount } from '../../ui/LinkAccount'
 import { Avatar, Banner, Campo, Pillola, Pulsante, Segmenti } from '../../faraway/base'
 import { useAuth } from '../../lib/auth'
 import { Foglio, useConferma } from '../../faraway/Foglio'
-import { useConfermaCentrata } from '../../faraway/Modale'
+import { Modale, useConfermaCentrata } from '../../faraway/Modale'
 import { showAvviso } from '../../state/avviso'
+import { contiAperti } from '../../lib/uscita'
+import { formatMoney } from '../../lib/money'
 import { Sv } from '../../faraway/icons'
 import { Azioni, KV, RigaApribile, useUnaAperta } from '../../faraway/Righe'
 import { Affianca, BarraIndietro, Colonna, Schermata } from '../../faraway/shell'
@@ -96,11 +98,15 @@ export function ViaggiatoriPage() {
     showToast(m ?? tt('{nome} ora è il creatore del viaggio', { nome }))
   }
 
+  const [bloccoUscita, setBloccoUscita] = useState(false)
+  const conti = bloccoUscita ? contiAperti(trip, me?.id) : null
   async function esci() {
     const titolo = trip.title
+    // con dei conti aperti non si esce (0078): lo ricontrolla anche il server
+    if (!lettura && contiAperti(trip, me?.id)) return setBloccoUscita(true)
     const ok = await askCentro({
       title: tt('Uscire da «{titolo}»?', { titolo }),
-      message: tt('Non vedi più il viaggio. Le spese già divise con te restano nei conti e il tuo nome resta tra i viaggiatori. Per rientrare serve un nuovo invito.', { titolo }),
+      message: lettura ? tt('Non vedi più il viaggio. Per rientrare serve un nuovo invito.') : tt('Non vedi più il viaggio. Agli altri restano il tuo nome, le spese e i rimborsi fatti con te. Per rientrare serve un nuovo invito.'),
       confirm: tt('Esci dal viaggio'),
       cancel: tt('Resta nel viaggio'),
     })
@@ -188,6 +194,24 @@ export function ViaggiatoriPage() {
           </Foglio>
           {confirmNode}
           {confermaCentro}
+          <Modale
+            open={bloccoUscita}
+            title={tt('Prima chiudi i conti')}
+            onClose={() => setBloccoUscita(false)}
+            actions={
+              <>
+                <Pulsante onPress={() => (setBloccoUscita(false), navigate('/spese/bilancio'))}>{tt('Vai al bilancio')}</Pulsante>
+                <Pulsante color="secondary-soft" onPress={() => setBloccoUscita(false)}>{tt('Resta nel viaggio')}</Pulsante>
+              </>
+            }
+          >
+            <div style={{ display: 'grid', gap: 8 }}>
+              <span>{tt('Non puoi uscire dal viaggio finché hai dei conti in sospeso con gli altri.')}</span>
+              {conti && conti.daDare >= 0.01 ? <b>{tt('Devi dare {importo}', { importo: formatMoney(conti.daDare, trip.baseCurrency) })}</b> : null}
+              {conti && conti.daRicevere >= 0.01 ? <b>{tt('Devi ricevere {importo}', { importo: formatMoney(conti.daRicevere, trip.baseCurrency) })}</b> : null}
+              {conti && conti.inAttesa > 0 ? <b>{conti.inAttesa === 1 ? tt('1 rimborso in attesa di risposta') : tt('{n} rimborsi in attesa di risposta', { n: conti.inAttesa })}</b> : null}
+            </div>
+          </Modale>
         </>
       }
     >
@@ -206,7 +230,7 @@ export function ViaggiatoriPage() {
               key={p.id}
               icon={<Avatar initials={initials(p.name)} n={discOf(trip, p.id)} large />}
               title={`${p.name}${sono ? tt(' (tu)') : ''}`}
-              sub={p.email ?? (p.userId ? undefined : tt('Senza account · da collegare'))}
+              sub={p.email ?? (p.userId ? undefined : p.leftAt ? tt('Ha lasciato il viaggio') : tt('Senza account · da collegare'))}
               open={open.isOpen(p.id)}
               onToggle={() => open.toggle(p.id)}
             >

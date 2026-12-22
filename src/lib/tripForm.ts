@@ -83,7 +83,6 @@ export function cleanPeople(
   if (!self) return fail(t('Scrivi il tuo nome.'))
 
   const seen = new Set<string>(ownEmail ? [ownEmail.trim().toLowerCase()] : [])
-  const names = new Set<string>([self.toLowerCase()])
   for (const o of others) {
     const email = o.email.trim().toLowerCase()
     const name = o.name.trim()
@@ -93,8 +92,6 @@ export function cleanPeople(
     if (seen.has(email)) return fail(t('«{email}» compare due volte (o sei tu).', { email }))
     seen.add(email)
     const label = name || nameFromEmail(email)
-    if (names.has(label.toLowerCase())) return fail(t('Due persone si chiamano «{label}»: cambia uno dei nomi.', { label }))
-    names.add(label.toLowerCase())
     out.push({ email, name: label })
   }
   return { self, others: out, error: null }

@@ -257,9 +257,9 @@ export function ViaggioSheet({ trip, open, onClose, onDone }: Props) {
     if (editing && trip) {
       const email = invito.email.trim().toLowerCase()
       if (!email) return setError(tt('Scrivi l’email dell’account della persona.'))
-      const message = await faiOcc('invita', () => t.addTraveler(trip.id, { email, name: invito.name.trim() || nameFromEmail(email), color: TRAVELER_COLORS[trip.travelers.length % TRAVELER_COLORS.length] }))
+      const message = await faiOcc('invita', () => t.inviteByEmail(trip.id, email))
       if (message) return setError(message)
-      showToast(tt('Persona aggiunta'))
+      showToast(tt('Invito inviato: la persona lo trova in Viaggi, in «Inviti ricevuti»'))
     } else {
       const cleaned = cleanPeople(selfName || tt('Tu'), [...others, invito], ownEmail)
       if (cleaned.error) return setError(cleaned.error)
@@ -475,16 +475,15 @@ export function ViaggioSheet({ trip, open, onClose, onDone }: Props) {
           {invito ? (
             <div className="fa-card xl" style={{ display: 'grid', gap: 16, padding: 16 }}>
               <Campo label={tt('Email dell\'account')} type="email" inputMode="email" value={invito.email} onChange={(v) => setInvito({ ...invito, email: v })} autoComplete="off" placeholder={tt('Email del suo account')} autoFocus />
-              <Campo label={tt('Nome (facoltativo)')} value={invito.name} onChange={(v) => setInvito({ ...invito, name: v })} maxLength={40} autoComplete="off" />
               <div style={{ display: 'flex', gap: 8 }}>
                 <Pulsante size="sm" isLoading={occ === 'invita'} onPress={() => void invita()}>
-                  {editing ? tt('Aggiungi al viaggio') : tt('Aggiungi')}
+                  {editing ? tt('Invia l’invito') : tt('Aggiungi')}
                 </Pulsante>
                 <Pulsante size="sm" color="secondary" onPress={() => setInvito(null)}>
                   {tt('Annulla')}
                 </Pulsante>
               </div>
-              <span className="fa-m" style={{ color: 'var(--ink-muted)' }}>{tt('La persona deve avere già un account: potrà vedere e modificare il viaggio.')}</span>
+              <span className="fa-m" style={{ color: 'var(--ink-muted)' }}>{tt('Riceve un invito e lo trova dentro l’app, in Viaggi. Entra nel viaggio solo se accetta.')}</span>
             </div>
           ) : (
             <Pulsante color="secondary" iconLeading="plus" onPress={() => setInvito({ email: '', name: '' })}>

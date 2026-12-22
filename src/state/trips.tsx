@@ -29,7 +29,7 @@ import type { ImportPlan } from '../lib/kmzPlan'
 import type { BookingInput, ChecklistInput } from '../lib/planningData'
 import type { BudgetInput, ExpenseInput } from '../lib/moneyData'
 import type { FlightInput, StayInput, TransportInput } from '../lib/logistics'
-import type { InvitedInput, ItemInput, PlaceInput, TravelerInput, TripInput, TripPeople } from '../lib/tripApi'
+import type { ItemInput, PlaceInput, TravelerInput, TripInput, TripPeople } from '../lib/tripApi'
 import type { Booking, BudgetItem, DocKind, Visibilita, ChecklistItem, DatiRimborso, DayItem, Expense, ExpensePayer, ExpenseShare, Flight, ItemStatus, MezzoTratto, PlacePref, PlaceStatus, ReceivedInvite, SplitMode, Trip, Stay, TicketCode, TicketKind } from '../types'
 import { schema } from '../lib/schema'
 import { t as tt } from '../i18n'
@@ -105,7 +105,6 @@ interface TripsValue {
   /** Crea un viaggio nuovo a partire da un file esportato (e lo rende quello attivo). */
   restoreTrip: (trip: Trip, title: string) => Result
   updateDay: (id: string, patch: { city: string; title: string; notes: string }) => Result
-  addTraveler: (tripId: string, input: InvitedInput) => Result
   linkTraveler: (id: string, email: string) => Result
   /** Invito per email (#44): solo chi ha creato il viaggio. */
   inviteByEmail: (tripId: string, email: string, role?: 'editor' | 'viewer') => Result
@@ -665,7 +664,6 @@ export function TripProvider({ children }: { children: ReactNode }) {
       return null
     },
     updateDay: (id, patch) => run(() => api.updateDay(id, patch), ['trips']),
-    addTraveler: (tripId, input) => run(() => api.addTraveler(tripId, input)),
     linkTraveler: (id, email) => run(() => api.linkTraveler(id, email)),
     inviteByEmail: (tripId, email, role) => run(() => api.inviteByEmail(tripId, email, role), ['trips']),
     // chi ha accesso cambia: si ricarica tutto (anche l'elenco delle persone)

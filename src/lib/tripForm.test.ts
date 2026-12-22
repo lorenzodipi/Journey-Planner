@@ -53,8 +53,8 @@ describe('cleanPeople', () => {
     expect(cleanPeople('L', [{ email: 'a@b.it', name: 'A' }, { email: 'A@b.it', name: 'B' }]).error).toMatch(/due volte/)
     expect(cleanPeople('L', [{ email: 'me@b.it', name: 'A' }], 'ME@b.it').error).toMatch(/due volte/)
   })
-  it('rifiuta due persone con lo stesso nome', () => {
-    expect(cleanPeople('Anna', [{ email: 'a@b.it', name: 'anna' }]).error).toMatch(/si chiamano/)
+  it('due persone possono avere lo stesso nome: gli altri entrano con il loro invito', () => {
+    expect(cleanPeople('Anna', [{ email: 'a@b.it', name: 'anna' }]).error).toBeNull()
   })
 })
 

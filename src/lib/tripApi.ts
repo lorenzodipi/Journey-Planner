@@ -109,6 +109,8 @@ interface TravelerRow {
   user_id?: string | null
   position: number
   deleted_at: string | null
+  /** 0078 */
+  left_at?: string | null
 }
 interface DayRow {
   id: string
@@ -302,7 +304,7 @@ function mapTrip(row: TripRow, extras: Extras, people: PersonRow[] = [], myId?: 
     .sort((a, b) => a.position - b.position)
     .map((t) => {
       const who = t.user_id ? people.find((p) => p.user_id === t.user_id) : undefined
-      return { id: t.id, name: t.name, color: t.color, position: t.position, userId: t.user_id ?? undefined, email: who?.email ?? undefined, ...(who?.role ? { role: who.role } : {}) }
+      return { id: t.id, name: t.name, color: t.color, position: t.position, userId: t.user_id ?? undefined, email: who?.email ?? undefined, ...(who?.role ? { role: who.role } : {}), ...(t.left_at && !t.user_id ? { leftAt: t.left_at } : {}) }
     })
 
   const categories: Category[] = extras.categories
@@ -740,7 +742,7 @@ function tripColumns(input: TripInput) {
 
 /**
  * Crea viaggio + viaggiatori + giorni. Chi crea è il primo viaggiatore (col proprio account);
- * gli altri si aggiungono con l'email di un account esistente. Se un passaggio fallisce
+ * gli altri ricevono un invito (0078: nessuno entra senza accettare). Se un passaggio fallisce
  * il viaggio appena creato viene annullato.
  */
 export async function createTrip(input: TripInput, people: TripPeople): Promise<string> {
@@ -760,8 +762,7 @@ export async function createTrip(input: TripInput, people: TripPeople): Promise<
     if (me.error) throw me.error
     if (input.mioBudget) await scriviMioBudget(id, (me.data as { id: string }).id, input.mioBudget)
     for (const o of people.others) {
-      const res = await db.rpc('add_traveler_by_email', { _trip: id, _email: o.email.trim(), _name: o.name.trim(), _color: o.color })
-      if (res.error) throw res.error
+      await inviteByEmail(id, o.email)
     }
     const dates = enumerateDates(input.startDate, input.endDate)
     if (dates.length > 0) {
@@ -869,18 +870,7 @@ export async function updateDay(id: string, patch: { city: string; title: string
   if (error) throw error
 }
 
-/** Aggiunge una persona al viaggio dalla sua email: deve avere già un account (solo l'owner). */
-export async function addTraveler(tripId: string, input: InvitedInput): Promise<void> {
-  const { error } = await client().rpc('add_traveler_by_email', {
-    _trip: tripId,
-    _email: input.email.trim(),
-    _name: input.name.trim(),
-    _color: input.color,
-  })
-  if (error) throw error
-}
-
-/** Collega a un account un viaggiatore che non ne ha ancora uno (solo l'owner). */
+/** Collega a un account un viaggiatore che non ne ha ancora uno (solo l'owner): la persona riceve un invito (0078). */
 export async function linkTraveler(id: string, email: string): Promise<void> {
   const { error } = await client().rpc('link_traveler_to_email', { _traveler: id, _email: email.trim() })
   if (error) throw error
@@ -945,10 +935,10 @@ export async function transferOwnership(tripId: string, userId: string): Promise
   if (error) throw error
 }
 
-/** Esce dal viaggio (0075): il creatore prima passa la proprietà. Il suo nome resta tra i viaggiatori, senza account. */
+/** Esce dal viaggio (0075), solo con i conti chiusi (0078); il creatore prima passa la proprietà. Il suo nome resta tra i viaggiatori, senza account. */
 export async function leaveTrip(tripId: string): Promise<void> {
   const { error } = await client().rpc('esci_dal_viaggio', { _trip: tripId })
-  if (error) throw error
+  if (error) throw /conti aperti/i.test(error.message) ? new Error(tt('Hai ancora dei conti aperti in questo viaggio: chiudili in Spese prima di uscire.')) : error
 }
 
 /** Inviti ricevuti e ancora aperti (funzione my_invites, migrazione 0027); senza la migrazione non ce ne sono. */

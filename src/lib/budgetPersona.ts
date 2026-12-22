@@ -26,7 +26,7 @@ export function budgetDi(trip: Pick<Trip, 'budgets' | 'budgetLimit' | 'travelers
   return trip.travelers.length <= 1 ? trip.budgetLimit : undefined
 }
 
-/** Chi ha un budget che posso scrivere oltre al mio: i viaggiatori senza account (se posso modificare il viaggio). */
+/** Chi ha un budget che posso scrivere oltre al mio: i viaggiatori senza account (se posso modificare il viaggio), non chi è uscito: il suo resta privato. */
 export function budgetAltrui(trip: Pick<Trip, 'travelers'>, me: string | undefined, puoModificare: boolean): Trip['travelers'] {
-  return puoModificare ? trip.travelers.filter((t) => t.id !== me && !t.userId) : []
+  return puoModificare ? trip.travelers.filter((t) => t.id !== me && !t.userId && !t.leftAt) : []
 }
