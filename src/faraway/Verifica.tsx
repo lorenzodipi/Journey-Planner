@@ -60,7 +60,8 @@ function Riquadro({ id, onToken, onErrore, onAttesa, onVista }: { id: { current:
         id.current = ts.render(el.current, {
           sitekey: CHIAVE,
           appearance: 'interaction-only',
-          theme: 'auto',
+          // il tema dell'app (che può essere diverso da quello del telefono), non 'auto' che segue il sistema
+          theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
           // il riquadro normale vuole almeno 300 px: sui telefoni stretti e nei modali quello compatto
           size: (el.current.closest('.fa-verifica')?.parentElement?.clientWidth ?? 0) < 300 ? 'compact' : 'flexible',
           language: LINGUA,
