@@ -41,7 +41,8 @@ export function erroreAmici(e: unknown): string {
   const m = e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : ''
   if (/username_preso/.test(m)) return t('Questo username è già preso: provane un altro.')
   if (/username_non_valido/.test(m)) return t('Lo username non va bene: da 3 a 20 caratteri tra lettere, numeri, punto e trattini.')
-  if (/troppe_ricerche/.test(m)) return t('Hai fatto troppe ricerche per oggi: riprova domani.')
+  if (/troppe_ricerche/.test(m)) return t('Hai fatto troppi tentativi per oggi: riprova domani.')
+  if (/troppi_inviti/.test(m)) return t('Hai mandato troppi inviti per oggi: riprova domani.')
   if (/troppe_richieste/.test(m)) return t('Hai troppe richieste in attesa: annullane qualcuna e riprova.')
   if (/richiesta_rifiutata/.test(m)) return t('Per ora non puoi mandare un’altra richiesta a questa persona.')
   if (/richiesta_non_trovata/.test(m)) return t('Questa richiesta non c’è più.')

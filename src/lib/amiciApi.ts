@@ -25,7 +25,10 @@ export async function cercaUtente(username: string): Promise<Trovato | null> {
   const r = (await rpc<Riga[] | null>('cerca_utente', { _username: username }))?.[0]
   return r ? { ...persona(r), stato: r.stato as Trovato['stato'] } : null
 }
-export const impostaUsername = (username: string) => rpc<string>('imposta_username', { _username: username })
+/** Il server risponde null se è già preso (0081): così il tentativo resta contato. */
+export async function impostaUsername(username: string) {
+  if (!(await rpc<string | null>('imposta_username', { _username: username }))) throw new Error('username_preso')
+}
 export const chiediAmicizia = (username: string) => rpc<'amico' | 'inviata' | 'non_trovato'>('chiedi_amicizia', { _username: username })
 export const rispondiAmicizia = (id: string, accetta: boolean) => rpc<null>('rispondi_amicizia', { _user: id, _accetta: accetta })
 export const togliAmicizia = (id: string) => rpc<null>('togli_amicizia', { _user: id })

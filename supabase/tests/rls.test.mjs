@@ -1737,6 +1737,8 @@ await runMigration('0079_togliere_una_persona.sql') // si può rilanciare
   await asUser(null, 'postgres')
   await runMigration('0080_amici.sql')
   await runMigration('0080_amici.sql') // si può rilanciare
+  await runMigration('0081_amici_limiti.sql')
+  await runMigration('0081_amici_limiti.sql')
   const S = 'a0800000-0000-0000-0000-00000000000'
   const [L, M, K, X, N] = ['1', '2', '3', '4', '5'].map((n) => S + n) // Lorenzo, Marta, terzo, estraneo malevolo, iscritto nuovo
   await db.exec('alter table auth.users disable trigger controlla_codice_invito')
@@ -1747,9 +1749,9 @@ await runMigration('0079_togliere_una_persona.sql') // si può rilanciare
   // username
   await asUser(L); check('0080 username salvato in minuscolo', (await nomeU(' Lorenzo.V ')).u === 'lorenzo.v')
   await asUser(M); await nomeU('marta.vola')
-  await throws('0080 username già preso', () => nomeU('LORENZO.V'))
+  check('0081 username già preso o riservato: null', (await nomeU('LORENZO.V')).u === null && (await nomeU('admin')).u === null)
   check('0080 dopo un rifiuto resta il suo', (await una('select mio_username() u')).u === 'marta.vola')
-  for (const u of ['ab', 'due parole', '.punto', 'admin', "x'; drop table trips;--", null]) await throws(`0080 username rifiutato: ${u}`, () => nomeU(u))
+  for (const u of ['ab', 'due parole', '.punto', "x'; drop table trips;--", null]) await throws(`0080 username rifiutato: ${u}`, () => nomeU(u))
   await asUser(X); await nomeU('estraneo')
   await asUser(null, 'postgres')
   await db.query(`update auth.users set email_confirmed_at = now() where id = $1`, [N])
@@ -1830,14 +1832,25 @@ await runMigration('0079_togliere_una_persona.sql') // si può rilanciare
   // togliere un amico, limite di ricerche, account eliminato
   await asUser(L); await db.query('select togli_amicizia($1)', [M])
   check('0080 tolto dagli amici, il viaggio insieme resta', !(await mie())['marta.vola'] && (await db.query('select * from trip_people($1)', [T])).rows.length === 3)
-  await asUser(X); for (let i = 0; i < 100; i++) await cerca('prova' + i)
+  await asUser(X); for (let i = 0; i < 99; i++) await cerca('prova' + i) // 99: uno è lo username scelto all'inizio (0081)
   await throws('0080 al massimo 100 ricerche al giorno', () => cerca('lorenzo.v'))
   await throws('0080 e il limite vale anche per le richieste', () => chiedi('lorenzo.v'))
+  await throws('0081 e per chi prova gli username salvandoli', () => nomeU('lorenzo.v'))
+  await asUser(N); for (let i = 0; i < 100; i++) await nomeU('lorenzo.v')
+  await throws('0081 anche i «già preso» contano', () => nomeU('lorenzo.v'))
+  await throws('0081 il contatore non si azzera da soli', () => db.query('delete from ricerche_amici'))
+  await throws('0081 la funzione del conteggio è chiusa', () => db.query('select conta_inviti($1)', [N]))
+  // inviti: 100 al giorno, anche annullandoli
+  await asUser(null, 'postgres'); await db.query(`insert into amicizie (a,b,chiesta_da,stato) values ($1,$2,$1,'accettata')`, [L, N])
+  await asUser(L)
+  const giaFatti = 2 // Marta e Kappa
+  for (let i = giaFatti; i < 100; i++) { await invita([N]); await db.query(`delete from trip_invites where trip_id=$1 and user_id=$2`, [T, N]) }
+  await throws('0081 al massimo 100 inviti al giorno, anche se annullati', () => invita([N]))
   await asUser(null, 'postgres')
   await db.query(`update auth.users set deleted_at = now() where id=$1`, [K])
   check('0080 account eliminato: niente amicizie', (await db.query(`select 1 from amicizie where a=$1 or b=$1`, [K])).rows.length === 0)
   const esp = (await db.query(`select p.proname as fn from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'public' and p.prosecdef and (has_function_privilege('anon', p.oid, 'execute') or (p.proname in ('nome_persona','sono_amici','conta_ricerca','username_da_iscrizione','amici_di_chi_elimina') and has_function_privilege('authenticated', p.oid, 'execute')))`)).rows.map((r) => r.fn)
+    where n.nspname = 'public' and p.prosecdef and (has_function_privilege('anon', p.oid, 'execute') or (p.proname in ('nome_persona','sono_amici','conta_ricerca','conta_inviti','limite_inviti','username_da_iscrizione','amici_di_chi_elimina') and has_function_privilege('authenticated', p.oid, 'execute')))`)).rows.map((r) => r.fn)
   check('0080 nessuna funzione aperta a chi non deve', esp.length === 0, esp.join(', '))
 }
 
