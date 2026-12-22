@@ -10,16 +10,6 @@ export function statoInvito(i: Pick<TripInvite, 'status' | 'expiresAt'>, now: Da
   return i.status === 'inviato' && Date.parse(i.expiresAt) < now.getTime() ? 'scaduto' : i.status
 }
 
-/** Controlla l'email di un invito: formato, già partecipante, già invitata e in attesa. `null` se va bene. */
-export function erroreInvito(emailRaw: string, trip: Pick<Trip, 'travelers' | 'invites' | 'viewers'>, now: Date = new Date()): string | null {
-  const email = emailRaw.trim().toLowerCase()
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return t('Scrivi un indirizzo email valido.')
-  if (trip.travelers.some((p) => p.email?.toLowerCase() === email)) return t('Questa persona è già nel viaggio.')
-  if ((trip.viewers ?? []).some((v) => v.email?.toLowerCase() === email)) return t('Questa persona vede già il viaggio.')
-  if ((trip.invites ?? []).some((i) => i.email === email && statoInvito(i, now) === 'inviato')) return t('Hai già invitato questo indirizzo: aspetta che risponda o annulla l’invito.')
-  return null
-}
-
 /** Ruolo mostrato a destra della persona. */
 export const ruoloTesto = (p: Pick<Traveler, 'role'>): string => (p.role === 'owner' ? t('Creatore') : p.role ? t('Partecipante') : '')
 

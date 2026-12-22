@@ -13,6 +13,8 @@ const MADRE_PROPRIA: Record<string, string> = {
   '/altro/registro': '/altro/impostazioni',
   '/altro/account/password': '/altro/account',
   '/altro/account/spille': '/altro/account',
+  '/altro/account/amici': '/altro/account',
+  '/altro/account/amici/cerca': '/altro/account/amici',
   // fuori dall'account: tutte salgono ad «Accedi», il codice torna all'email
   '/iscrizione': '/',
   '/iscrizione/conferma': '/',
@@ -31,7 +33,7 @@ const PAGINE = [
   /^\/spese(\/(budget|dettaglio|bilancio))?$/,
   /^\/altro(\/(viaggiatori|alloggi|voli|trasporti|checklist|prenotazioni|documenti|registro|impostazioni|account))?$/,
   /^\/viaggi$/,
-  /^\/altro\/account\/password$/,
+  /^\/altro\/account\/(password|amici)$/,
   /^\/(privacy|termini)$/,
 ]
 const ePagina = (p: string) => PAGINE.some((r) => r.test(p))

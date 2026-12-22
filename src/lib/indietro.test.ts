@@ -8,6 +8,9 @@ describe('genitore', () => {
     expect(genitore('/spese/budget')).toBe('/spese')
     expect(genitore('/altro/trasporti?')).toBe('/altro')
     expect(genitore('/altro/account')).toBe('/altro')
+    expect(genitore('/altro/account/amici')).toBe('/altro/account')
+    expect(genitore('/altro/account/amici/cerca')).toBe('/altro/account/amici')
+    expect(genitore('/altro/account/amici/cerca', '/altro/viaggiatori')).toBe('/altro/viaggiatori')
     expect(genitore('/viaggi')).toBe('/altro')
   })
   it('il Registro modifiche torna alle Impostazioni, non ad Altro', () => {

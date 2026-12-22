@@ -3,6 +3,7 @@ import { senzaTaxi } from './mezzi'
 import { noteItemRow, schema } from './schema'
 import type { BudgetPersone, PrevistiPersone, Category, Day, DayItem, ItemKind, ItemStatus, MemberRole, MezzoTratto, MezzoViaggio, Place, PlacePref, PlaceStatus, ReceivedInvite, StatoInvito, ThemeName, Traveler, Trip, TripCountry } from '../types'
 import { todayYmd } from './dates'
+import { erroreAmici } from './amici'
 import { client } from './db'
 import { queryLogistics } from './logisticsApi'
 import { queryMoney } from './moneyApi'
@@ -31,21 +32,19 @@ export interface TravelerInput {
   color: string
 }
 
-/** Persona da aggiungere al viaggio: deve avere già un account con questa email. */
-export interface InvitedInput extends TravelerInput {
-  email: string
-}
-
-/** Chi viaggia alla creazione: chi crea (col proprio account) e gli altri, per email. */
+/** Chi viaggia alla creazione: chi crea (col proprio account) e gli amici da invitare (id dei loro account, 0080). */
 export interface TripPeople {
   self: TravelerInput
-  others: InvitedInput[]
+  others: string[]
 }
 
 interface InviteRow {
   id: string
   trip_id: string
-  email: string
+  email: string | null
+  /** 0080 */
+  user_id?: string | null
+  nome?: string | null
   status: StatoInvito
   created_at: string
   expires_at: string
@@ -59,6 +58,9 @@ interface PersonRow {
   /** dalla 0049 un visualizzatore non vede le email degli altri */
   email: string | null
   role: MemberRole
+  /** 0080 */
+  nome?: string | null
+  username?: string | null
 }
 
 export interface TripInput {
@@ -304,7 +306,7 @@ function mapTrip(row: TripRow, extras: Extras, people: PersonRow[] = [], myId?: 
     .sort((a, b) => a.position - b.position)
     .map((t) => {
       const who = t.user_id ? people.find((p) => p.user_id === t.user_id) : undefined
-      return { id: t.id, name: t.name, color: t.color, position: t.position, userId: t.user_id ?? undefined, email: who?.email ?? undefined, ...(who?.role ? { role: who.role } : {}), ...(t.left_at && !t.user_id ? { leftAt: t.left_at } : {}) }
+      return { id: t.id, name: t.name, color: t.color, position: t.position, userId: t.user_id ?? undefined, email: who?.email ?? undefined, ...(who?.username ? { username: who.username } : {}), ...(who?.role ? { role: who.role } : {}), ...(t.left_at && !t.user_id ? { leftAt: t.left_at } : {}) }
     })
 
   const categories: Category[] = extras.categories
@@ -427,8 +429,8 @@ function mapTrip(row: TripRow, extras: Extras, people: PersonRow[] = [], myId?: 
     },
     travelers,
     myRole: myId ? people.find((p) => p.user_id === myId)?.role : undefined,
-    ...(people.some((p) => p.role === 'viewer') ? { viewers: people.filter((p) => p.role === 'viewer').map((p) => ({ userId: p.user_id, ...(p.email ? { email: p.email } : {}) })) } : {}),
-    ...(row.trip_invites ? { invites: row.trip_invites.map((i) => ({ id: i.id, email: i.email, status: i.status, createdAt: i.created_at, expiresAt: i.expires_at, ...(i.responded_at ? { respondedAt: i.responded_at } : {}), ...(i.role === 'viewer' ? { role: 'viewer' as const } : {}) })) } : {}),
+    ...(people.some((p) => p.role === 'viewer') ? { viewers: people.filter((p) => p.role === 'viewer').map((p) => ({ userId: p.user_id, ...(p.email ? { email: p.email } : {}), ...(p.nome ? { nome: p.nome } : {}), ...(p.username ? { username: p.username } : {}) })) } : {}),
+    ...(row.trip_invites ? { invites: row.trip_invites.map((i) => ({ id: i.id, ...(i.email ? { email: i.email } : {}), ...(i.user_id ? { userId: i.user_id } : {}), ...(i.nome ? { nome: i.nome } : {}), status: i.status, createdAt: i.created_at, expiresAt: i.expires_at, ...(i.responded_at ? { respondedAt: i.responded_at } : {}), ...(i.role === 'viewer' ? { role: 'viewer' as const } : {}) })) } : {}),
     days,
     places,
     categories,
@@ -761,9 +763,7 @@ export async function createTrip(input: TripInput, people: TripPeople): Promise<
       .single()
     if (me.error) throw me.error
     if (input.mioBudget) await scriviMioBudget(id, (me.data as { id: string }).id, input.mioBudget)
-    for (const o of people.others) {
-      await inviteByEmail(id, o.email)
-    }
+    if (people.others.length) await invitaAmici(id, people.others)
     const dates = enumerateDates(input.startDate, input.endDate)
     if (dates.length > 0) {
       const res = await db.from('days').insert(dates.map((date) => ({ trip_id: id, date })))
@@ -870,10 +870,10 @@ export async function updateDay(id: string, patch: { city: string; title: string
   if (error) throw error
 }
 
-/** Collega a un account un viaggiatore che non ne ha ancora uno (solo l'owner): la persona riceve un invito (0078). */
-export async function linkTraveler(id: string, email: string): Promise<void> {
-  const { error } = await client().rpc('link_traveler_to_email', { _traveler: id, _email: email.trim() })
-  if (error) throw error
+/** Collega a un account un viaggiatore che non ne ha ancora uno (solo l'owner, 0080): un amico riceve un invito, chi è già nel viaggio (io, dopo un ripristino) si collega subito. */
+export async function linkTraveler(id: string, userId: string): Promise<void> {
+  const { error } = await client().rpc('collega_viaggiatore', { _traveler: id, _user: userId })
+  if (error) throw new Error(erroreAmici(error))
 }
 
 export async function updateTraveler(id: string, input: TravelerInput): Promise<void> {
@@ -884,10 +884,10 @@ export async function updateTraveler(id: string, input: TravelerInput): Promise<
   if (error) throw error
 }
 
-/** Invita una persona per email: partecipante (solo chi ha creato il viaggio) o visualizzatore (0049, anche i partecipanti). */
-export async function inviteByEmail(tripId: string, email: string, role: 'editor' | 'viewer' = 'editor'): Promise<void> {
-  const { error } = await client().from('trip_invites').insert({ trip_id: tripId, email: email.trim().toLowerCase(), ...(role === 'viewer' ? { role } : {}) })
-  if (error) throw error
+/** Invita uno o più amici con una chiamata sola (0080): partecipanti (solo chi ha creato il viaggio) o visualizzatori (0049, anche i partecipanti). */
+export async function invitaAmici(tripId: string, userIds: string[], role: 'editor' | 'viewer' = 'editor'): Promise<void> {
+  const { error } = await client().rpc('invita_amici', { _trip: tripId, _users: userIds, _role: role })
+  if (error) throw new Error(erroreAmici(error))
 }
 
 /** Vero quando si possono invitare visualizzatori (dopo la 0050: i costi non stanno più nelle righe che leggono). */

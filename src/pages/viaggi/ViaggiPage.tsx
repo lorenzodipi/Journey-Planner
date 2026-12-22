@@ -14,6 +14,7 @@ import { soloLettura } from '../../lib/ruolo'
 import { ordinaViaggi, rigaFinale, statoViaggio, STATO_TESTO } from '../../lib/viaggi'
 import { useAuth } from '../../lib/auth'
 import { initials, discOf, useMe } from '../../state/me'
+import { useAmici } from '../../state/amici'
 import { useTrips } from '../../state/trip'
 import type { Trip } from '../../types'
 import { Button as AriaButton } from 'react-aria-components'
@@ -34,6 +35,7 @@ type Sezione = 'partecipo' | 'visualizzo' | 'archiviati'
 export function ViaggiPage({ onChosen }: { onChosen?: () => void }) {
   const t = useTrips()
   const auth = useAuth()
+  const richieste = useAmici().ricevute.length
   const me = useMe(t.active)
   const [, navigate] = useLocation()
   const [nuovo, setNuovo] = useState(false)
@@ -137,8 +139,9 @@ export function ViaggiPage({ onChosen }: { onChosen?: () => void }) {
   const email = auth.session?.user.email ?? ''
   const nome = me?.name || auth.profileName || (email ? email.split('@')[0].replace(/^./, (c) => c.toUpperCase()) : tt('Anteprima demo'))
   const profilo = (
-    <AriaButton className="fa-avbtn" aria-label={tt('Profilo di {nome}', { nome })} onPress={() => navigate('/altro/account')}>
+    <AriaButton className="fa-avbtn" aria-label={richieste ? tt('Profilo di {nome}, richieste di amicizia: {n}', { nome, n: richieste }) : tt('Profilo di {nome}', { nome })} onPress={() => navigate('/altro/account')}>
       <Avatar initials={initials(nome)} n={t.active && me ? discOf(t.active, me.id) : 1} large />
+      {richieste ? <span className="fa-ibn" style={{ background: 'var(--corallo-solid)', color: 'var(--on-corallo-solid)' }}>{richieste}</span> : null}
     </AriaButton>
   )
 
@@ -153,7 +156,7 @@ export function ViaggiPage({ onChosen }: { onChosen?: () => void }) {
           {nuovo ? <ViaggioSheet open onClose={() => setNuovo(false)} onDone={() => (onChosen?.(), navigate('/'))} /> : null}
           <Foglio open={invito} title={tt('Ho un invito')} onClose={() => setInvito(false)}>
             <div style={{ display: 'grid', gap: 16 }}>
-              <p className="fa-m" style={{ margin: 0 }}>{tt('Gli inviti arrivano qui: entra con l’indirizzo email a cui sono stati mandati e li trovi in «Inviti ricevuti», da accettare o rifiutare.')}</p>
+              <p className="fa-m" style={{ margin: 0 }}>{tt('Gli inviti dei tuoi amici arrivano qui, in «Inviti ricevuti»: li accetti o li rifiuti. Per farti invitare, dai il tuo username a chi organizza e accetta la sua amicizia dal Profilo.')}</p>
               <Pulsante
                 iconLeading="refresh"
                 onPress={() => {

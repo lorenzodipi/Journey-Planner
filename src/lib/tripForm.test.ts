@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { TripInput } from './tripApi'
-import { cleanPeople, isValidTimezone, nameFromEmail, validateTrip } from './tripForm'
+import { isValidTimezone, nameFromEmail, validateTrip } from './tripForm'
 
 const ok: TripInput = {
   title: 'Giappone 2026',
@@ -32,29 +32,6 @@ describe('isValidTimezone', () => {
     expect(isValidTimezone('Europe/Rome')).toBe(true)
     expect(isValidTimezone('Nope/Nope')).toBe(false)
     expect(isValidTimezone('')).toBe(false)
-  })
-})
-
-describe('cleanPeople', () => {
-  it('richiede il proprio nome', () => {
-    expect(cleanPeople(' ', []).error).toMatch(/tuo nome/)
-    expect(cleanPeople(' Lorenzo ', [])).toEqual({ self: 'Lorenzo', others: [], error: null })
-  })
-  it('ignora le righe vuote e porta le email in minuscolo', () => {
-    const r = cleanPeople('Lorenzo', [{ email: '', name: '' }, { email: ' Gaia.D@Mail.it ', name: '' }])
-    expect(r.error).toBeNull()
-    expect(r.others).toEqual([{ email: 'gaia.d@mail.it', name: 'Gaia d' }])
-  })
-  it('non ammette persone senza account (solo il nome)', () => {
-    expect(cleanPeople('Lorenzo', [{ email: '', name: 'Gaia' }]).error).toMatch(/email/)
-  })
-  it('rifiuta email non valide, doppioni e la propria email', () => {
-    expect(cleanPeople('L', [{ email: 'gaia', name: '' }]).error).toMatch(/non è un indirizzo/)
-    expect(cleanPeople('L', [{ email: 'a@b.it', name: 'A' }, { email: 'A@b.it', name: 'B' }]).error).toMatch(/due volte/)
-    expect(cleanPeople('L', [{ email: 'me@b.it', name: 'A' }], 'ME@b.it').error).toMatch(/due volte/)
-  })
-  it('due persone possono avere lo stesso nome: gli altri entrano con il loro invito', () => {
-    expect(cleanPeople('Anna', [{ email: 'a@b.it', name: 'anna' }]).error).toBeNull()
   })
 })
 

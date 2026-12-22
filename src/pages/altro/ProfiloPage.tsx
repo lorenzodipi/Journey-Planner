@@ -2,23 +2,26 @@
 // account e privacy. Niente foto né «Ricordi».
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../lib/auth'
-import { showToast } from '../../state/toast'
 import { viaggiText } from '../../lib/altro'
 import { dateBrevi, numeriProfilo, sottotitoloProfilo, viaggiDelPercorso } from '../../lib/profilo'
 import { misure, spille, spillePerViaggio, type Spilla } from '../../lib/spille'
 import { todayYmd } from '../../lib/dates'
 import { discOf, initials, useMe } from '../../state/me'
 import { useTrips } from '../../state/trip'
-import { Avatar, Campo, Pulsante, PulsanteIcona } from '../../faraway/base'
+import { Avatar, Avatars, Pillola, Pulsante, PulsanteIcona } from '../../faraway/base'
 import { useLocation } from 'wouter'
 import { Foglio, useConferma } from '../../faraway/Foglio'
 import { PercorsoViaggi } from '../../faraway/PercorsoViaggi'
 import { AnteprimaSpille, ElencoSpille, PopupSpilla } from '../../faraway/Spilla'
 import { Riga, RigaApribile } from '../../faraway/Righe'
+import { Sv } from '../../faraway/icons'
 import { DiscoGlifo, GLIFI } from '../../faraway/DiscoSprite'
 import { ViaggioSheet } from '../viaggio/ViaggioSheet'
 import type { Trip } from '../../types'
 import { Affianca, BarraIndietro, Colonna, Schermata } from '../../faraway/shell'
+import { discoDi } from '../../lib/amici'
+import { useAmici } from '../../state/amici'
+import { NomeUsername } from './NomeUsername'
 import { EliminaAccount, scaricaTuttiIDati } from './EliminaAccount'
 import { t as tt } from '../../i18n'
 
@@ -42,9 +45,8 @@ export function ProfiloPage({ senzaSchede: fuori = false, onChosen }: { senzaSch
   const email = auth.session?.user.email ?? ''
   const [cambia, setCambia] = useState(false)
   const [elimina, setElimina] = useState(false)
-  const [bozza, setBozza] = useState('')
-  const [errore, setErrore] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
+  const amici = useAmici()
+  const conUsername = auth.status === 'signed-in' && amici.stato === 'pronto'
   const [ask, confirmNode] = useConferma()
   const [, navigate] = useLocation()
   const nome = auth.profileName || me?.name || (email ? email.split('@')[0].replace(/^./, (c) => c.toUpperCase()) : tt('Anteprima demo'))
@@ -67,7 +69,7 @@ export function ProfiloPage({ senzaSchede: fuori = false, onChosen }: { senzaSch
     history.replaceState({ ...(history.state as object | null), profilo: memoria.voce }, '')
   }, [])
 
-  const apriNome = () => (setBozza(auth.profileName || nome), setErrore(null), setCambia(true))
+  const apriNome = () => setCambia(true)
 
   function apriChiudi(voce: string) {
     const ora = aperte.includes(voce) ? aperte.filter((x) => x !== voce) : [...aperte, voce]
@@ -97,31 +99,13 @@ export function ProfiloPage({ senzaSchede: fuori = false, onChosen }: { senzaSch
     void auth.signOut()
   }
 
-  async function salva(e: React.FormEvent) {
-    e.preventDefault()
-    setBusy(true)
-    const err = await auth.setProfileName(bozza)
-    setBusy(false)
-    if (err) return setErrore(err)
-    setCambia(false)
-    showToast(bozza.trim() ? tt('Nome del profilo salvato') : tt('Nome del profilo tolto'))
-  }
-
   return (
     <Schermata
       tabs={!senzaSchede}
       bar={<BarraIndietro title={tt('Profilo')} back="/altro" />}
       overlay={
         <>
-        <Foglio open={cambia} title={tt('Nome del profilo')} onClose={() => setCambia(false)}>
-          <form onSubmit={salva} noValidate style={{ display: 'grid', gap: 16 }}>
-            <p className="fa-m" style={{ margin: 0 }}>{tt('È il nome che trovi già scritto quando crei un viaggio. In ogni viaggio puoi cambiarlo.')}</p>
-            <Campo label={tt('Il tuo nome')} value={bozza} onChange={setBozza} maxLength={40} autoComplete="off" placeholder={tt('Come vuoi essere chiamato')} error={errore} autoFocus />
-            <Pulsante type="submit" isLoading={busy}>
-              {tt('Salva il nome')}
-            </Pulsante>
-          </form>
-        </Foglio>
+        <NomeUsername open={cambia} onClose={() => setCambia(false)} nome={auth.profileName || nome} username={conUsername ? amici.username : undefined} />
         <Foglio
           open={diViaggio !== null}
           title={tt('Spille del viaggio')}
@@ -151,9 +135,13 @@ export function ProfiloPage({ senzaSchede: fuori = false, onChosen }: { senzaSch
             <Avatar initials={initials(nome)} n={trip && me ? discOf(trip, me.id) : 1} large />
             <div>
               <h2 className="fa-h2">{nome}</h2>
+              {amici.username ? <p className="fa-m">@{amici.username}</p> : null}
               <p className="fa-m">{sub}</p>
+              {conUsername && !amici.username ? (
+                <button type="button" className="fa-lnk" style={{ padding: 0, textAlign: 'left' }} onClick={apriNome}>{tt('Scegli il tuo username')}</button>
+              ) : null}
             </div>
-            <PulsanteIcona icon="pencil" label={tt('Cambia il nome')} onPress={apriNome} />
+            <PulsanteIcona icon="pencil" label={tt('Nome e username')} onPress={apriNome} />
           </section>
         </Colonna>
 
@@ -190,15 +178,28 @@ export function ProfiloPage({ senzaSchede: fuori = false, onChosen }: { senzaSch
           {auth.status === 'signed-in' ? (
             <>
               <div className="fa-list">
+                <button type="button" className="fa-row fa-amici-r" onClick={() => navigate('/altro/account/amici')}>
+                  {amici.amici.length ? <Avatars people={amici.amici.slice(0, 3).map((a) => ({ initials: initials(a.nome), n: discoDi(a) }))} /> : <DiscoGlifo icona={GLIFI.persona} colore="var(--disco-glicine)" />}
+                  <span style={{ minWidth: 0 }}>
+                    <span className="t" style={{ display: 'block' }}>{amici.amici.length > 1 ? tt('{n} amici', { n: amici.amici.length }) : amici.amici.length ? tt('1 amico') : tt('Amici')}</span>
+                    <span className="s" style={{ display: 'block' }}>{amici.ricevute.length > 1 ? tt('{n} richieste', { n: amici.ricevute.length }) : amici.ricevute.length ? tt('1 richiesta') : tt('Cercali per username')}</span>
+                  </span>
+                  <span className="end">
+                    {amici.ricevute.length ? <span aria-hidden="true"><Pillola tone="cor">{amici.ricevute.length}</Pillola></span> : null}
+                    <Sv name="chevr" size={20} className="chev" />
+                  </span>
+                </button>
+              </div>
+              <div className="fa-list">
                 <RigaApribile
                   className="voci"
                   icon={<DiscoGlifo icona={GLIFI.lucchetto} colore="var(--disco-cielo)" />}
                   title={tt('Account')}
-                  sub={tt('Nome, email e password')}
+                  sub={tt('Nome, username, email e password')}
                   open={aperte.includes('account')}
                   onToggle={() => apriChiudi('account')}
                 >
-                  <Riga icon="i-azi-pencil" title={tt('Cambia il nome')} sub={nome} onPress={apriNome} />
+                  <Riga icon="i-azi-pencil" title={tt('Nome e username')} sub={amici.username ? `${nome} · @${amici.username}` : nome} onPress={apriNome} />
                   <Riga icon={<DiscoGlifo icona={GLIFI.lucchetto} colore="var(--disco-cielo)" />} title={tt('Cambia password')} onPress={() => navigate('/altro/account/password')} />
                   {email ? (
                     <div className="fa-row">

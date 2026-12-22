@@ -10,14 +10,6 @@ describe('inviti', () => {
     expect(v.statoInvito(inv('a@b.it', 'inviato'), now)).toBe('inviato')
     expect(v.statoInvito(inv('a@b.it', 'rifiutato', '2026-10-31T00:00:00Z'), now)).toBe('rifiutato')
   })
-  it('validazione: formato, già partecipante, già invitato', () => {
-    const trip = { travelers: [{ id: '1', name: 'A', color: '', email: 'Anna@x.it' }], invites: [inv('b@x.it', 'inviato'), inv('c@x.it', 'scaduto')] } as never
-    expect(v.erroreInvito('boh', trip, now)).toMatch(/valido/)
-    expect(v.erroreInvito('anna@x.it', trip, now)).toMatch(/già nel viaggio/)
-    expect(v.erroreInvito(' B@x.it ', trip, now)).toMatch(/già invitato/)
-    expect(v.erroreInvito('c@x.it', trip, now)).toBeNull() // l'invito scaduto non blocca
-    expect(v.erroreInvito('d@x.it', trip, now)).toBeNull()
-  })
   it('riepilogo e inviti visibili', () => {
     const trip = { travelers: [{}, {}] as never, invites: [inv('x@x.it', 'accettato'), inv('b@x.it', 'rifiutato', '2026-11-05T00:00:00Z', '2026-10-30T00:00:00Z'), inv('c@x.it', 'inviato')] } as never
     expect(v.riepilogoPartecipanti(trip, now)).toBe('2 persone · 1 invito in attesa')

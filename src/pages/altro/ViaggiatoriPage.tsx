@@ -1,16 +1,17 @@
-// Viaggiatori (mock Fa-48, #44, FRD TRIP-004/005/006/013): creatore e partecipanti, inviti per email con stato,
+// Viaggiatori (mock Fa-48, #44, FRD TRIP-004/005/006/013): creatore e partecipanti, inviti agli amici (0080) con stato,
 // «Rimuovi dal viaggio» e «Invita una persona» solo per chi ha creato il viaggio. Visualizzatori (0049): li invitano creatore
 // e partecipanti (dopo la 0050), si possono rendere partecipanti o togliere; il visualizzatore vede la pagina senza azioni.
 import { useEffect, useState } from 'react'
 import { useLocation } from 'wouter'
 import { soloLettura } from '../../lib/ruolo'
 import { CONTI_APERTI, visualizzatoriAttivi } from '../../lib/tripApi'
-import { erroreInvito, invitiVisibili, riepilogoPartecipanti, ruoloTesto, scadenzaTesto, STATO_INVITO } from '../../lib/inviti'
+import { invitiVisibili, riepilogoPartecipanti, ruoloTesto, scadenzaTesto, STATO_INVITO } from '../../lib/inviti'
 import { discOf, initials, useMe } from '../../state/me'
 import { showToast } from '../../state/toast'
 import { useTrip, useTrips } from '../../state/trip'
-import { LinkAccount } from '../../ui/LinkAccount'
-import { Avatar, Banner, Campo, Pillola, Pulsante, Segmenti } from '../../faraway/base'
+import { giaNelViaggio, type Amico } from '../../lib/amici'
+import { SceltaAmici } from '../../faraway/SceltaAmici'
+import { Avatar, Banner, Campo, Chip, Pillola, Pulsante, Segmenti } from '../../faraway/base'
 import { useAuth } from '../../lib/auth'
 import { Foglio, useConferma } from '../../faraway/Foglio'
 import { Modale, useConfermaCentrata } from '../../faraway/Modale'
@@ -35,10 +36,12 @@ export function ViaggiatoriPage() {
   const [, navigate] = useLocation()
   const open = useUnaAperta()
   const [invita, setInvita] = useState(false)
-  const [email, setEmail] = useState('')
+  const [scelti, setScelti] = useState<Amico[]>([])
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [collega, setCollega] = useState<string | null>(null)
+  /** a chi collegarlo: un amico, o «io» se in questo viaggio non ho ancora un nome (viaggio ripristinato da un file) */
+  const [aChi, setAChi] = useState<string | null>(null)
   const [rinomina, setRinomina] = useState<{ id: string; nome: string } | null>(null)
   const uid = useAuth().session?.user.id
   const creatore = trip.myRole === undefined || trip.myRole === 'owner'
@@ -59,17 +62,31 @@ export function ViaggiatoriPage() {
   const puoiInvitare = creatore || (partecipante && conVisualizzatori)
 
   async function invia() {
-    const e = erroreInvito(email, trip)
-    if (e) return setError(e)
+    if (!scelti.length) return setError(tt('Scegli almeno una persona.'))
     setBusy(true)
     setError(null)
-    const m = await t.inviteByEmail(trip.id, email.trim().toLowerCase(), ruoloInvito)
+    const m = await t.invitaAmici(trip.id, scelti.map((a) => a.id), ruoloInvito)
     setBusy(false)
     if (m) return setError(m)
     setInvita(false)
-    setEmail('')
-    showToast(tt('Invito inviato: la persona lo trova in Viaggi, in «Inviti ricevuti»'))
+    showToast(scelti.length === 1 ? tt('Invito inviato: la persona lo trova in Viaggi, in «Inviti ricevuti»') : tt('Inviti inviati: ognuno lo trova in Viaggi, in «Inviti ricevuti»'))
+    setScelti([])
   }
+
+  const apriCollega = (id: string) => (setAChi(null), setError(null), setCollega(id))
+  async function collegaA() {
+    if (!collega) return
+    if (!aChi) return setError(tt('Scegli una persona.'))
+    setBusy(true)
+    setError(null)
+    const m = await t.linkTraveler(collega, aChi)
+    setBusy(false)
+    if (m) return setError(m)
+    setCollega(null)
+    showToast(aChi === uid ? tt('Collegato al tuo account') : tt('Invito inviato: la persona lo trova in Viaggi, in «Inviti ricevuti»'))
+  }
+  /** nessun amico: si va a cercarne uno (nel foglio non si perde niente) */
+  const cercaAmico = <Pulsante color="secondary" iconLeading="search" onPress={() => navigate('/altro/account/amici/cerca')}>{tt('Cerca un amico')}</Pulsante>
 
   const [occ, faiOcc] = useInCorso()
   // con dei conti aperti (0079) prima si avvisa: si chiudono, oppure «Togli comunque»
@@ -159,7 +176,7 @@ export function ViaggiatoriPage() {
   return (
     <Schermata
       bar={<BarraIndietro title={tt('Viaggiatori')} back="/altro" />}
-      fab={puoiInvitare ? { label: tt('Persona'), aria: tt('Invita una persona'), onPress: () => setInvita(true) } : null}
+      fab={puoiInvitare ? { label: tt('Persona'), aria: tt('Invita una persona'), onPress: () => (setScelti([]), setError(null), setInvita(true)) } : null}
       overlay={
         <>
           <Foglio
@@ -168,25 +185,41 @@ export function ViaggiatoriPage() {
             onClose={() => (setInvita(false), setError(null))}
             footer={
               <Pulsante isLoading={busy} onPress={() => void invia()}>
-                {tt('Invia l’invito')}
+                {scelti.length > 1 ? tt('Invia {n} inviti', { n: scelti.length }) : tt('Invia l’invito')}
               </Pulsante>
             }
           >
             <div style={{ display: 'grid', gap: 16 }}>
-              <Campo label={tt('Email')} type="email" inputMode="email" icon="mail" value={email} onChange={(v) => (setEmail(v), setError(null))} error={error ?? undefined} placeholder={tt('nome@esempio.it')} autoFocus />
+              {error ? <Banner tone="cor" icon="err">{error}</Banner> : null}
+              <SceltaAmici label={tt('Chi inviti')} scelti={scelti.map((a) => a.id)} onScelti={(a) => (setScelti(a), setError(null))} fermo={(id) => giaNelViaggio(trip, id)} vuoto={cercaAmico} />
               {creatore && conVisualizzatori ? (
                 <Segmenti label={tt('Come entra')} value={ruolo} options={[{ value: 'editor', label: tt('Partecipante') }, { value: 'viewer', label: tt('Visualizzatore') }]} onChange={setRuolo} />
               ) : null}
               <p className="fa-m" style={{ margin: 0 }}>
-                {tt('{v0}{v1}L’invito vale 7 giorni. La persona lo trova dentro l’app, in Viaggi, appena entra con questo indirizzo: non mandiamo email.', { v0: ruoloInvito === 'viewer'
+                {ruoloInvito === 'viewer'
                   ? tt('Chi accetta vede oggi, i giorni, alloggi, voli e trasporti, ma non li modifica. Non vede spese, budget, luoghi, prenotazioni, documenti e checklist, e non entra nei conti.')
-                  : tt('Chi accetta entra come partecipante e può modificare il viaggio.'), v1: ' ' })}
+                  : tt('Chi accetta entra come partecipante e può modificare il viaggio.')}{' '}
+                {tt('L’invito vale 7 giorni e si trova in Viaggi: non mandiamo email.')}
               </p>
             </div>
           </Foglio>
-          <Foglio open={collega !== null} title={tt('Collega a un account')} onClose={() => setCollega(null)}>
-            <div className="legacy">
-              {collega ? <LinkAccount onSubmit={(mail) => t.linkTraveler(collega, mail)} onDone={() => setCollega(null)} /> : null}
+          <Foglio
+            open={collega !== null}
+            title={tt('Collega a un account')}
+            onClose={() => (setCollega(null), setError(null))}
+            footer={
+              <Pulsante isLoading={busy} onPress={() => void collegaA()}>
+                {aChi && aChi === uid ? tt('Collega') : tt('Invia l’invito')}
+              </Pulsante>
+            }
+          >
+            <div style={{ display: 'grid', gap: 16 }}>
+              {error ? <Banner tone="cor" icon="err">{error}</Banner> : null}
+              <p className="fa-m" style={{ margin: 0 }}>{tt('Questa persona non ha ancora un account collegato. Scegli chi è tra i tuoi amici: riceve un invito e, quando accetta, ritrova le spese e le voci già assegnate.')}</p>
+              {uid && !me ? (
+                <div className="fa-chips wrap"><Chip on={aChi === uid} onPress={() => (setAChi(aChi === uid ? null : uid), setError(null))}>{tt('Sono io')}</Chip></div>
+              ) : null}
+              <SceltaAmici label={tt('Chi è')} unico scelti={aChi ? [aChi] : []} onScelti={(a) => (setAChi(a[0]?.id ?? null), setError(null))} fermo={(id) => giaNelViaggio(trip, id)} vuoto={cercaAmico} />
             </div>
           </Foglio>
           <Foglio
@@ -259,7 +292,7 @@ export function ViaggiatoriPage() {
               key={p.id}
               icon={<Avatar initials={initials(p.name)} n={discOf(trip, p.id)} large />}
               title={`${p.name}${sono ? tt(' (tu)') : ''}`}
-              sub={p.email ?? (p.userId ? undefined : p.leftAt ? tt('Ha lasciato il viaggio') : tt('Senza account · da collegare'))}
+              sub={p.username ? `@${p.username}` : (p.email ?? (p.userId ? undefined : p.leftAt ? tt('Ha lasciato il viaggio') : tt('Senza account · da collegare')))}
               open={open.isOpen(p.id)}
               onToggle={() => open.toggle(p.id)}
             >
@@ -273,7 +306,7 @@ export function ViaggiatoriPage() {
               ) : null}
               {creatore && !p.userId ? (
                 <Azioni>
-                  <Pulsante size="sm" color="secondary" iconLeading="link" onPress={() => setCollega(p.id)}>
+                  <Pulsante size="sm" color="secondary" iconLeading="link" onPress={() => apriCollega(p.id)}>
                     {tt('Collega a un account')}
                   </Pulsante>
                 </Azioni>
@@ -314,15 +347,15 @@ export function ViaggiatoriPage() {
           <h2 className="fa-h3" style={{ margin: '8px 0 0' }}>{tt('Visualizzatori')}</h2>
           <div className="fa-list">
             {trip.viewers.map((v) => {
-              const nome = v.email ? v.email.split('@')[0] : tt('Visualizzatore')
+              const nome = v.nome ?? tt('Visualizzatore')
               const io = v.userId === uid
               return (
                 <RigaApribile
                   key={v.userId}
                   className="invito"
                   icon={<Sv name="eye" size={22} />}
-                  title={`${v.email ?? tt('Visualizzatore')}${io ? tt(' (tu)') : ''}`}
-                  sub={tt('Vede il viaggio, non lo modifica')}
+                  title={`${nome}${io ? tt(' (tu)') : ''}`}
+                  sub={[v.username ? `@${v.username}` : null, tt('Vede il viaggio, non lo modifica')].filter(Boolean).join(' · ')}
                   open={open.isOpen(`v:${v.userId}`)}
                   onToggle={() => open.toggle(`v:${v.userId}`)}
                 >
@@ -359,8 +392,8 @@ export function ViaggiatoriPage() {
                 key={i.id}
                 className="invito"
                 icon={<Sv name="mail" size={22} />}
-                title={i.email}
-                // lo stato sta nella riga sotto, così l'email ha tutta la larghezza per stare su una riga
+                title={i.nome ?? i.email}
+                // lo stato sta nella riga sotto, così il nome ha tutta la larghezza per stare su una riga
                 sub={
                   <span className="inv-sub">
                     <Pillola tone={TONO[i.stato]}>{STATO_INVITO[i.stato]}</Pillola>
@@ -373,7 +406,7 @@ export function ViaggiatoriPage() {
                 <KV icon="info" title={i.stato === 'inviato' ? tt('Aspetta la risposta') : i.stato === 'rifiutato' ? tt('Ha rifiutato l’invito') : tt('L’invito è scaduto')} sub={i.stato === 'inviato' ? tt('La persona deve accettare per vedere il viaggio') : creatore ? tt('Puoi invitarla di nuovo') : undefined} />
                 {creatore || (partecipante && i.role === 'viewer') ? (
                   <Azioni>
-                    <Pulsante size="sm" color="tertiary-destructive" iconLeading="trash" isLoading={occ === `invito:${i.id}`} onPress={() => void annulla(i.id, i.email)}>
+                    <Pulsante size="sm" color="tertiary-destructive" iconLeading="trash" isLoading={occ === `invito:${i.id}`} onPress={() => void annulla(i.id, i.nome ?? i.email ?? '')}>
                       {i.stato === 'inviato' ? tt('Annulla l’invito') : tt('Togli dall’elenco')}
                     </Pulsante>
                   </Azioni>

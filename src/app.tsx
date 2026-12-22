@@ -30,6 +30,8 @@ import { Accesso } from './pages/accesso/Accesso'
 import { PaginaLegale } from './pages/legale/PaginaLegale'
 import { EmailConfermata } from './pages/legale/EmailConfermata'
 import { CambiaPasswordPage } from './pages/altro/CambiaPasswordPage'
+import { AmiciPage } from './pages/altro/AmiciPage'
+import { CercaAmicoPage } from './pages/altro/CercaAmicoPage'
 import { SpillePage } from './pages/altro/SpillePage'
 import { Luoghi } from './pages/Luoghi'
 import { Oggi } from './pages/Oggi'
@@ -143,6 +145,12 @@ export function App() {
       <Route path="/altro/account/spille">
         <SpillePage senzaSchede />
       </Route>
+      <Route path="/altro/account/amici">
+        <AmiciPage senzaSchede />
+      </Route>
+      <Route path="/altro/account/amici/cerca">
+        <CercaAmicoPage senzaSchede />
+      </Route>
       <Route path="/privacy">
         <PaginaLegale tipo="privacy" />
       </Route>
@@ -235,6 +243,12 @@ export function App() {
           </Route>
           <Route path="/altro/account/spille">
             <SpillePage />
+          </Route>
+          <Route path="/altro/account/amici">
+            <AmiciPage />
+          </Route>
+          <Route path="/altro/account/amici/cerca">
+            <CercaAmicoPage />
           </Route>
           <Route path="/privacy">
             <PaginaLegale tipo="privacy" />

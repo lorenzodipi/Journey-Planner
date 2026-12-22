@@ -10,7 +10,7 @@ import { fetchFxRate } from '../../lib/moneyApi'
 import { formatShort } from '../../lib/dates'
 import { fieldText } from '../../lib/fx'
 import { paesePrincipale, validaPaesi } from '../../lib/paesi'
-import { TRAVELER_COLORS, cleanPeople, nameFromEmail, validateTrip } from '../../lib/tripForm'
+import { TRAVELER_COLORS, nameFromEmail, validateTrip } from '../../lib/tripForm'
 import type { TripInput, TripPeople } from '../../lib/tripApi'
 import { showToast } from '../../state/toast'
 import { useTrips } from '../../state/trip'
@@ -19,7 +19,7 @@ import type { MezzoViaggio, Trip, TripCountry } from '../../types'
 
 /** Soglie per andare a piedi, in minuti (0 = mai). */
 const SOGLIE: [number, string][] = [[5, '5 min'], [10, '10 min'], [15, '15 min'], [20, '20 min'], [30, '30 min'], [0, tt('Mai')]]
-import { Avatars, Banner, Campo, Chip, Info, Pulsante } from '../../faraway/base'
+import { Avatar, Avatars, Banner, Campo, Chip, Info, Pulsante, PulsanteIcona } from '../../faraway/base'
 import { CampoPaese } from '../../faraway/CampoPaese'
 import { CampoValuta } from '../../faraway/CampoValuta'
 import { Riquadri } from '../../faraway/Moduli'
@@ -29,6 +29,8 @@ import { useConfermaCentrata } from '../../faraway/Modale'
 import { showAvviso } from '../../state/avviso'
 import { Sv } from '../../faraway/icons'
 import { initials } from '../../state/me'
+import { discoDi, giaNelViaggio, type Amico } from '../../lib/amici'
+import { Persona, SceltaAmici } from '../../faraway/SceltaAmici'
 import { useInCorso } from '../../faraway/Attesa'
 import { LOCALE, t as tt } from '../../i18n'
 
@@ -107,8 +109,10 @@ export function ViaggioSheet({ trip, open, onClose, onDone }: Props) {
     return base.map((c) => daPaese(c, 'salvato'))
   })
   const [selfName, setSelfName] = useState(auth.profileName || meta?.full_name || meta?.name || (ownEmail ? nameFromEmail(ownEmail) : auth.status === 'demo' ? tt('Tu') : ''))
-  const [others, setOthers] = useState<{ email: string; name: string }[]>([])
-  const [invito, setInvito] = useState<{ email: string; name: string } | null>(null)
+  // amici da invitare: con un viaggio nuovo partono quando si crea, in modifica subito
+  const [others, setOthers] = useState<Amico[]>([])
+  const [scelta, setScelta] = useState<Amico[] | null>(null)
+  const [erroreScelta, setErroreScelta] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [dateError, setDateError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -126,7 +130,7 @@ export function ViaggioSheet({ trip, open, onClose, onDone }: Props) {
   const nextId = useRef(0)
 
   const dateOk = !startDate || !endDate || endDate >= startDate
-  const persone = trip ? trip.travelers.map((p, i) => ({ initials: initials(p.name), n: i + 1 })) : [{ initials: initials(selfName || '?'), n: 1 }, ...others.map((o, i) => ({ initials: initials(o.name || nameFromEmail(o.email) || o.email), n: i + 2 }))]
+  const persone = trip ? trip.travelers.map((p, i) => ({ initials: initials(p.name), n: i + 1 })) : [{ initials: initials(selfName || '?'), n: 1 }, ...others.map((o, i) => ({ initials: initials(o.nome), n: i + 2 }))]
 
   // il tasso si legge da solo (BCE, poi ripiego), ma solo se non è già salvato o scritto a mano
   useEffect(() => {
@@ -229,9 +233,8 @@ export function ViaggioSheet({ trip, open, onClose, onDone }: Props) {
 
     let people: TripPeople = { self: { name: '', color: TRAVELER_COLORS[0] }, others: [] }
     if (!editing) {
-      const cleaned = cleanPeople(selfName, others, ownEmail)
-      if (cleaned.error) return setError(cleaned.error)
-      people = { self: { name: cleaned.self, color: TRAVELER_COLORS[0] }, others: cleaned.others.map((o, i) => ({ ...o, color: TRAVELER_COLORS[(i + 1) % TRAVELER_COLORS.length] })) }
+      if (!selfName.trim()) return setError(tt('Scrivi il tuo nome.'))
+      people = { self: { name: selfName.trim(), color: TRAVELER_COLORS[0] }, others: others.map((o) => o.id) }
     }
 
     // TRIP-007: prima di cambiare le date, cosa cambia
@@ -252,21 +255,15 @@ export function ViaggioSheet({ trip, open, onClose, onDone }: Props) {
   }
 
   const [occ, faiOcc] = useInCorso()
-  async function invita() {
-    if (!invito) return
+  async function conferma() {
+    if (!scelta) return
     if (editing && trip) {
-      const email = invito.email.trim().toLowerCase()
-      if (!email) return setError(tt('Scrivi l’email dell’account della persona.'))
-      const message = await faiOcc('invita', () => t.inviteByEmail(trip.id, email))
-      if (message) return setError(message)
-      showToast(tt('Invito inviato: la persona lo trova in Viaggi, in «Inviti ricevuti»'))
-    } else {
-      const cleaned = cleanPeople(selfName || tt('Tu'), [...others, invito], ownEmail)
-      if (cleaned.error) return setError(cleaned.error)
-      setOthers([...others, invito])
-    }
-    setError(null)
-    setInvito(null)
+      if (!scelta.length) return setErroreScelta(tt('Scegli almeno una persona.'))
+      const message = await faiOcc('invita', () => t.invitaAmici(trip.id, scelta.map((a) => a.id)))
+      if (message) return setErroreScelta(message)
+      showToast(scelta.length === 1 ? tt('Invito inviato: la persona lo trova in Viaggi, in «Inviti ricevuti»') : tt('Inviti inviati: ognuno lo trova in Viaggi, in «Inviti ricevuti»'))
+    } else setOthers(scelta)
+    setScelta(null)
   }
 
   async function elimina() {
@@ -470,26 +467,29 @@ export function ViaggioSheet({ trip, open, onClose, onDone }: Props) {
           {!editing ? <Campo label={tt('Il tuo nome')} value={selfName} onChange={setSelfName} maxLength={40} autoComplete="off" /> : null}
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
             <Avatars people={persone} />
-            <span className="fa-m" style={{ color: 'var(--ink-muted)' }}>{persone.length === 1 ? tt('Solo tu') : tt('Tu e altre {v0}', { v0: persone.length - 1 === 1 ? tt('una persona') : tt('{v0} persone', { v0: persone.length - 1 }) })}</span>
+            <span className="fa-m" style={{ color: 'var(--ink-muted)' }}>{persone.length === 1 ? tt('Solo tu') : persone.length === 2 ? tt('Tu e un’altra persona') : tt('Tu e altre {n} persone', { n: persone.length - 1 })}</span>
           </div>
-          {invito ? (
-            <div className="fa-card xl" style={{ display: 'grid', gap: 16, padding: 16 }}>
-              <Campo label={tt('Email dell\'account')} type="email" inputMode="email" value={invito.email} onChange={(v) => setInvito({ ...invito, email: v })} autoComplete="off" placeholder={tt('Email del suo account')} autoFocus />
-              <div style={{ display: 'flex', gap: 8 }}>
-                <Pulsante size="sm" isLoading={occ === 'invita'} onPress={() => void invita()}>
-                  {editing ? tt('Invia l’invito') : tt('Aggiungi')}
-                </Pulsante>
-                <Pulsante size="sm" color="secondary" onPress={() => setInvito(null)}>
-                  {tt('Annulla')}
-                </Pulsante>
-              </div>
-              <span className="fa-m" style={{ color: 'var(--ink-muted)' }}>{tt('Riceve un invito e lo trova dentro l’app, in Viaggi. Entra nel viaggio solo se accetta.')}</span>
+          {others.length ? (
+            <div className="fa-list">
+              {others.map((a) => (
+                <div key={a.id} className="fa-row" style={{ cursor: 'default' }}>
+                  <Avatar initials={initials(a.nome)} n={discoDi(a)} large />
+                  <Persona a={a} />
+                  <span className="end">
+                    <PulsanteIcona icon="close" label={tt('Togli {nome}', { nome: a.nome })} onPress={() => setOthers(others.filter((x) => x.id !== a.id))} />
+                  </span>
+                </div>
+              ))}
             </div>
-          ) : (
-            <Pulsante color="secondary" iconLeading="plus" onPress={() => setInvito({ email: '', name: '' })}>
-              {tt('Invita una persona')}
-            </Pulsante>
-          )}
+          ) : null}
+          {organizza ? (
+            <>
+              <Pulsante color="secondary" iconLeading="plus" onPress={() => (setErroreScelta(null), setScelta(others))}>
+                {editing ? tt('Invita dagli amici') : tt('Aggiungi dagli amici')}
+              </Pulsante>
+              <span className="fa-help">{editing ? tt('Trovano l’invito in Viaggi. Entrano solo se accettano.') : tt('Ricevono l’invito quando crei il viaggio. Entrano solo se accettano.')}</span>
+            </>
+          ) : null}
         </section>
 
         {/* i pulsanti di fine foglio stanno insieme: non prendono lo spazio tra le sezioni */}
@@ -504,6 +504,21 @@ export function ViaggioSheet({ trip, open, onClose, onDone }: Props) {
           ) : null}
         </div>
       </form>
+      <Foglio
+        open={scelta !== null}
+        title={tt('Scegli dagli amici')}
+        onClose={() => setScelta(null)}
+        footer={
+          <Pulsante isLoading={occ === 'invita'} onPress={() => void conferma()}>
+            {editing ? (scelta && scelta.length > 1 ? tt('Invia {n} inviti', { n: scelta.length }) : tt('Invia l’invito')) : tt('Fatto')}
+          </Pulsante>
+        }
+      >
+        <div style={{ display: 'grid', gap: 16 }}>
+          {erroreScelta ? <Banner tone="cor" icon="err">{erroreScelta}</Banner> : null}
+          {scelta ? <SceltaAmici label={tt('Chi viene')} scelti={scelta.map((a) => a.id)} onScelti={(a) => (setErroreScelta(null), setScelta(a))} fermo={trip ? (id) => giaNelViaggio(trip, id) : undefined} /> : null}
+        </div>
+      </Foglio>
       {confirmNode}
       {confermaCentro}
     </Foglio>

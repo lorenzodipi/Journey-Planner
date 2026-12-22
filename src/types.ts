@@ -20,18 +20,24 @@ export interface Traveler {
   position?: number
   /** Account collegato: chi non ce l'ha è un viaggiatore "vecchio" da collegare. */
   userId?: string
+  /** solo la propria (0080): degli altri si vede lo username */
   email?: string
+  username?: string
   /** Ruolo nel viaggio: creatore (owner) o partecipante (editor). */
   role?: MemberRole
   /** Quando ha lasciato il viaggio (0078): resta in elenco con spese e rimborsi, senza account. */
   leftAt?: string
 }
 
-/** Invito per email a un viaggio (#44). «Scaduto» si calcola anche dalla data (vedi lib/inviti). */
+/** Invito a un viaggio (#44), a un amico (0080); quelli di prima erano per email. «Scaduto» si calcola anche dalla data (vedi lib/inviti). */
 export type StatoInvito = 'inviato' | 'accettato' | 'rifiutato' | 'scaduto'
 export interface TripInvite {
   id: string
-  email: string
+  /** solo gli inviti di prima della 0080 */
+  email?: string
+  /** amico invitato (0080) e il suo nome */
+  userId?: string
+  nome?: string
   status: StatoInvito
   createdAt: string
   expiresAt: string
@@ -594,7 +600,7 @@ export interface Trip {
   /** Ruolo di chi sta usando l'app in questo viaggio (se noto). */
   myRole?: MemberRole
   /** Chi vede il viaggio in sola lettura e non ne fa parte (0049): niente viaggiatore, niente spese. */
-  viewers?: { userId: string; email?: string }[]
+  viewers?: { userId: string; email?: string; nome?: string; username?: string }[]
   /** Inviti per email, visibili a tutti i partecipanti (migrazione 0027). */
   invites?: TripInvite[]
   days: Day[]

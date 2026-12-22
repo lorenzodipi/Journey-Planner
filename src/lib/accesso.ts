@@ -20,7 +20,7 @@ export function erroreEmail(email: string): string | null {
  */
 export const SERVE_CODICE_INVITO: boolean = true
 
-/** Username: da 3 a 20 caratteri, solo lettere minuscole senza accenti, numeri, punto, trattino e trattino basso (per usi futuri). */
+/** Username: da 3 a 20 caratteri, solo lettere minuscole senza accenti, numeri, punto, trattino e trattino basso (unico dalla 0080: gli amici ti trovano con questo). */
 export const USERNAME_MIN = 3
 export const USERNAME_MAX = 20
 export function normalizzaUsername(v: string): string {

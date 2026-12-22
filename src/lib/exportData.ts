@@ -14,10 +14,10 @@ export interface ExportFile {
   trips: Trip[]
 }
 
-/** Il file non contiene account o email: quelli restano nel database, non nella copia di sicurezza. */
+/** Il file non contiene account, email, username né inviti: quelli restano nel database, non nella copia di sicurezza. */
 function withoutAccounts(trip: Trip): Trip {
-  const { myRole: _role, ...rest } = trip
-  return { ...rest, travelers: trip.travelers.map(({ userId: _u, email: _e, ...t }) => t) }
+  const { myRole: _role, viewers: _v, invites: _i, ...rest } = trip
+  return { ...rest, travelers: trip.travelers.map(({ userId: _u, email: _e, username: _n, ...t }) => t) }
 }
 
 export function buildExport(trips: Trip[], now: Date = new Date()): ExportFile {

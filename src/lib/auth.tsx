@@ -269,7 +269,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             emailRedirectTo: `${SITO}/email-confermata`,
             ...(captcha ? { captchaToken: captcha } : {}),
             // il codice d'invito lo controlla il database (0070) e non resta salvato;
-            // il nome del profilo (nome), il cognome, lo username (per usi futuri, non ancora unico), l'età minima dichiarata (solo l'esito) e la versione dei testi accettati, con la data
+            // il nome del profilo (nome), il cognome, lo username (diventa suo alla conferma dell'email, se è libero: 0080), l'età minima dichiarata (solo l'esito) e la versione dei testi accettati, con la data
             data: { display_name: nome.trim().slice(0, 40), family_name: cognome.trim().slice(0, 40), username: username.trim().toLowerCase(), codice_invito: invito.trim(), eta_minima: true, testi_legali: VERSIONE_TESTI_LEGALI, testi_accettati_il: new Date().toISOString() },
           },
         }),

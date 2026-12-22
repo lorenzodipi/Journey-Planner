@@ -54,45 +54,9 @@ export function validateTrip(input: TripInput): string | null {
   return null
 }
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-export interface PersonDraft {
-  email: string
-  name: string
-}
-
-/** Nome di partenza per chi viene aggiunto con la sola email: la parte prima della chiocciola. */
+/** Nome di partenza dall'email dell'account, se il profilo non ha un nome: la parte prima della chiocciola. */
 export function nameFromEmail(email: string): string {
   const local = email.trim().split('@')[0] ?? ''
   const clean = local.replace(/[._-]+/g, ' ').trim()
   return clean ? clean.charAt(0).toUpperCase() + clean.slice(1) : ''
-}
-
-/**
- * Chi viaggia: il proprio nome più gli altri, che vanno scritti con l'email di un account esistente
- * (niente persone inventate). Righe vuote ignorate, email in minuscolo, doppioni rifiutati.
- */
-export function cleanPeople(
-  selfName: string,
-  others: PersonDraft[],
-  ownEmail?: string,
-): { self: string; others: PersonDraft[]; error: string | null } {
-  const self = selfName.trim()
-  const out: PersonDraft[] = []
-  const fail = (error: string) => ({ self, others: out, error })
-  if (!self) return fail(t('Scrivi il tuo nome.'))
-
-  const seen = new Set<string>(ownEmail ? [ownEmail.trim().toLowerCase()] : [])
-  for (const o of others) {
-    const email = o.email.trim().toLowerCase()
-    const name = o.name.trim()
-    if (!email && !name) continue
-    if (!email) return fail(t('Per ogni persona serve l’email del suo account.'))
-    if (!EMAIL.test(email)) return fail(t('«{v0}» non è un indirizzo email valido.', { v0: o.email.trim() }))
-    if (seen.has(email)) return fail(t('«{email}» compare due volte (o sei tu).', { email }))
-    seen.add(email)
-    const label = name || nameFromEmail(email)
-    out.push({ email, name: label })
-  }
-  return { self, others: out, error: null }
 }

@@ -1732,6 +1732,115 @@ await runMigration('0079_togliere_una_persona.sql') // si può rilanciare
   check('0079 nessuna funzione aperta a chi non deve', esp.length === 0, esp.join(', '))
 }
 
+// 0080: amici, username e inviti solo tra amici
+{
+  await asUser(null, 'postgres')
+  await runMigration('0080_amici.sql')
+  await runMigration('0080_amici.sql') // si può rilanciare
+  const S = 'a0800000-0000-0000-0000-00000000000'
+  const [L, M, K, X, N] = ['1', '2', '3', '4', '5'].map((n) => S + n) // Lorenzo, Marta, terzo, estraneo malevolo, iscritto nuovo
+  await db.exec('alter table auth.users disable trigger controlla_codice_invito')
+  await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${L}','l@test.it','{"display_name":"Lorenzo"}'),('${M}','marta@test.it','{"display_name":"Marta"}'),('${K}','kappa@test.it','{}'),('${X}','x@test.it','{}'),('${N}','n@test.it','{"username":"marta.vola","display_name":"Nuova"}')`)
+  await db.exec('alter table auth.users enable trigger controlla_codice_invito')
+  const una = async (q, p = []) => (await db.query(q, p)).rows[0]
+  const nomeU = (u) => una('select imposta_username($1) u', [u])
+  // username
+  await asUser(L); check('0080 username salvato in minuscolo', (await nomeU(' Lorenzo.V ')).u === 'lorenzo.v')
+  await asUser(M); await nomeU('marta.vola')
+  await throws('0080 username già preso', () => nomeU('LORENZO.V'))
+  check('0080 dopo un rifiuto resta il suo', (await una('select mio_username() u')).u === 'marta.vola')
+  for (const u of ['ab', 'due parole', '.punto', 'admin', "x'; drop table trips;--", null]) await throws(`0080 username rifiutato: ${u}`, () => nomeU(u))
+  await asUser(X); await nomeU('estraneo')
+  await asUser(null, 'postgres')
+  await db.query(`update auth.users set email_confirmed_at = now() where id = $1`, [N])
+  check('0080 conferma con username già preso: account senza username, nessun errore', !(await una(`select 1 from usernames where user_id=$1`, [N])))
+  await db.query(`update auth.users set raw_user_meta_data = '{"username":"Nuova1"}', email_confirmed_at = null where id=$1`, [N])
+  await db.query(`update auth.users set email_confirmed_at = now() where id = $1`, [N])
+  check('0080 lo username dell\'iscrizione arriva alla conferma', (await una(`select username u from usernames where user_id=$1`, [N]))?.u === 'nuova1')
+  // tabelle chiuse
+  for (const t of ['usernames', 'amicizie', 'ricerche_amici']) {
+    await asUser(X); await throws(`0080 ${t} non si legge`, () => db.query(`select * from ${t}`))
+    await throws(`0080 ${t} non si scrive`, () => db.query(`delete from ${t}`))
+  }
+  await throws('0080 non mi faccio amico da solo', () => db.query(`insert into amicizie (a,b,chiesta_da,stato) values ('${L}','${X}','${X}','accettata')`))
+  for (const f of [`nome_persona('${L}')`, `sono_amici('${L}','${M}')`]) await throws(`0080 funzione interna chiusa: ${f.slice(0, 12)}`, () => db.query(`select ${f}`))
+  // ricerca
+  await asUser(L)
+  const cerca = async (u) => (await db.query('select * from cerca_utente($1)', [u])).rows
+  const tr = await cerca(' Marta.Vola ')
+  check('0080 trova lo username intero, senza email', tr.length === 1 && tr[0].nome === 'Marta' && tr[0].stato === 'nessuno' && !JSON.stringify(tr).includes('@'))
+  check('0080 niente ricerca a pezzi o con caratteri jolly', !(await cerca('marta')).length && !(await cerca('marta%')).length && !(await cerca('%')).length && !(await cerca('')).length && !(await cerca('marta@test.it')).length)
+  check('0080 cercando me stesso', (await cerca('lorenzo.v'))[0].stato === 'tu')
+  await throws('0080 non chiedo l\'amicizia a me stesso', () => db.query(`select chiedi_amicizia('lorenzo.v')`))
+  check('0080 né a chi non esiste', (await una(`select chiedi_amicizia('nessuno.qui') r`)).r === 'non_trovato')
+  // richiesta
+  const chiedi = async (u) => (await una('select chiedi_amicizia($1) r', [u])).r
+  const mie = async () => Object.fromEntries((await db.query('select * from mie_amicizie()')).rows.map((r) => [r.username ?? r.nome, r.stato]))
+  check('0080 richiesta inviata, anche due volte', (await chiedi('marta.vola')) === 'inviata' && (await chiedi('marta.vola')) === 'inviata')
+  await throws('0080 non accetto da solo la mia richiesta', () => db.query(`select rispondi_amicizia($1, true)`, [M]))
+  const T = (await una(`insert into trips (title, owner_id, timezone, theme) values ('Amici','${L}','Europe/Rome','japan') returning id`)).id
+  const invita = (us, ruolo = 'editor', v = T) => db.query('select invita_amici($1,$2::uuid[],$3)', [v, `{${us.join(',')}}`, ruolo])
+  await throws('0080 con la richiesta in attesa non si invita', () => invita([M]))
+  await asUser(X); await throws('0080 un estraneo non risponde per altri', () => db.query(`select rispondi_amicizia($1, true)`, [L]))
+  check('0080 un estraneo non vede niente', Object.keys(await mie()).length === 0)
+  await asUser(M)
+  check('0080 chi la riceve la vede', (await mie())['lorenzo.v'] === 'ricevuta')
+  await throws('0080 una ricevuta non si «toglie», si rifiuta', () => db.query(`select togli_amicizia($1)`, [L]))
+  await db.query(`select rispondi_amicizia($1, false)`, [L])
+  await asUser(L)
+  check('0080 rifiutata: sparisce', !(await mie())['marta.vola'])
+  await throws('0080 dopo un rifiuto non si insiste', () => chiedi('marta.vola'))
+  await asUser(M); check('0080 chi ha rifiutato può cambiare idea', (await chiedi('lorenzo.v')) === 'inviata')
+  await asUser(L); check('0080 chiederla a chi l\'ha già chiesta vuol dire accettare', (await chiedi('marta.vola')) === 'amico' && (await mie())['marta.vola'] === 'amico')
+  // inviti
+  await throws('0080 niente inviti scritti a mano con un\'email', () => db.query(`insert into trip_invites (trip_id,email) values ($1,'x@test.it')`, [T]))
+  await throws('0080 né con un account', () => db.query(`insert into trip_invites (trip_id,user_id) values ($1,$2)`, [T, X]))
+  await throws('0080 le vecchie funzioni per email sono chiuse', () => db.query(`select add_traveler_by_email($1,'x@test.it')`, [T]))
+  await throws('0080 non si invita chi non è amico', () => invita([X]))
+  await throws('0080 o tutti o nessuno', () => invita([M, X]))
+  check('0080 e infatti nessun invito', (await db.query(`select 1 from trip_invites where trip_id=$1`, [T])).rows.length === 0)
+  await throws('0080 non si invita come creatore', () => invita([M], 'owner'))
+  await throws('0080 elenco vuoto', () => invita([]))
+  await asUser(X); await throws('0080 un estraneo non invita nel viaggio altrui', () => invita([L]))
+  await asUser(L); await invita([M, M])
+  const inv = (await db.query(`select * from trip_invites where trip_id=$1`, [T])).rows
+  check('0080 un invito solo, con il nome e senza email', inv.length === 1 && inv[0].nome === 'Marta' && inv[0].email === null)
+  await throws('0080 non due volte', () => invita([M]))
+  await asUser(X); await throws('0080 un estraneo non accetta l\'invito di un altro', () => db.query(`select respond_invite($1,true)`, [inv[0].id]))
+  await asUser(M)
+  check('0080 prima di accettare non vede il viaggio', (await db.query(`select 1 from trips where id=$1`, [T])).rows.length === 0)
+  const mio = (await db.query('select * from my_invites()')).rows
+  check('0080 trova l\'invito con il nome di chi invita', mio.length === 1 && mio[0].invited_by_name === 'Lorenzo')
+  await db.query(`select respond_invite($1,true)`, [inv[0].id])
+  check('0080 accettato: entra con il suo nome', (await una(`select name from trip_travelers where trip_id=$1 and user_id=$2`, [T, M]))?.name === 'Marta')
+  const gente = (await db.query('select * from trip_people($1)', [T])).rows
+  check('0080 nel viaggio ognuno vede solo la propria email', gente.find((g) => g.user_id === M).email === 'marta@test.it' && gente.find((g) => g.user_id === L).email === null && gente.find((g) => g.user_id === L).username === 'lorenzo.v')
+  await asUser(M); await throws('0080 un partecipante non invita partecipanti', () => invita([L]))
+  await throws('0080 chi è già nel viaggio non si invita', () => invita([L], 'viewer'))
+  // viaggiatore senza account
+  await asUser(null, 'postgres')
+  const vecchio = (await una(`insert into trip_travelers (trip_id, name) values ($1,'Kappa') returning id`, [T])).id
+  await db.exec(`insert into amicizie (a,b,chiesta_da,stato) values ('${L}','${K}','${L}','accettata')`)
+  await asUser(M); await throws('0080 solo il creatore collega un viaggiatore', () => db.query('select collega_viaggiatore($1,$2)', [vecchio, K]))
+  await asUser(L); await throws('0080 non si collega un estraneo', () => db.query('select collega_viaggiatore($1,$2)', [vecchio, X]))
+  check('0080 un amico riceve l\'invito', (await una('select collega_viaggiatore($1,$2) r', [vecchio, K])).r === 'invitato')
+  await asUser(K); await db.query(`select respond_invite((select id from my_invites() limit 1),true)`)
+  await asUser(null, 'postgres')
+  check('0080 e accettando prende quel viaggiatore', (await una(`select user_id from trip_travelers where id=$1`, [vecchio])).user_id === K)
+  // togliere un amico, limite di ricerche, account eliminato
+  await asUser(L); await db.query('select togli_amicizia($1)', [M])
+  check('0080 tolto dagli amici, il viaggio insieme resta', !(await mie())['marta.vola'] && (await db.query('select * from trip_people($1)', [T])).rows.length === 3)
+  await asUser(X); for (let i = 0; i < 100; i++) await cerca('prova' + i)
+  await throws('0080 al massimo 100 ricerche al giorno', () => cerca('lorenzo.v'))
+  await throws('0080 e il limite vale anche per le richieste', () => chiedi('lorenzo.v'))
+  await asUser(null, 'postgres')
+  await db.query(`update auth.users set deleted_at = now() where id=$1`, [K])
+  check('0080 account eliminato: niente amicizie', (await db.query(`select 1 from amicizie where a=$1 or b=$1`, [K])).rows.length === 0)
+  const esp = (await db.query(`select p.proname as fn from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prosecdef and (has_function_privilege('anon', p.oid, 'execute') or (p.proname in ('nome_persona','sono_amici','conta_ricerca','username_da_iscrizione','amici_di_chi_elimina') and has_function_privilege('authenticated', p.oid, 'execute')))`)).rows.map((r) => r.fn)
+  check('0080 nessuna funzione aperta a chi non deve', esp.length === 0, esp.join(', '))
+}
+
 // service_role (script di import): solo le tabelle concesse, nessuna cancellazione
 await asUser(null, 'service_role')
 const svcTrip = (await db.query(`select id from trips limit 1`)).rows

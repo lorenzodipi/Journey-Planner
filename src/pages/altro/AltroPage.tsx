@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from 'react'
 import { DiscoGlifo, DiscoSprite, GLIFI } from '../../faraway/DiscoSprite'
 import { useLocation } from 'wouter'
+import { useAmici } from '../../state/amici'
 import { useAuth } from '../../lib/auth'
 import { cittaDelViaggio, periodo, personeText, riepilogoAlloggi, riepilogoBudget, riepilogoCambio, riepilogoChecklist, riepilogoDocumenti, riepilogoPrenotazioni, riepilogoTrasportiAltro, riepilogoVoli, rigaBudgetValute, viaggiText } from '../../lib/altro'
 import { presenti } from '../../lib/presenti'
@@ -10,7 +11,7 @@ import { paginaPermessa, soloLettura } from '../../lib/ruolo'
 import { discOf, initials, useMe } from '../../state/me'
 import { useTrip, useTrips } from '../../state/trip'
 import { FxForm } from '../../ui/FxForm'
-import { Avatar, Avatars, Campo, Pulsante, PulsanteIcona } from '../../faraway/base'
+import { Avatar, Avatars, Campo, Pillola, Pulsante, PulsanteIcona } from '../../faraway/base'
 import { RisultatiRicerca } from './RicercaPage'
 import { Foglio } from '../../faraway/Foglio'
 import { Simbolo } from '../../faraway/Home'
@@ -23,6 +24,7 @@ export function AltroPage() {
   const trip = useTrip()
   const t = useTrips()
   const auth = useAuth()
+  const richieste = useAmici().ricevute.length
   const me = useMe(trip)
   const [, navigate] = useLocation()
   const [edit, setEdit] = useState(false)
@@ -106,7 +108,7 @@ export function AltroPage() {
           </Colonna>
           <Colonna lato="destra" alta>
             <section className="fa-list" aria-label={tt('Account')}>
-              <Riga icon={<Avatar initials={initials(nome)} n={me ? discOf(trip, me.id) : 1} large />} title={nome} sub={tt('Account e profilo')} onPress={() => navigate('/altro/account')} />
+              <Riga icon={<Avatar initials={initials(nome)} n={me ? discOf(trip, me.id) : 1} large />} title={nome} sub={tt('Account e profilo')} end={richieste ? <Pillola tone="cor">{richieste === 1 ? tt('1 richiesta') : tt('{n} richieste', { n: richieste })}</Pillola> : undefined} onPress={() => navigate('/altro/account')} />
               <Riga icon="i-sez-bag" title={tt('Tutti i viaggi')} sub={viaggiText(t.trips.length)} onPress={() => navigate('/viaggi')} />
             </section>
             <h2 className="fa-h3" style={{ margin: '8px 0 0' }}>{tt('Il viaggio')}</h2>

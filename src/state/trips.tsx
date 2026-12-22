@@ -107,9 +107,9 @@ interface TripsValue {
   /** Crea un viaggio nuovo a partire da un file esportato (e lo rende quello attivo). */
   restoreTrip: (trip: Trip, title: string) => Result
   updateDay: (id: string, patch: { city: string; title: string; notes: string }) => Result
-  linkTraveler: (id: string, email: string) => Result
-  /** Invito per email (#44): solo chi ha creato il viaggio. */
-  inviteByEmail: (tripId: string, email: string, role?: 'editor' | 'viewer') => Result
+  linkTraveler: (id: string, userId: string) => Result
+  /** Invita uno o più amici (0080). */
+  invitaAmici: (tripId: string, userIds: string[], role?: 'editor' | 'viewer') => Result
   /** 0049: un visualizzatore diventa partecipante */
   promoteViewer: (tripId: string, userId: string) => Result
   removeViewer: (tripId: string, userId: string) => Result
@@ -665,8 +665,8 @@ export function TripProvider({ children }: { children: ReactNode }) {
       return null
     },
     updateDay: (id, patch) => run(() => api.updateDay(id, patch), ['trips']),
-    linkTraveler: (id, email) => run(() => api.linkTraveler(id, email)),
-    inviteByEmail: (tripId, email, role) => run(() => api.inviteByEmail(tripId, email, role), ['trips']),
+    linkTraveler: (id, userId) => run(() => api.linkTraveler(id, userId)),
+    invitaAmici: (tripId, userIds, role) => run(() => api.invitaAmici(tripId, userIds, role), ['trips']),
     // chi ha accesso cambia: si ricarica tutto (anche l'elenco delle persone)
     promoteViewer: (tripId, userId) => run(() => api.promoteViewer(tripId, userId)),
     removeViewer: (tripId, userId) => run(() => api.removeViewer(tripId, userId)),
