@@ -4,21 +4,6 @@ import { t as tt, tc } from '../i18n'
 
 export const VIS_LABEL: Record<Visibilita, string> = { all: tt('Tutti'), selected: tt('Viaggiatori selezionati'), private: tt('Solo io') }
 
-/** Tipo di file scelto al caricamento: serve solo a proporre la visibilità (si può cambiare prima di salvare). */
-export type TipoCarico = 'conferma' | 'biglietto' | 'personale'
-export const TIPO_LABEL: Record<TipoCarico, string> = {
-  conferma: tt('Conferma o voucher di gruppo'),
-  biglietto: tt('Biglietto nominativo'),
-  personale: tt('Documento personale'),
-}
-
-/** Proposta (BOOK-014): conferme di gruppo → Tutti; biglietti nominativi → i passeggeri; documenti personali → Solo io. */
-export function proponi(tipo: TipoCarico, passeggeri: readonly string[] = []): { visibility: Visibilita; access: string[] } {
-  if (tipo === 'conferma') return { visibility: 'all', access: [] }
-  if (tipo === 'biglietto') return passeggeri.length > 0 ? { visibility: 'selected', access: [...passeggeri] } : { visibility: 'selected', access: [] }
-  return { visibility: 'private', access: [] }
-}
-
 /** «Viaggiatori selezionati» vuole almeno una persona. */
 export function controllaVisibilita(vis: Visibilita, access: readonly string[]): string {
   return vis === 'selected' && access.length === 0 ? tt('Scegli almeno una persona che può vederlo.') : ''

@@ -10,7 +10,7 @@ import type { DocKind, Trip } from '../../types'
 import { DocumentoDettaglio, NuovoDocumentoSheet, spesaDelDocumento } from './DocumentoSheet'
 import { t as tt } from '../../i18n'
 
-export function DocumentiCollegati({ trip, kind, refId, passeggeri }: { trip: Trip; kind: DocKind; refId: string; passeggeri?: string[] }) {
+export function DocumentiCollegati({ trip, kind, refId }: { trip: Trip; kind: DocKind; refId: string }) {
   const t = useTrips()
   const { session } = useAuth()
   const [nuovo, setNuovo] = useState(false)
@@ -60,7 +60,7 @@ export function DocumentiCollegati({ trip, kind, refId, passeggeri }: { trip: Tr
           </Pulsante>
         ) : null}
       </div>
-      {nuovo ? <NuovoDocumentoSheet trip={trip} link={{ kind, refId }} passeggeri={passeggeri} onClose={() => setNuovo(false)} /> : null}
+      {nuovo ? <NuovoDocumentoSheet trip={trip} link={{ kind, refId }} onClose={() => setNuovo(false)} /> : null}
       {confirmNode}
       {doc ? <DocumentoDettaglio key={doc.id} trip={trip} doc={doc} onClose={() => setAperto(null)} /> : null}
     </div>

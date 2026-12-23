@@ -188,7 +188,7 @@ interface TripsValue {
   createDocument: (tripId: string, input: planning.DocumentoInput) => Result
   updateDocumentVisibility: (id: string, visibility: Visibilita, access: string[]) => Result
   replaceDocumentFile: (id: string, tripId: string, oldPath: string, file: File) => Result
-  renameDocument: (id: string, name: string) => Result
+  updateDocumentInfo: (id: string, dati: { name?: string; category?: string | null; categoryIcon?: string | null }) => Result
   deleteDocument: (id: string, path: string) => Result
   linkDocument: (id: string, kind: DocKind, refId: string) => Result
   unlinkDocument: (id: string, kind: DocKind, refId: string) => Result
@@ -886,7 +886,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
     createDocument: (tripId, input) => run(() => planning.createDocument(tripId, input), ['planning']),
     updateDocumentVisibility: (id, visibility, access) => run(() => planning.updateDocumentVisibility(id, visibility, access, auth.session?.user.id), ['planning']),
     replaceDocumentFile: (id, tripId, oldPath, file) => run(() => planning.replaceDocumentFile(id, tripId, oldPath, file), ['planning']),
-    renameDocument: (id, name) => run(() => planning.renameDocument(id, name), ['planning']),
+    updateDocumentInfo: (id, dati) => run(() => planning.updateDocumentInfo(id, dati), ['planning']),
     deleteDocument: (id, path) => run(() => planning.deleteDocument(id, path), ['planning']),
     linkDocument: (id, kind, refId) => run(() => planning.linkDocument(id, kind, refId), ['planning']),
     unlinkDocument: (id, kind, refId) => run(() => planning.unlinkDocument(id, kind, refId), ['planning']),

@@ -461,6 +461,9 @@ export interface Documento {
   /** Viaggiatori che lo vedono quando è «selected». */
   access: string[]
   links: { kind: DocKind; refId: string }[]
+  /** Categoria facoltativa (0082) e icona scelta per lei. */
+  category?: string
+  categoryIcon?: string
   createdAt: string
   changedAt?: string
 }

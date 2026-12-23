@@ -1854,6 +1854,33 @@ await runMigration('0079_togliere_una_persona.sql') // si può rilanciare
   check('0080 nessuna funzione aperta a chi non deve', esp.length === 0, esp.join(', '))
 }
 
+// 0082: categoria dei documenti
+{
+  await asUser(null, 'postgres')
+  await runMigration('0082_documenti_categoria.sql')
+  await runMigration('0082_documenti_categoria.sql') // si può rilanciare
+  const D = 'a0820000-0000-0000-0000-00000000000'
+  const [P, Q] = [D + '1', D + '2']
+  await db.exec('alter table auth.users disable trigger controlla_codice_invito')
+  await db.exec(`insert into auth.users (id, email) values ('${P}','p82@test.it'),('${Q}','q82@test.it')`)
+  await db.exec('alter table auth.users enable trigger controlla_codice_invito')
+  const tid = (await db.query(`insert into trips (title, owner_id, timezone, theme) values ('Doc','${P}','Europe/Rome','japan') returning id`)).rows[0].id
+  await db.query(`insert into trip_members (trip_id,user_id,role) values ($1,$2,'editor') on conflict do nothing`, [tid, Q])
+  await asUser(P)
+  const nuovo = async (nome, vis, cat, icona) => (await db.query(`insert into documents (trip_id,file_path,name,visibility,category,category_icon) values ($1,$2,$3,$4,$5,$6) returning id`, [tid, `${tid}/doc/${nome}`, nome, vis, cat, icona])).rows[0].id
+  const d1 = await nuovo('a.pdf', 'all', 'Garanzie', 'cash')
+  await nuovo('b.pdf', 'private', 'Segreta', null)
+  check('0082 senza categoria va bene', !!(await nuovo('c.pdf', 'all', null, null)))
+  await db.query(`update documents set category='Casa', category_icon='home' where id=$1`, [d1])
+  check('0082 chi l\'ha caricato cambia la categoria', (await db.query(`select category from documents where id=$1`, [d1])).rows[0].category === 'Casa')
+  for (const [cat, icona] of [['', null], ['   ', null], [' Casa ', null], ['x'.repeat(41), null], [null, 'home'], ['Casa', '"><script>'], ['Casa', 'x'.repeat(21)]])
+    await throws(`0082 rifiutata: ${JSON.stringify([cat, icona]).slice(0, 30)}`, () => db.query(`update documents set category=$2, category_icon=$3 where id=$1`, [d1, cat, icona]))
+  await asUser(Q)
+  await db.query(`update documents set category='Altrui' where id=$1`, [d1])
+  const viste = (await db.query(`select category from documents where trip_id=$1`, [tid])).rows.map((r) => r.category)
+  check('0082 un altro non la cambia e non vede quella dei documenti privati', viste.includes('Casa') && !viste.includes('Altrui') && !viste.includes('Segreta'))
+}
+
 // service_role (script di import): solo le tabelle concesse, nessuna cancellazione
 await asUser(null, 'service_role')
 const svcTrip = (await db.query(`select id from trips limit 1`)).rows

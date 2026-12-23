@@ -350,6 +350,9 @@ export interface DocumentRow {
   visibility: Documento['visibility']
   created_at: string
   visibility_changed_at: string | null
+  /** dalla 0082 */
+  category?: string | null
+  category_icon?: string | null
 }
 export interface DocumentAccessRow {
   document_id: string
@@ -373,6 +376,8 @@ export function mapDocuments(rows: DocumentRow[], access: DocumentAccessRow[], l
       links: links.filter((l) => l.document_id === r.id).map((l) => ({ kind: l.kind, refId: l.ref_id })),
       createdAt: r.created_at,
       ...(r.mime_type ? { mime: r.mime_type } : {}),
+      ...(r.category ? { category: r.category } : {}),
+      ...(r.category && r.category_icon ? { categoryIcon: r.category_icon } : {}),
       ...(r.size_bytes ? { size: r.size_bytes } : {}),
       ...(r.owner_id ? { ownerId: r.owner_id } : {}),
       ...(r.visibility_changed_at ? { changedAt: r.visibility_changed_at } : {}),

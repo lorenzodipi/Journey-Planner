@@ -208,6 +208,9 @@ export interface DocumentoInput {
   name: string
   visibility: Visibilita
   access: string[]
+  /** Categoria facoltativa (0082). */
+  category?: string | null
+  categoryIcon?: string | null
   link?: { kind: DocKind; refId: string }
 }
 
@@ -220,7 +223,7 @@ export async function createDocument(tripId: string, input: DocumentoInput): Pro
     await removeBookingFile(path).catch(() => undefined) // niente file orfani
     throw needs0030(e)
   }
-  const ins = await db.from('documents').insert({ id, trip_id: tripId, file_path: path, name: input.name.trim() || input.file.name, mime_type: input.file.type || null, size_bytes: input.file.size, visibility: input.visibility })
+  const ins = await db.from('documents').insert({ id, trip_id: tripId, file_path: path, name: input.name.trim() || input.file.name, mime_type: input.file.type || null, size_bytes: input.file.size, visibility: input.visibility, ...(input.category ? { category: input.category, category_icon: input.categoryIcon ?? null } : {}) })
   if (ins.error) return fail(ins.error)
   if (input.visibility === 'selected' && input.access.length > 0) {
     const a = await db.from('document_access').insert(input.access.map((traveler_id) => ({ document_id: id, traveler_id })))
@@ -258,8 +261,10 @@ export async function replaceDocumentFile(id: string, tripId: string, oldPath: s
   await removeBookingFile(oldPath).catch(() => undefined)
 }
 
-export async function renameDocument(id: string, name: string): Promise<void> {
-  const { error } = await client().from('documents').update({ name: name.trim() }).eq('id', id)
+/** Nome e categoria (0082), in una sola chiamata: solo chi l'ha caricato, lo garantisce il database. */
+export async function updateDocumentInfo(id: string, dati: { name?: string; category?: string | null; categoryIcon?: string | null }): Promise<void> {
+  const riga = { ...(dati.name !== undefined ? { name: dati.name.trim() } : {}), ...(dati.category !== undefined ? { category: dati.category, category_icon: dati.category ? (dati.categoryIcon ?? null) : null } : {}) }
+  const { error } = await client().from('documents').update(riga).eq('id', id)
   if (error) throw needs0030(error)
 }
 

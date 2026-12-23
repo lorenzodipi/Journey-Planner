@@ -1,4 +1,4 @@
-// Fogli dei documenti (#52): «Nuovo documento» (file, nome, visibilità proposta in base al tipo) e dettaglio
+// Fogli dei documenti (#52): «Nuovo documento» (file, nome, categoria, costo, chi lo vede) e dettaglio
 // (anteprima, apri, offline, chi lo vede, cambio di visibilità solo per chi l'ha caricato, elimina).
 import { describeError } from '../../lib/db'
 import { useEffect, useRef, useState } from 'react'
@@ -6,7 +6,7 @@ import { Campo, Chip, Interruttore, Pulsante, PulsanteIcona, Segmenti } from '..
 import { Foglio, useConferma } from '../../faraway/Foglio'
 import { Sv } from '../../faraway/icons'
 import { checkFile, imageUrl, nomeDalPercorso, openBookingFile } from '../../lib/bookingFiles'
-import { allarga, anteprimaImmagine, controllaVisibilita, dimensione, proponi, puoCambiare, TIPO_LABEL, VIS_LABEL, type TipoCarico } from '../../lib/documenti'
+import { allarga, anteprimaImmagine, controllaVisibilita, dimensione, puoCambiare, VIS_LABEL } from '../../lib/documenti'
 import { usePremium } from '../../lib/premium'
 import { ModalePremium } from '../../faraway/ModalePremium'
 import { useAuth } from '../../lib/auth'
@@ -20,6 +20,7 @@ import type { ExpenseInput } from '../../lib/moneyData'
 import { perChiIniziale, sceglibili } from '../../lib/presenti'
 import { beneficiari } from '../../lib/spese'
 import type { DocKind, Documento, Expense, Trip, Visibilita } from '../../types'
+import { categoriaDiPartenza, categoriaScelta, CategoriaDocumento, type SceltaCategoria } from './CategoriaDocumento'
 import { LOCALE, nomeCategoria, t as tt } from '../../i18n'
 
 /** Costo (facoltativo) di un documento: diventa una spesa collegata, nella categoria scelta. */
@@ -169,12 +170,12 @@ export function ScegliVisibilita({ trip, vis, access, onChange }: { trip: Trip; 
   )
 }
 
-export function NuovoDocumentoSheet({ trip, link, passeggeri, onClose }: { trip: Trip; link?: { kind: DocKind; refId: string }; passeggeri?: string[]; onClose: () => void }) {
+export function NuovoDocumentoSheet({ trip, link, onClose }: { trip: Trip; link?: { kind: DocKind; refId: string }; onClose: () => void }) {
   const t = useTrips()
   const input = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
   const [nome, setNome] = useState('')
-  const [tipo, setTipo] = useState<TipoCarico>('conferma')
+  const [cat, setCat] = useState<SceltaCategoria>(categoriaDiPartenza())
   const [vis, setVis] = useState<Visibilita>('all')
   const [access, setAccess] = useState<string[]>([])
   const [error, setError] = useState('')
@@ -182,12 +183,6 @@ export function NuovoDocumentoSheet({ trip, link, passeggeri, onClose }: { trip:
   const me = useMe(trip)
   const [costo, setCosto] = useState<CostoDoc>(() => costoVuoto(trip, me?.id))
   const online = navigator.onLine
-  const scegliTipo = (x: TipoCarico) => {
-    const p = proponi(x, passeggeri)
-    setTipo(x)
-    setVis(p.visibility)
-    setAccess(p.access)
-  }
   async function submit(e: { preventDefault(): void }) {
     e.preventDefault()
     if (!file) return setError(tt('Scegli un file: una foto o un PDF.'))
@@ -204,6 +199,7 @@ export function NuovoDocumentoSheet({ trip, link, passeggeri, onClose }: { trip:
       name: nomeDoc,
       visibility: vis,
       access,
+      ...categoriaScelta(trip, cat),
       ...(link ? { link } : {}),
     })
     if (m) {
@@ -247,16 +243,7 @@ export function NuovoDocumentoSheet({ trip, link, passeggeri, onClose }: { trip:
           </Pulsante>
         </div>
         <Campo label={tt('Nome')} value={nome} onChange={setNome} placeholder={tt('es. Assicurazione di viaggio')} maxLength={120} />
-        <div className="fa-fld" role="group" aria-label={tt('Tipo di documento')}>
-          {tt('Che documento è')}
-          <div className="fa-chips wrap">
-            {(Object.keys(TIPO_LABEL) as TipoCarico[]).map((x) => (
-              <Chip key={x} on={tipo === x} onPress={() => scegliTipo(x)}>
-                {TIPO_LABEL[x]}
-              </Chip>
-            ))}
-          </div>
-        </div>
+        <CategoriaDocumento trip={trip} value={cat} onChange={setCat} />
         <CostoDocumento trip={trip} value={costo} onChange={setCosto} />
         <ScegliVisibilita trip={trip} vis={vis} access={access} onChange={(v, a) => (setVis(v), setAccess(a))} />
         {!online ? <span className="fa-help">{tt('Sei offline: carica il documento quando c’è rete.')}</span> : null}
@@ -295,6 +282,9 @@ export function DocumentoDettaglio({ trip, doc, onClose }: { trip: Trip; doc: Do
   const [nome, setNome] = useState(doc.name)
   const nomeNuovo = nome.trim()
   const nomeCambiato = mio && nomeNuovo !== '' && nomeNuovo !== doc.name
+  const [cat, setCat] = useState<SceltaCategoria>(() => categoriaDiPartenza(doc.category))
+  const catNuova = categoriaScelta(trip, cat)
+  const catCambiata = mio && catNuova.category !== (doc.category ?? null)
   const [fileTolto, setFileTolto] = useState(false)
   const [fileNuovo, setFileNuovo] = useState<File | null>(null)
   const senzaFile = fileTolto && !fileNuovo
@@ -335,7 +325,7 @@ export function DocumentoDettaglio({ trip, doc, onClose }: { trip: Trip; doc: Do
     if (r && 'errore' in r) return showToast(r.errore)
     setBusy(true)
     let m: string | null = null
-    if (nomeCambiato) m = await t.renameDocument(doc.id, nomeNuovo)
+    if (nomeCambiato || catCambiata) m = await t.updateDocumentInfo(doc.id, { ...(nomeCambiato ? { name: nomeNuovo } : {}), ...(catCambiata ? catNuova : {}) })
     if (!m && mio && fileNuovo) m = await t.replaceDocumentFile(doc.id, trip.id, doc.path, fileNuovo)
     if (!m && mio && cambiata) m = await t.updateDocumentVisibility(doc.id, vis, access)
     if (!m && costoCambiato) {
@@ -368,7 +358,7 @@ export function DocumentoDettaglio({ trip, doc, onClose }: { trip: Trip; doc: Do
       title={doc.name}
       onClose={onClose}
       footer={
-        <Pulsante isDisabled={senzaFile || (mio && nome.trim() === '') || (!cambiata && !costoCambiato && !fileCambiato && !nomeCambiato)} isLoading={busy} onPress={() => void salva()}>
+        <Pulsante isDisabled={senzaFile || (mio && nome.trim() === '') || (!cambiata && !costoCambiato && !fileCambiato && !nomeCambiato && !catCambiata)} isLoading={busy} onPress={() => void salva()}>
           {tt('Salva')}
         </Pulsante>
       }
@@ -398,6 +388,7 @@ export function DocumentoDettaglio({ trip, doc, onClose }: { trip: Trip; doc: Do
           </Pulsante>
         )}
         {mio ? <Campo label={tt('Nome')} value={nome} onChange={setNome} placeholder={tt('es. Assicurazione di viaggio')} maxLength={120} /> : null}
+        {mio ? <CategoriaDocumento trip={trip} value={cat} onChange={setCat} /> : null}
         {mio ? (
           <div className="fa-fld">
             {tt('File')}

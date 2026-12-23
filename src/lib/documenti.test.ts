@@ -1,16 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { Documento } from '../types'
-import { allarga, anteprimaImmagine, chiVede, controllaVisibilita, dimensione, perRiferimento, proponi, puoCambiare, senzaCollegamenti } from './documenti'
+import { allarga, anteprimaImmagine, chiVede, controllaVisibilita, dimensione, perRiferimento, puoCambiare, senzaCollegamenti } from './documenti'
 
 const doc = (o: Partial<Documento>): Documento => ({ id: 'd', path: 'p', name: 'x.pdf', visibility: 'all', access: [], links: [], createdAt: '2026-11-01', ...o })
 const people = [{ id: 'a', name: 'Anna Rossi', userId: 'ua' }, { id: 'g', name: 'Giorgio', userId: 'ug' }]
 
 describe('visibilità', () => {
-  it('propone in base al tipo', () => {
-    expect(proponi('conferma')).toEqual({ visibility: 'all', access: [] })
-    expect(proponi('biglietto', ['a', 'g'])).toEqual({ visibility: 'selected', access: ['a', 'g'] })
-    expect(proponi('personale')).toEqual({ visibility: 'private', access: [] })
-  })
   it('selezionati vuole almeno una persona', () => {
     expect(controllaVisibilita('selected', [])).toMatch(/almeno una persona/)
     expect(controllaVisibilita('selected', ['a'])).toBe('')

@@ -123,7 +123,7 @@ export const tv = (testo: string): string => catalogo[testo] ?? testo
  * Categorie che l'app propone da sola (spese, documenti, checklist, l'alloggio tra i luoghi): sono salvate in
  * italiano e si traducono solo quando si mostrano. Quelle scritte da chi usa l'app restano esattamente come sono.
  */
-export const CATEGORIE_DELL_APP = ['Voli', 'Alloggi', 'Trasporti', 'Cibo', 'Attività', 'Altro', 'Assicurazione', 'eSIM / SIM', 'Documenti', 'Valigia', 'Salute', 'Tecnologia', 'Alloggio'] as const
+export const CATEGORIE_DELL_APP = ['Voli', 'Alloggi', 'Trasporti', 'Cibo', 'Attività', 'Altro', 'Assicurazione', 'eSIM / SIM', 'Documenti', 'Valigia', 'Salute', 'Tecnologia', 'Alloggio', 'Passaporto', 'Visto', 'Biglietti', 'Patente'] as const
 
 export function nomeCategoria(label: string): string {
   const k = label.trim().toLowerCase()
