@@ -712,6 +712,9 @@ dialog.fa-mod:focus{outline:none}
 
 /* Testo di sistema ingrandito (Android): le righe con data-adatta si rimpiccioliscono da sole (adattaTesto.ts) e per
    misurarle devono avere una larghezza massima. Con il testo normale ci stanno già e non cambia niente. */
+/* mai una transizione: con «riduci movimento» ogni elemento ne ha una da .01ms, lo zoom arrivava un fotogramma dopo e adatta()
+   misurava ancora la larghezza vecchia (testi troppo larghi o troppo piccoli, a caso) */
+[data-adatta]{transition-property:none!important}
 .fa-tab{grid-template-columns:minmax(0,1fr)}
 .fa-tab .tl{max-width:100%}
 
