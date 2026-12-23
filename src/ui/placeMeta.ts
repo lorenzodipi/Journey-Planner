@@ -54,6 +54,10 @@ const ICON_COLOR: Record<PinIcon, string> = {
   sport: '#7ccb8f',
   fair: '#f5a3a3',
   boat: '#6fc3d9',
+  passport: '#7fb2ff',
+  visa: '#7fd6a4',
+  license: '#ffc76b',
+  file: '#ff7c80',
   pin: '#9fb0c8',
 }
 /** Colori di riserva per le categorie senza un tipo riconosciuto o con il colore già preso. */

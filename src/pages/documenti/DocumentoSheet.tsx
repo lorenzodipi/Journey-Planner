@@ -14,20 +14,20 @@ import { showToast } from '../../state/toast'
 import { useTrips } from '../../state/trip'
 import { useMe } from '../../state/me'
 import { parseAmount, rateFor, tripCurrencies } from '../../lib/money'
-import { CATEGORIE_BASE, catKey } from '../../lib/ricevuta'
+import { catKey } from '../../lib/ricevuta'
 import { tripToday } from '../../lib/today'
 import type { ExpenseInput } from '../../lib/moneyData'
 import { perChiIniziale, sceglibili } from '../../lib/presenti'
 import { beneficiari } from '../../lib/spese'
 import type { DocKind, Documento, Expense, Trip, Visibilita } from '../../types'
-import { categoriaDiPartenza, categoriaScelta, CategoriaDocumento, type SceltaCategoria } from './CategoriaDocumento'
-import { LOCALE, nomeCategoria, t as tt } from '../../i18n'
+import { CampoCategoria, iconaDaSalvare, sceltaCategoria, type SceltaCategoria } from '../../faraway/CampoCategoria'
+import { categoriaDocumento, CATEGORIE_DOCUMENTO } from '../../lib/filtriDocumenti'
+import { LOCALE, t as tt } from '../../i18n'
 
-/** Costo (facoltativo) di un documento: diventa una spesa collegata, nella categoria scelta. */
+/** Costo (facoltativo) di un documento: diventa una spesa collegata, nella categoria del documento. */
 export interface CostoDoc {
   importo: string
   valuta: string
-  categoria: string
   paidBy: string
 }
 
@@ -36,21 +36,19 @@ const CATEGORIA_DEFAULT = 'Altro'
 export const costoVuoto = (trip: Trip, me?: string): CostoDoc => ({
   importo: '',
   valuta: trip.baseCurrency,
-  categoria: CATEGORIA_DEFAULT,
   paidBy: me ?? trip.travelers[0]?.id ?? '',
 })
 
 export const costoDi = (e: Expense, base: string): CostoDoc => ({
   importo: String(e.amount).replace('.', ','),
   valuta: e.currency ?? base,
-  categoria: e.category ?? 'Altro',
   paidBy: e.paidBy ?? '',
 })
 
 export const spesaDelDocumento = (trip: Trip, docId: string) => trip.expenses.find((e) => e.source?.kind === 'document' && e.source.id === docId)
 
 /** Spesa pronta da salvare, oppure il messaggio che dice cosa manca. `null` = nessun costo scritto. */
-export function spesaDaCosto(trip: Trip, c: CostoDoc, nome: string, docId: string, esistente?: Expense): { input: ExpenseInput } | { errore: string } | null {
+export function spesaDaCosto(trip: Trip, c: CostoDoc, nome: string, docId: string, categoria: { label: string; icon?: string } | null, esistente?: Expense): { input: ExpenseInput } | { errore: string } | null {
   if (!c.importo.trim()) return null
   const amount = parseAmount(c.importo)
   if (amount === null || !(amount > 0)) return { errore: tt('L\'importo non è chiaro: scrivi per esempio 45,90.') }
@@ -66,7 +64,8 @@ export function spesaDaCosto(trip: Trip, c: CostoDoc, nome: string, docId: strin
     input: {
       ...(esistente ? {} : { id: crypto.randomUUID() }),
       label: nome,
-      category: c.categoria.trim() || CATEGORIA_DEFAULT,
+      category: categoria?.label || CATEGORIA_DEFAULT,
+      ...(categoria?.icon ? { categoryIcon: categoria.icon } : {}),
       amount,
       currency: c.valuta,
       fxRate: c.valuta !== trip.baseCurrency ? rate : null,
@@ -82,11 +81,6 @@ export function spesaDaCosto(trip: Trip, c: CostoDoc, nome: string, docId: strin
 }
 
 export function CostoDocumento({ trip, value, onChange }: { trip: Trip; value: CostoDoc; onChange: (c: CostoDoc) => void }) {
-  const personali = trip.expenseCategories
-    .filter((c) => !c.archived || catKey(c.label) === catKey(value.categoria))
-    .map((c) => c.label)
-    .filter((l) => !CATEGORIE_BASE.some((b) => catKey(b.label) === catKey(l)))
-  const categorie = ['Voli', 'Alloggi', 'Trasporti', 'Cibo', 'Attività', ...personali, 'Altro']
   const set = (p: Partial<CostoDoc>) => onChange({ ...value, ...p })
   return (
     <div className="fa-fld" role="group" aria-label={tt('Costo del documento')} style={{ gap: 16 }}>
@@ -99,16 +93,6 @@ export function CostoDocumento({ trip, value, onChange }: { trip: Trip; value: C
               {tripCurrencies(trip, value.valuta).map((c) => (
                 <Chip key={c} on={value.valuta === c} onPress={() => set({ valuta: c })}>
                   {c}
-                </Chip>
-              ))}
-            </div>
-          </div>
-          <div className="fa-fld" role="group" aria-label={tt('Categoria')}>
-            {tt('Categoria')}
-            <div className="fa-chips wrap">
-              {categorie.map((c) => (
-                <Chip key={c} on={catKey(value.categoria) === catKey(c)} onPress={() => set({ categoria: c })}>
-                  {nomeCategoria(c)}
                 </Chip>
               ))}
             </div>
@@ -128,6 +112,16 @@ export function CostoDocumento({ trip, value, onChange }: { trip: Trip; value: C
     </div>
   )
 }
+
+/** Categoria da salvare; `null` = nessuna. */
+const daSalvare = (trip: Trip, s: SceltaCategoria) => {
+  const icon = iconaDaSalvare(trip, s)
+  return s.label.trim() ? { label: s.label.trim(), ...(icon ? { icon } : {}) } : null
+}
+/** La categoria del documento è quella della sua spesa: una sola scelta, la stessa lista di «Nuova spesa». */
+const Categoria = ({ trip, value, onChange, costo }: { trip: Trip; value: SceltaCategoria; onChange: (s: SceltaCategoria) => void; costo: CostoDoc }) => (
+  <CampoCategoria trip={trip} value={value} onChange={onChange} facoltativa suggerite={CATEGORIE_DOCUMENTO} aiuto={costo.importo.trim() && !value.label.trim() ? tt('Senza una categoria la spesa va in «Altro».') : undefined} />
+)
 
 const first = (trip: Trip, id: string) => trip.travelers.find((p) => p.id === id)?.name.split(/\s+/)[0] ?? '—'
 const VIS: Visibilita[] = ['all', 'selected', 'private']
@@ -175,7 +169,7 @@ export function NuovoDocumentoSheet({ trip, link, onClose }: { trip: Trip; link?
   const input = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
   const [nome, setNome] = useState('')
-  const [cat, setCat] = useState<SceltaCategoria>(categoriaDiPartenza())
+  const [cat, setCat] = useState(() => sceltaCategoria())
   const [vis, setVis] = useState<Visibilita>('all')
   const [access, setAccess] = useState<string[]>([])
   const [error, setError] = useState('')
@@ -190,7 +184,7 @@ export function NuovoDocumentoSheet({ trip, link, onClose }: { trip: Trip; link?
     if (bad) return setError(bad)
     const docId = crypto.randomUUID()
     const nomeDoc = nome.trim() || file.name.replace(/\.[^.]+$/, '')
-    const spesa = spesaDaCosto(trip, costo, nomeDoc, docId)
+    const spesa = spesaDaCosto(trip, costo, nomeDoc, docId, daSalvare(trip, cat))
     if (spesa && 'errore' in spesa) return setError(spesa.errore)
     setBusy(true)
     const m = await t.createDocument(trip.id, {
@@ -199,7 +193,8 @@ export function NuovoDocumentoSheet({ trip, link, onClose }: { trip: Trip; link?
       name: nomeDoc,
       visibility: vis,
       access,
-      ...categoriaScelta(trip, cat),
+      // con un costo la categoria sta sulla spesa, e il server la riporta sul documento
+      ...(spesa ? {} : { category: daSalvare(trip, cat) }),
       ...(link ? { link } : {}),
     })
     if (m) {
@@ -243,7 +238,7 @@ export function NuovoDocumentoSheet({ trip, link, onClose }: { trip: Trip; link?
           </Pulsante>
         </div>
         <Campo label={tt('Nome')} value={nome} onChange={setNome} placeholder={tt('es. Assicurazione di viaggio')} maxLength={120} />
-        <CategoriaDocumento trip={trip} value={cat} onChange={setCat} />
+        <Categoria trip={trip} value={cat} onChange={setCat} costo={costo} />
         <CostoDocumento trip={trip} value={costo} onChange={setCosto} />
         <ScegliVisibilita trip={trip} vis={vis} access={access} onChange={(v, a) => (setVis(v), setAccess(a))} />
         {!online ? <span className="fa-help">{tt('Sei offline: carica il documento quando c’è rete.')}</span> : null}
@@ -282,9 +277,12 @@ export function DocumentoDettaglio({ trip, doc, onClose }: { trip: Trip; doc: Do
   const [nome, setNome] = useState(doc.name)
   const nomeNuovo = nome.trim()
   const nomeCambiato = mio && nomeNuovo !== '' && nomeNuovo !== doc.name
-  const [cat, setCat] = useState<SceltaCategoria>(() => categoriaDiPartenza(doc.category))
-  const catNuova = categoriaScelta(trip, cat)
-  const catCambiata = mio && catNuova.category !== (doc.category ?? null)
+  const [cat, setCat] = useState(() => sceltaCategoria(categoriaDocumento(trip, doc)))
+  const catNuova = daSalvare(trip, cat)
+  const catCambiata = catKey(catNuova?.label ?? '') !== catKey(categoriaDocumento(trip, doc) ?? '')
+  const conCosto = costo.importo.trim() !== ''
+  // con un costo la categoria sta sulla spesa (e il server la riporta sul documento); senza, sul documento
+  const catDoc = mio && !conCosto && catKey(catNuova?.label ?? '') !== catKey(doc.category ?? '')
   const [fileTolto, setFileTolto] = useState(false)
   const [fileNuovo, setFileNuovo] = useState<File | null>(null)
   const senzaFile = fileTolto && !fileNuovo
@@ -321,14 +319,14 @@ export function DocumentoDettaglio({ trip, doc, onClose }: { trip: Trip; doc: Do
         if (!ok) return
       }
     }
-    const r = costo.importo.trim() ? spesaDaCosto(trip, costo, mio && nomeNuovo ? nomeNuovo : doc.name, doc.id, spesa) : null
+    const r = costo.importo.trim() ? spesaDaCosto(trip, costo, mio && nomeNuovo ? nomeNuovo : doc.name, doc.id, catNuova, spesa) : null
     if (r && 'errore' in r) return showToast(r.errore)
     setBusy(true)
     let m: string | null = null
-    if (nomeCambiato || catCambiata) m = await t.updateDocumentInfo(doc.id, { ...(nomeCambiato ? { name: nomeNuovo } : {}), ...(catCambiata ? catNuova : {}) })
+    if (nomeCambiato || catDoc) m = await t.updateDocumentInfo(doc.id, trip.id, { ...(nomeCambiato ? { name: nomeNuovo } : {}), ...(catDoc ? { category: catNuova } : {}) })
     if (!m && mio && fileNuovo) m = await t.replaceDocumentFile(doc.id, trip.id, doc.path, fileNuovo)
     if (!m && mio && cambiata) m = await t.updateDocumentVisibility(doc.id, vis, access)
-    if (!m && costoCambiato) {
+    if (!m && (costoCambiato || (catCambiata && conCosto))) {
       if (r && 'input' in r) m = spesa ? await t.updateExpense(trip.id, spesa, r.input) : await t.createExpense(trip.id, r.input)
       else if (spesa) m = await t.setExpenseDeleted(spesa.id, true)
     }
@@ -388,7 +386,6 @@ export function DocumentoDettaglio({ trip, doc, onClose }: { trip: Trip; doc: Do
           </Pulsante>
         )}
         {mio ? <Campo label={tt('Nome')} value={nome} onChange={setNome} placeholder={tt('es. Assicurazione di viaggio')} maxLength={120} /> : null}
-        {mio ? <CategoriaDocumento trip={trip} value={cat} onChange={setCat} /> : null}
         {mio ? (
           <div className="fa-fld">
             {tt('File')}
@@ -432,6 +429,7 @@ export function DocumentoDettaglio({ trip, doc, onClose }: { trip: Trip; doc: Do
         ) : (
           <Interruttore label={tt('Disponibile offline')} hint={tt('Solo con il premium.')} isSelected={false} onChange={() => setPremiumAperto(true)} />
         )}
+        {mio || conCosto ? <Categoria trip={trip} value={cat} onChange={setCat} costo={costo} /> : null}
         <CostoDocumento trip={trip} value={costo} onChange={setCosto} />
         {mio ? (
           <>

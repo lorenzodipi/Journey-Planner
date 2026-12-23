@@ -97,7 +97,7 @@ export async function copiaComeModello(o: OpzioniModello): Promise<void> {
   await scrivi('bookings', (await leggi('bookings', o.vecchioId)).map((r) => ({
     ...pulisci(r, 'paid_by', 'for_travelers', 'payer_ids', 'participants'), id: uuid(), trip_id: o.nuovoId,
     valid_from: nuovoIstante(r.valid_from), valid_to: nuovoIstante(r.valid_to),
-    file_path: null, confirmation_code: null, url: null, cost: null, ...('status' in r ? { status: 'to_confirm' } : {}),
+    file_path: null, ...('category_id' in r ? { category_id: null } : {}), confirmation_code: null, url: null, cost: null, ...('status' in r ? { status: 'to_confirm' } : {}),
   })))
 }
 

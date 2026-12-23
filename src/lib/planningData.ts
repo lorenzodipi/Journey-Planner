@@ -48,6 +48,8 @@ export interface BookingRow extends DivisioneRow {
   file_path: string | null
   /** dalla migrazione 0073 */
   extra_files?: string[] | null
+  /** dalla migrazione 0083 */
+  category_id?: string | null
   keep_offline: boolean
   notes: string | null
   // dalla migrazione 0010
@@ -136,7 +138,7 @@ export function mapTicketCodes(rows: TicketCodeRow[] | undefined, tripId: string
   return mine.length ? mine.map((r) => ({ id: r.id, kind: r.kind, refId: r.ref_id, travelerId: r.traveler_id ?? undefined, filePath: r.file_path, ...(r.leg ? { leg: r.leg } : {}) })) : undefined
 }
 
-export function mapBookings(rows: BookingRow[], tripId: string): Booking[] {
+export function mapBookings(rows: BookingRow[], tripId: string, labels: ReadonlyMap<string, string> = new Map()): Booking[] {
   return rows
     .filter((r) => r.trip_id === tripId)
     .map((r) => ({
@@ -168,6 +170,7 @@ export function mapBookings(rows: BookingRow[], tripId: string): Booking[] {
       cancellationPolicy: r.cancellation_policy?.trim() || undefined,
       participants: r.participants?.length ? r.participants : undefined,
       timeKind: r.time_kind ?? undefined,
+      ...(r.category_id && labels.get(r.category_id) ? { category: labels.get(r.category_id) } : {}),
     }))
     .sort((a, b) => (a.validFrom ?? '9999').localeCompare(b.validFrom ?? '9999') || a.title.localeCompare(b.title, LINGUA))
 }
@@ -277,6 +280,14 @@ export interface BookingInput extends DivisioneVoce {
   /** tappe collegate (0031); assente = non toccare i collegamenti */
   itemIds?: string[]
   place?: string
+  /** categoria di spesa scelta a mano (0083); null = di nuovo quella automatica; assente = non cambia */
+  category?: CategoriaScelta | null
+}
+
+/** Una categoria di spesa del viaggio, per nome: se non c'è si crea, con la sua icona. */
+export interface CategoriaScelta {
+  label: string
+  icon?: string
 }
 
 const orNull = (s: string) => s.trim() || null
@@ -350,9 +361,8 @@ export interface DocumentRow {
   visibility: Documento['visibility']
   created_at: string
   visibility_changed_at: string | null
-  /** dalla 0082 */
-  category?: string | null
-  category_icon?: string | null
+  /** dalla 0083 */
+  category_id?: string | null
 }
 export interface DocumentAccessRow {
   document_id: string
@@ -364,7 +374,7 @@ export interface DocumentLinkRow {
   ref_id: string
 }
 
-export function mapDocuments(rows: DocumentRow[], access: DocumentAccessRow[], links: DocumentLinkRow[], tripId: string): Documento[] {
+export function mapDocuments(rows: DocumentRow[], access: DocumentAccessRow[], links: DocumentLinkRow[], tripId: string, labels: ReadonlyMap<string, string> = new Map()): Documento[] {
   return rows
     .filter((r) => r.trip_id === tripId)
     .map((r) => ({
@@ -376,8 +386,7 @@ export function mapDocuments(rows: DocumentRow[], access: DocumentAccessRow[], l
       links: links.filter((l) => l.document_id === r.id).map((l) => ({ kind: l.kind, refId: l.ref_id })),
       createdAt: r.created_at,
       ...(r.mime_type ? { mime: r.mime_type } : {}),
-      ...(r.category ? { category: r.category } : {}),
-      ...(r.category && r.category_icon ? { categoryIcon: r.category_icon } : {}),
+      ...(r.category_id && labels.get(r.category_id) ? { category: labels.get(r.category_id) } : {}),
       ...(r.size_bytes ? { size: r.size_bytes } : {}),
       ...(r.owner_id ? { ownerId: r.owner_id } : {}),
       ...(r.visibility_changed_at ? { changedAt: r.visibility_changed_at } : {}),

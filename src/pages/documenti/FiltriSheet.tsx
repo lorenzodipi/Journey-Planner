@@ -1,18 +1,18 @@
 // Foglio «Filtri» dei documenti, come quello delle prenotazioni: chi lo vede, formato e (se ci sono file di altri) chi l'ha
 // caricato, «Azzera» in alto e il conteggio dal vivo. Ricerca e categoria restano sulla pagina.
 import { useState } from 'react'
-import { filtraDocumenti, type FiltriDocumenti } from '../../lib/categorieDocumento'
+import { filtraDocumenti, type FiltriDocumenti } from '../../lib/filtriDocumenti'
 import { VIS_LABEL } from '../../lib/documenti'
 import { Chip, Pulsante } from '../../faraway/base'
 import { Foglio } from '../../faraway/Foglio'
 import { t } from '../../i18n'
-import type { Documento, Visibilita } from '../../types'
+import type { Documento, Trip, Visibilita } from '../../types'
 
 const VEDE: Visibilita[] = ['all', 'selected', 'private']
 
-export function FiltriDocumentiSheet({ docs, filters, userId, onApply, onClose }: { docs: Documento[]; filters: FiltriDocumenti; userId: string | undefined; onApply: (f: FiltriDocumenti) => void; onClose: () => void }) {
+export function FiltriDocumentiSheet({ trip, docs, filters, userId, onApply, onClose }: { trip: Trip; docs: Documento[]; filters: FiltriDocumenti; userId: string | undefined; onApply: (f: FiltriDocumenti) => void; onClose: () => void }) {
   const [f, setF] = useState(filters)
-  const count = filtraDocumenti(docs, f, userId).length
+  const count = filtraDocumenti(trip, docs, f, userId).length
   const diAltri = docs.some((d) => d.ownerId !== userId)
   const gruppo = <V extends string>(titolo: string, scelta: V | null, voci: { v: V; l: string }[], set: (v: V | null) => void) => (
     <div className="fa-fld" role="group" aria-label={titolo}>

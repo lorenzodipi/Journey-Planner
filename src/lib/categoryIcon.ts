@@ -40,6 +40,10 @@ import {
   faJugDetergent,
   faSquareParking,
   faMoneyBillWave,
+  faPassport,
+  faStamp,
+  faIdCard,
+  faFile,
   type IconDefinition,
 } from '@fortawesome/free-solid-svg-icons'
 import { t, tc } from '../i18n'
@@ -88,12 +92,20 @@ export type PinIcon =
   | 'sport'
   | 'fair'
   | 'boat'
+  | 'passport'
+  | 'visa'
+  | 'license'
+  | 'file'
   | 'pin'
 
 // L'ordine conta: «parco giochi» deve battere «parco».
 const RULES: [PinIcon, RegExp][] = [
   ['shield', /assicura|polizza|insurance/],
   ['connection', /connession|\besim\b|e-sim|\bsim\b|internet|roaming|dati mobili|router|pocket wi/],
+  ['passport', /passaport|passport/],
+  ['visa', /\bvist[oi]\b|\bvisas?\b/],
+  ['license', /\bpatent[ei]\b|carta d.identita|\btesser[ae]\b|driving licen[cs]e/],
+  ['file', /^document[oi]?s?$/],
   // icone pensate per le spese (valgono anche per i luoghi con lo stesso nome)
   ['gift', /regal|gift|pensierin/],
   ['health', /farmac|medic|salute|ospedal|dottor|pharma|clinic/],
@@ -194,6 +206,10 @@ export const ICONE_SPESA: { id: PinIcon; nome: string }[] = [
   { id: 'laundry', nome: t('Lavanderia') },
   { id: 'parking', nome: t('Parcheggio') },
   { id: 'cash', nome: t('Contanti e mance') },
+  { id: 'passport', nome: t('Passaporto') },
+  { id: 'visa', nome: t('Timbro o visto') },
+  { id: 'license', nome: t('Patente o tessera') },
+  { id: 'file', nome: t('Documento') },
 ]
 const SCEGLIBILI = new Set<string>([...ICONE_CATEGORIA, ...ICONE_SPESA].map((x) => x.id))
 
@@ -266,6 +282,10 @@ export const PIN_ICONS: Record<PinIcon, IconDefinition> = {
   laundry: faJugDetergent,
   parking: faSquareParking,
   cash: faMoneyBillWave,
+  passport: faPassport,
+  visa: faStamp,
+  license: faIdCard,
+  file: faFile,
   pin: faLocationDot,
 }
 

@@ -188,7 +188,7 @@ interface TripsValue {
   createDocument: (tripId: string, input: planning.DocumentoInput) => Result
   updateDocumentVisibility: (id: string, visibility: Visibilita, access: string[]) => Result
   replaceDocumentFile: (id: string, tripId: string, oldPath: string, file: File) => Result
-  updateDocumentInfo: (id: string, dati: { name?: string; category?: string | null; categoryIcon?: string | null }) => Result
+  updateDocumentInfo: (id: string, tripId: string, dati: planning.DatiDocumento) => Result
   deleteDocument: (id: string, path: string) => Result
   linkDocument: (id: string, kind: DocKind, refId: string) => Result
   unlinkDocument: (id: string, kind: DocKind, refId: string) => Result
@@ -883,10 +883,10 @@ export function TripProvider({ children }: { children: ReactNode }) {
     declareSettlements: (tripId, righe, currency, paidOn) => run(() => money.declareSettlements(tripId, righe, currency, paidOn), ['money']),
     disputeSettlement: (id) => run(() => money.disputeSettlement(id), ['money']),
     cancelSettlement: (id) => run(() => money.cancelSettlement(id), ['money']),
-    createDocument: (tripId, input) => run(() => planning.createDocument(tripId, input), ['planning']),
+    createDocument: (tripId, input) => run(() => planning.createDocument(tripId, input, trips.find((x) => x.id === tripId)?.expenseCategories ?? []), ['planning', 'expenseCategories']),
     updateDocumentVisibility: (id, visibility, access) => run(() => planning.updateDocumentVisibility(id, visibility, access, auth.session?.user.id), ['planning']),
     replaceDocumentFile: (id, tripId, oldPath, file) => run(() => planning.replaceDocumentFile(id, tripId, oldPath, file), ['planning']),
-    updateDocumentInfo: (id, dati) => run(() => planning.updateDocumentInfo(id, dati), ['planning']),
+    updateDocumentInfo: (id, tripId, dati) => run(() => planning.updateDocumentInfo(id, tripId, dati, trips.find((x) => x.id === tripId)?.expenseCategories ?? []), ['planning', 'expenseCategories']),
     deleteDocument: (id, path) => run(() => planning.deleteDocument(id, path), ['planning']),
     linkDocument: (id, kind, refId) => run(() => planning.linkDocument(id, kind, refId), ['planning']),
     unlinkDocument: (id, kind, refId) => run(() => planning.unlinkDocument(id, kind, refId), ['planning']),
@@ -965,9 +965,9 @@ export function TripProvider({ children }: { children: ReactNode }) {
     },
     addChecklistTemplate: (tripId) => run(() => planning.addChecklistTemplate(tripId, trips.find((x) => x.id === tripId)?.checklist ?? []), ['planning']),
     setBookingItems: (tripId, bookingId, itemIds) => run(() => planning.setBookingItems(tripId, bookingId, itemIds), ['planning']),
-    createBooking: (tripId, input) => run(() => planning.createBooking(tripId, input, trips.find((x) => x.id === tripId)?.timezone ?? 'UTC'), ['planning']),
+    createBooking: (tripId, input) => run(() => planning.createBooking(tripId, input, trips.find((x) => x.id === tripId)?.timezone ?? 'UTC', trips.find((x) => x.id === tripId)?.expenseCategories ?? []), ['planning', 'expenseCategories']),
     updateBooking: (tripId, booking, input) =>
-      run(() => planning.updateBooking(booking, tripId, input, trips.find((x) => x.id === tripId)?.timezone ?? 'UTC'), ['planning']),
+      run(() => planning.updateBooking(booking, tripId, input, trips.find((x) => x.id === tripId)?.timezone ?? 'UTC', trips.find((x) => x.id === tripId)?.expenseCategories ?? []), ['planning', 'expenseCategories']),
     setBookingDeleted: (id, deleted) => run(() => planning.setBookingDeleted(id, deleted), ['planning']),
   }
   if (demo) {

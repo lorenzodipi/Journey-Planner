@@ -1,4 +1,5 @@
 -- 0082 Categoria (facoltativa) di un documento, con la sua icona, come nei luoghi. Additiva e rilanciabile.
+-- Sostituita dalla 0083: la categoria ora è una di quelle di spesa del viaggio.
 -- Sta sul documento e non in un elenco del viaggio: la categoria di un documento privato («Visto», «Salute») non deve
 -- vedersi da chi non vede il documento. La cambia solo chi l'ha caricato (policy «documents_update» della 0030).
 alter table public.documents add column if not exists category text;

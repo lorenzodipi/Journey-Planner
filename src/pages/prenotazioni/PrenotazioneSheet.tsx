@@ -21,6 +21,8 @@ import { perChiIniziale } from '../../lib/presenti'
 import type { Booking, Day, BookingStatus, BookingType, TimeKind, Trip } from '../../types'
 import { formatShort } from '../../lib/dates'
 import { Campo, Chip, Interruttore, Pulsante } from '../../faraway/base'
+import { CampoCategoria, iconaDaSalvare, sceltaCategoria, type SceltaCategoria } from '../../faraway/CampoCategoria'
+import { categoriaPrenotazione, catKey } from '../../lib/ricevuta'
 import { CampoCerca } from '../../faraway/CampoCerca'
 import { CampoCosto } from '../../faraway/CampoImporto'
 import { AltriDettagli, Contatore, Gruppo, PerChi, Riquadri } from '../../faraway/Moduli'
@@ -103,6 +105,20 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
   const tappaIniziale = b ? (tappeDi(trip, b.id)[0] ?? '') : ''
   const type: BookingType = b && (!tappa || tappa === tappaIniziale) ? b.type : tappa ? tipoDallaTappa(trip, tappa) : 'other'
   const place = b && tappa === tappaIniziale && b.place ? b.place : tappa ? cittaDellaTappa(trip, tappa) : ''
+  // categoria di spesa: finché non la si tocca segue la tappa, come prima; scelta a mano resta quella
+  const [catMia, setCatMia] = useState<SceltaCategoria | null>(() => (b?.category ? sceltaCategoria(b.category) : null))
+  const tappaDiProva = trip.bookingLinks && tappa ? { ...trip, bookingLinks: [{ bookingId: 'x', itemId: tappa }] } : { ...trip, bookingLinks: [] }
+  const catAuto = categoriaPrenotazione(tappaDiProva, { id: 'x', type })
+  const cat = catMia ?? sceltaCategoria(catAuto)
+  const catDaSalvare = () => {
+    if (!catMia) return {}
+    const label = catMia.label.trim()
+    if (b?.category && catKey(b.category) === catKey(label)) return {}
+    // vuota, o la stessa che darebbe la tappa: resta (o torna) automatica
+    if (!label || catKey(label) === catKey(catAuto)) return b?.category ? { category: null } : {}
+    const icon = iconaDaSalvare(trip, catMia)
+    return { category: { label, ...(icon ? { icon } : {}) } }
+  }
   const [errors, setErrors] = useState<{ title?: string; when?: string; url?: string; cost?: string; paidBy?: string; party?: string; file?: string; tappa?: string; form?: string }>({})
   const [busy, setBusy] = useState(false)
   // senza un importo maggiore di zero non si mostra niente del costo (per chi, chi ha pagato, come dividere): confonderebbe
@@ -138,6 +154,7 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
         : { paidBy: b?.paidBy ?? undefined }),
       forTravelers: all.every((id) => people.includes(id)) ? [] : people,
       status, provider, contact, timeKind: time ? timeKind : 'unspecified', cancellationPolicy: policy, participants: all.every((id) => people.includes(id)) ? [] : people,
+      ...catDaSalvare(),
       ...(richiedeTappa ? { itemIds: [tappa] } : {}),
     }
     // DAY-020, BR-39: solo con ora prestabilita e solo su conferma si propone di vincolare l'orario della tappa
@@ -217,6 +234,7 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
               { value: 'cancelled', label: STATO_LABEL.cancelled, icona: 'close' },
             ]}
           />
+          <CampoCategoria trip={trip} value={cat} onChange={setCatMia} aiuto={catMia || !tappa ? undefined : tt('Arriva dalla tappa: puoi cambiarla.')} />
         </Gruppo>
         <Gruppo titolo={tt('Quando')}>
           {/* il giorno è sempre quello della tappa: niente campo «Data» (senza la migrazione 0031 resta, non c'è la tappa) */}

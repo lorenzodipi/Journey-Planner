@@ -451,6 +451,7 @@ function cleanTrip(raw: Obj, warnings: string[]): Trip | string {
         keepOffline: false,
         notes: optStr(b.notes),
         ...bookingCost(b, travelerIds, baseCurrency),
+        category: optStr(b.category),
       }
     })
   skip('prenotazioni', rawBookings.length - bookings.length)
@@ -604,6 +605,7 @@ export function buildSteps(trip: Trip, tripId: string, newId: () => string): Res
   for (const c of trip.expenseCategories) addExpenseCategory(c.label, c.color ?? null, c.id)
   for (const b of trip.budget) addExpenseCategory(b.category, null)
   for (const e of trip.expenses) addExpenseCategory(e.category, null)
+  for (const b of trip.bookings) addExpenseCategory(b.category, null)
   // la colonna category_id si scrive solo se serve (il file può arrivare da un database senza la migrazione 0008)
   const expCat = (label: string | undefined) => (expenseCategories.length > 0 ? { category_id: expCatIdByLabel.get((label ?? '').trim().toLowerCase()) ?? null } : {})
 
@@ -805,6 +807,7 @@ export function buildSteps(trip: Trip, tripId: string, newId: () => string): Res
     file_path: null,
     keep_offline: false,
     notes: nul(b.notes),
+    ...(b.category ? expCat(b.category) : {}),
     ...(anyBookingCost
       ? { cost: nul(b.cost), currency: b.currency ?? trip.baseCurrency, scope: b.scope ?? 'per_person', payer_ids: (b.payerIds ?? []).map((id) => to(id)).filter((id): id is string => !!id) }
       : {}),

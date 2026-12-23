@@ -1854,7 +1854,7 @@ await runMigration('0079_togliere_una_persona.sql') // si può rilanciare
   check('0080 nessuna funzione aperta a chi non deve', esp.length === 0, esp.join(', '))
 }
 
-// 0082: categoria dei documenti
+// 0082 e 0083: categoria dei documenti, poi collegata a quelle di spesa
 {
   await asUser(null, 'postgres')
   await runMigration('0082_documenti_categoria.sql')
@@ -1867,18 +1867,41 @@ await runMigration('0079_togliere_una_persona.sql') // si può rilanciare
   const tid = (await db.query(`insert into trips (title, owner_id, timezone, theme) values ('Doc','${P}','Europe/Rome','japan') returning id`)).rows[0].id
   await db.query(`insert into trip_members (trip_id,user_id,role) values ($1,$2,'editor') on conflict do nothing`, [tid, Q])
   await asUser(P)
-  const nuovo = async (nome, vis, cat, icona) => (await db.query(`insert into documents (trip_id,file_path,name,visibility,category,category_icon) values ($1,$2,$3,$4,$5,$6) returning id`, [tid, `${tid}/doc/${nome}`, nome, vis, cat, icona])).rows[0].id
-  const d1 = await nuovo('a.pdf', 'all', 'Garanzie', 'cash')
-  await nuovo('b.pdf', 'private', 'Segreta', null)
-  check('0082 senza categoria va bene', !!(await nuovo('c.pdf', 'all', null, null)))
-  await db.query(`update documents set category='Casa', category_icon='home' where id=$1`, [d1])
-  check('0082 chi l\'ha caricato cambia la categoria', (await db.query(`select category from documents where id=$1`, [d1])).rows[0].category === 'Casa')
-  for (const [cat, icona] of [['', null], ['   ', null], [' Casa ', null], ['x'.repeat(41), null], [null, 'home'], ['Casa', '"><script>'], ['Casa', 'x'.repeat(21)]])
-    await throws(`0082 rifiutata: ${JSON.stringify([cat, icona]).slice(0, 30)}`, () => db.query(`update documents set category=$2, category_icon=$3 where id=$1`, [d1, cat, icona]))
+  const vecchio = (await db.query(`insert into documents (trip_id,file_path,name,category,category_icon) values ($1,$2,'v','Garanzie','cash') returning id`, [tid, `${tid}/doc/v.pdf`])).rows[0].id
+  // 0083: una sola lista di categorie, quella delle spese
+  await asUser(null, 'postgres')
+  await runMigration('0083_categorie_collegate.sql')
+  await runMigration('0083_categorie_collegate.sql') // si può rilanciare
+  const uno = async (q, p) => (await db.query(q, p)).rows[0]
+  await asUser(P)
+  check('0083 una categoria già scritta diventa del viaggio, con la sua icona', (await uno(`select c.label||':'||c.icon v from documents d join expense_categories c on c.id=d.category_id where d.id=$1`, [vecchio]))?.v === 'Garanzie:cash')
+  const cat = async (label, t = tid) => (await uno(`insert into expense_categories (trip_id,label,position) values ($1,$2,1) returning id`, [t, label])).id
+  const [salute, regali] = [await cat('Salute'), await cat('Regali')]
+  const nuovo = async (nome, vis, c) => (await uno(`insert into documents (trip_id,file_path,name,visibility,category_id) values ($1,$2,$3,$4,$5) returning id`, [tid, `${tid}/doc/${nome}`, nome, vis, c])).id
+  const d1 = await nuovo('a.pdf', 'all', salute)
+  const dp = await nuovo('b.pdf', 'private', regali)
+  const dc = async (id) => (await uno(`select category_id from documents where id=$1`, [id]))?.category_id
+  const spesa = (doc, c, t = tid) => uno(`insert into expenses (trip_id,label,amount,currency,category_id,source_kind,source_id) values ($1,'x',10,'EUR',$2,'document',$3) returning id`, [t, c, doc])
+  const s1 = (await spesa(d1, regali)).id
+  check('0083 la categoria della spesa arriva al documento', (await dc(d1)) === regali)
   await asUser(Q)
-  await db.query(`update documents set category='Altrui' where id=$1`, [d1])
-  const viste = (await db.query(`select category from documents where trip_id=$1`, [tid])).rows.map((r) => r.category)
-  check('0082 un altro non la cambia e non vede quella dei documenti privati', viste.includes('Casa') && !viste.includes('Altrui') && !viste.includes('Segreta'))
+  await db.query(`update documents set category_id=$2 where id=$1`, [d1, salute])
+  check('0083 un altro non cambia la categoria del documento', (await dc(d1)) === regali)
+  await db.query(`select 1 from documents where category_id=$1`, [regali]).then((r) => check('0083 e non vede il documento privato', r.rows.length === 1))
+  await asUser(P)
+  await db.query(`update expenses set category_id=$2 where id=$1`, [s1, salute])
+  check('0083 cambiandola in Spese cambia anche il documento', (await dc(d1)) === salute)
+  const altro = (await uno(`insert into trips (title, owner_id, timezone, theme) values ('Altro','${P}','Europe/Rome','japan') returning id`)).id
+  const fuori = await cat('Fuori', altro)
+  await throws('0083 niente categorie di un altro viaggio (documento)', () => db.query(`update documents set category_id=$2 where id=$1`, [d1, fuori]))
+  await throws('0083 niente categorie di un altro viaggio (prenotazione)', () => db.query(`insert into bookings (trip_id,type,title,category_id) values ($1,'other','b',$2)`, [tid, fuori]))
+  await spesa(dp, fuori, altro)
+  check('0083 una spesa di un altro viaggio non tocca il documento', (await dc(dp)) === regali)
+  await throws('0083 categoria usata da un documento: non si elimina', () => db.query(`update expense_categories set deleted_at=now() where id=$1`, [regali]))
+  const museo = await cat('Museo')
+  await db.query(`insert into bookings (trip_id,type,title,category_id) values ($1,'other','b',$2)`, [tid, museo])
+  await throws('0083 né se la usa una prenotazione', () => db.query(`update expense_categories set deleted_at=now() where id=$1`, [museo]))
+  await throws('0083 la funzione interna è chiusa', () => db.query('select categoria_documento_da_spesa()'))
 }
 
 // service_role (script di import): solo le tabelle concesse, nessuna cancellazione

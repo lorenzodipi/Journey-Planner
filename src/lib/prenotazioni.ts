@@ -3,7 +3,7 @@ import { corrisponde } from './cerca'
 import { categoryIcon } from './categoryIcon'
 import type { Booking, BookingStatus, BookingType, Trip } from '../types'
 import { dateInZone, formatInZone } from './flights'
-import { LINGUA, t as tt } from '../i18n'
+import { LINGUA, nomeCategoria, t as tt } from '../i18n'
 
 export type FiltroPrenotazioni = 'all' | 'train' | 'restaurant' | 'rental' | 'activity'
 
@@ -158,7 +158,7 @@ export function filtraArchivio(bookings: Booking[], f: FiltriArchivio): Booking[
     (b) =>
       (f.stato === 'all' || statoDi(b) === f.stato) &&
       (f.allegati === 'all' || (f.allegati === 'con') === !!b.filePath) &&
-      corrisponde(q, b.title, b.place, b.provider, b.code, b.detail, b.notes),
+      corrisponde(q, b.title, b.place, b.provider, b.code, b.detail, b.notes, b.category, b.category && nomeCategoria(b.category)),
   )
 }
 

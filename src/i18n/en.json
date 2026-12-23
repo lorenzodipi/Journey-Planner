@@ -2928,7 +2928,6 @@
  "Timbro o visto": "Stamp or visa",
  "Patente o tessera": "Licence or card",
  "Categoria (facoltativa)": "Category (optional)",
- "es. Garanzie": "e.g. Warranties",
  "Cerca nome o categoria": "Search name or category",
  "Nessun documento trovato": "No documents found",
  "Prova con un’altra categoria o togli i filtri.": "Try another category or clear the filters.",
@@ -2944,5 +2943,7 @@
  "Da altri": "Others",
  "Visto": "Visa",
  "Biglietti": "Tickets",
- "Patente": "Driving licence"
+ "Patente": "Driving licence",
+ "Senza una categoria la spesa va in «Altro».": "Without a category the expense goes to “Other”.",
+ "Arriva dalla tappa: puoi cambiarla.": "It comes from the stop: you can change it."
 }

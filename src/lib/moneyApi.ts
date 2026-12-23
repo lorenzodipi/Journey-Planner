@@ -175,7 +175,7 @@ const MIGRATION_0008 = t('Manca la migrazione 0008 sul database: eseguila nell\'
 const needs0008 = (error: { message: string }) => (/expense_categories|category_id/i.test(error.message) ? new Error(MIGRATION_0008) : error)
 
 /** Trova la categoria per nome (senza badare alle maiuscole) o la crea. Nome vuoto = nessuna categoria. */
-export async function resolveExpenseCategory(tripId: string, label: string, known: Category[]): Promise<string | null> {
+export async function resolveExpenseCategory(tripId: string, label: string, known: Category[], icon?: string): Promise<string | null> {
   const clean = label.trim()
   if (!clean) return null
   const hit = known.find((c) => c.label.toLowerCase() === clean.toLowerCase())
@@ -183,7 +183,7 @@ export async function resolveExpenseCategory(tripId: string, label: string, know
   const db = client()
   const { data, error } = await db
     .from('expense_categories')
-    .insert({ trip_id: tripId, label: clean, position: (known.length + 1) * 1000 })
+    .insert({ trip_id: tripId, label: clean, position: (known.length + 1) * 1000, ...(icon ? { icon } : {}) })
     .select('id')
     .single()
   if (!error) return (data as { id: string }).id
@@ -191,6 +191,14 @@ export async function resolveExpenseCategory(tripId: string, label: string, know
   const found = await db.from('expense_categories').select('id').eq('trip_id', tripId).is('deleted_at', null).ilike('label', clean).limit(1)
   if (found.error || !found.data?.length) throw needs0008(error)
   return (found.data[0] as { id: string }).id
+}
+
+/** Categoria scelta in un documento o in una prenotazione (0083), come in una spesa: si crea se manca, si riattiva se è archiviata. */
+export async function categoriaDaCollegare(tripId: string, scelta: { label: string; icon?: string } | null, known: Category[]): Promise<string | null> {
+  if (!scelta?.label.trim()) return null
+  const id = await resolveExpenseCategory(tripId, scelta.label, known, scelta.icon)
+  if (id && known.some((c) => c.id === id && c.archived)) await setExpenseCategoryArchived(id, false)
+  return id
 }
 
 export async function createExpenseCategory(tripId: string, label: string, known: Category[]): Promise<void> {

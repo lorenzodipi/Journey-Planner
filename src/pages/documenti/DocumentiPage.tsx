@@ -14,7 +14,7 @@ import { VuotoFiltro } from '../../faraway/Stati'
 import { useAuth } from '../../lib/auth'
 import { openBookingFile } from '../../lib/bookingFiles'
 import { chiVede, dimensione, puoCambiare, senzaCollegamenti } from '../../lib/documenti'
-import { categorieUsate, discoDocumento, filtraDocumenti, FILTRI_DOCUMENTI_VUOTI, filtriDocumentiAttivi, type FiltriDocumenti } from '../../lib/categorieDocumento'
+import { categoriaDocumento, categorieUsate, discoDocumento, filtraDocumenti, FILTRI_DOCUMENTI_VUOTI, filtriDocumentiAttivi, type FiltriDocumenti } from '../../lib/filtriDocumenti'
 import { usePremium } from '../../lib/premium'
 import { formatMoney } from '../../lib/money'
 import { showToast } from '../../state/toast'
@@ -42,12 +42,12 @@ export function DocumentiPage() {
   const lista = senzaCollegamenti(trip.documents)
   const [f, setF] = useState<FiltriDocumenti>(FILTRI_DOCUMENTI_VUOTI)
   const [filtriOpen, setFiltriOpen] = useState(false)
-  const cats = categorieUsate(lista)
-  const senza = cats.length > 0 && lista.some((d) => !d.category)
+  const cats = categorieUsate(trip, lista)
+  const senza = cats.length > 0 && lista.some((d) => !categoriaDocumento(trip, d))
   // la categoria scelta può sparire (documento eliminato o spostato): allora valgono tutte
-  const catValida = f.categoria === null || (f.categoria === '' ? senza : cats.some((c) => c.label === f.categoria))
+  const catValida = f.categoria === null || (f.categoria === '' ? senza : cats.includes(f.categoria))
   const filtri = catValida ? f : { ...f, categoria: null }
-  const visti = filtraDocumenti(lista, filtri, uid)
+  const visti = filtraDocumenti(trip, lista, filtri, uid)
   const attivi = filtriDocumentiAttivi(filtri)
   const scegliCat = (categoria: string | null) => (setF({ ...filtri, categoria }), open.setOpen(null))
   const doc = lista.find((d) => d.id === modifica) ?? (trip.documents ?? []).find((d) => d.id === modifica)
@@ -73,7 +73,7 @@ export function DocumentiPage() {
         <>
           {nuovo ? <NuovoDocumentoSheet trip={trip} onClose={() => setNuovo(false)} /> : null}
           {doc ? <DocumentoDettaglio key={doc.id} trip={trip} doc={doc} onClose={() => setModifica(null)} /> : null}
-          {filtriOpen ? <FiltriDocumentiSheet docs={lista} filters={filtri} userId={uid} onApply={(x) => (setF(x), open.setOpen(null))} onClose={() => setFiltriOpen(false)} /> : null}
+          {filtriOpen ? <FiltriDocumentiSheet trip={trip} docs={lista} filters={filtri} userId={uid} onApply={(x) => (setF(x), open.setOpen(null))} onClose={() => setFiltriOpen(false)} /> : null}
           {confirmNode}
         </>
       }
@@ -91,7 +91,7 @@ export function DocumentiPage() {
                 <div className="fa-chips scroll" role="group" aria-label={tt('Categoria')}>
                   <Chip on={filtri.categoria === null} onPress={() => scegliCat(null)}>{tc('Tutti', 'documenti')}</Chip>
                   {cats.map((c) => (
-                    <Chip key={c.label} on={filtri.categoria === c.label} onPress={() => scegliCat(c.label)}>{nomeCategoria(c.label)}</Chip>
+                    <Chip key={c} on={filtri.categoria === c} onPress={() => scegliCat(c)}>{nomeCategoria(c)}</Chip>
                   ))}
                   {senza ? <Chip on={filtri.categoria === ''} onPress={() => scegliCat('')}>{tt('Senza categoria')}</Chip> : null}
                 </div>
@@ -111,6 +111,7 @@ export function DocumentiPage() {
         <Affianca uguali>
         {visti.map((d) => {
           const isOpen = open.isOpen(d.id)
+          const cat = categoriaDocumento(trip, d)
           const mio = puoCambiare(d, uid)
           const spesa = spesaDelDocumento(trip, d.id)
           const vede = chiVede(d, trip.travelers, uid)
@@ -127,11 +128,11 @@ export function DocumentiPage() {
                 <div className="a v-top">
                   <button type="button" className="hdl" aria-expanded={isOpen} onClick={() => open.toggle(d.id)}>
                     <span className="kd kd-disco" aria-hidden="true">
-                      <Ic name={discoDocumento(d)} size={40} />
+                      <Ic name={discoDocumento(cat)} size={40} />
                     </span>
                     <span className="ti">
                       <b>{d.name}</b>
-                      <span>{[d.category && nomeCategoria(d.category), formato(d), dimensione(d.size)].filter(Boolean).join(' · ')}</span>
+                      <span>{[cat && nomeCategoria(cat), formato(d), dimensione(d.size)].filter(Boolean).join(' · ')}</span>
                     </span>
                     <span className="chv" aria-hidden="true">
                       <Sv name="chev" size={20} />

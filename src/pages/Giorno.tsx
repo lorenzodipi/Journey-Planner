@@ -382,7 +382,7 @@ export function DettaglioGiorno({ id, incastrato }: { id: string; incastrato?: b
               <Sezione title={tt('Prenotazioni del giorno')} right={<Link href="/altro/prenotazioni" className="fa-lnk">{tt('Tutte')}</Link>} />
               <div className="fa-list">
                 {bookings.map(({ booking: b, tappa }) => (
-                  <Riga key={b.id} icon={iconaPrenotazione(trip, b.id, 'i-sez-ticket')} title={b.title} sub={[tappa ? tt('Tappa: {title}', { title: tappa.title }) : trip.bookingLinks ? tt('Non collegata a una tappa') : '', b.code ? tt('Codice {code}', { code: b.code }) : ''].filter(Boolean).join(' · ') || tt('Prenotazione')} end={b.cost != null ? <span className="amt">{formatMoney(costoTotale(b.cost, b.scope ?? 'per_person', b.forTravelers?.length ? b.forTravelers.length : trip.travelers.length) ?? b.cost, b.currency ?? trip.baseCurrency)}</span> : undefined} onPress={() => navigate(`/altro/prenotazioni?apri=${b.id}`)} />
+                  <Riga key={b.id} icon={iconaPrenotazione(trip, b, 'i-sez-ticket')} title={b.title} sub={[tappa ? tt('Tappa: {title}', { title: tappa.title }) : trip.bookingLinks ? tt('Non collegata a una tappa') : '', b.code ? tt('Codice {code}', { code: b.code }) : ''].filter(Boolean).join(' · ') || tt('Prenotazione')} end={b.cost != null ? <span className="amt">{formatMoney(costoTotale(b.cost, b.scope ?? 'per_person', b.forTravelers?.length ? b.forTravelers.length : trip.travelers.length) ?? b.cost, b.currency ?? trip.baseCurrency)}</span> : undefined} onPress={() => navigate(`/altro/prenotazioni?apri=${b.id}`)} />
                 ))}
               </div>
             </section>

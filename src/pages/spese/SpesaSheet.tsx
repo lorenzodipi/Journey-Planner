@@ -3,8 +3,7 @@
 // Di base: pagata da me, divisa tra tutti, nella valuta del paese.
 import { leggiImporto } from '../../lib/calcolo'
 import { describeError } from '../../lib/db'
-import { SceltaIcona } from '../../faraway/SceltaIcona'
-import { glifoCategoria, iconaDalNome } from '../../lib/categoryIcon'
+import { CampoCategoria, iconaDaSalvare, sceltaCategoria } from '../../faraway/CampoCategoria'
 import { useEffect, useState } from 'react'
 import { dateInZone } from '../../lib/flights'
 import { removeBookingFile } from '../../lib/bookingFiles'
@@ -12,7 +11,6 @@ import { fetchFxQuote } from '../../lib/moneyApi'
 import { checkPayers, checkSplit } from '../../lib/ripartizione'
 import { formatMoney, rateFor, round2, tripCurrencies } from '../../lib/money'
 import type { ExpenseInput } from '../../lib/moneyData'
-import { CATEGORIE_BASE, catKey } from '../../lib/ricevuta'
 import { valutaDelGiorno } from '../../lib/paesi'
 import { tripToday } from '../../lib/today'
 import { useMe } from '../../state/me'
@@ -24,23 +22,16 @@ import { Campo, Chip, Pulsante } from '../../faraway/base'
 import { Foglio } from '../../faraway/Foglio'
 import { giornoDellaTappa } from '../../lib/speseTappa'
 import { CampoTappa } from '../../faraway/CampoTappa'
-import { Riquadri } from '../../faraway/Moduli'
 import { Sv } from '../../faraway/icons'
 import { Importo, scriviImporto } from '../../faraway/CampoImporto'
 import { inQuanti } from './testi'
 import { lordo } from '../../lib/rimborsoSpesa'
 import { CambioRiga, defaultVals, DivisioneEditor, PagantiEditor, payersFromRows, RicevuteEditor, sharesFrom, type PayRow } from './SpesaAvanzata'
-import { nomeCategoria, t as tt } from '../../i18n'
+import { t as tt } from '../../i18n'
 
 const scrivi = scriviImporto
 // un calcolo («120+35,50») vale il suo risultato
 const leggi = (t: string) => leggiImporto(t)
-const NUOVA = '__nuova__'
-/** Glifo della categoria di spesa: quello delle categorie base, altrimenti dall'icona scelta o dedotta dal nome. */
-function glifoSpesa(label: string): string {
-  const base = CATEGORIE_BASE.find((c) => catKey(c.label) === catKey(label))
-  return base ? base.icon.replace(/^i-/, 'g-') : glifoCategoria(label)
-}
 
 interface Props {
   trip: Trip
@@ -100,10 +91,7 @@ export function SpesaSheet({ trip, expense: netta, open, onClose, category: cat0
   const [spesaId] = useState(() => expense?.id ?? crypto.randomUUID())
   const [added, setAdded] = useState<ExpenseFile[]>([])
   const [gone, setGone] = useState<string[]>([])
-  const [category, setCategory] = useState(expense?.category?.trim() || cat0 || 'Cibo')
-  const [newCat, setNewCat] = useState(false)
-  /** Icona scelta a mano per la categoria nuova; finché non la si tocca segue il nome che si scrive. */
-  const [icona, setIcona] = useState<string | null>(null)
+  const [cat, setCat] = useState(() => sceltaCategoria(expense?.category?.trim() || cat0 || 'Cibo'))
   const [errors, setErrors] = useState<{ label?: string; amount?: string; paidBy?: string; who?: string; form?: string }>({})
   const [busy, setBusy] = useState(false)
 
@@ -149,11 +137,6 @@ export function SpesaSheet({ trip, expense: netta, open, onClose, category: cat0
     if (m) showToast(m)
     else setGone((cur) => [...cur, f.id])
   }
-  const personali = trip.expenseCategories.filter((c) => !c.archived || catKey(c.label) === catKey(category)).map((c) => c.label).filter((l) => !CATEGORIE_BASE.some((b) => catKey(b.label) === catKey(l)))
-  const scelte = ['Cibo', 'Trasporti', 'Alloggi', 'Attività', 'Voli', ...personali, 'Altro']
-  // la categoria scritta sulla spesa resta tra le scelte anche se non è più proposta
-  const opzioniCat = !newCat && category && !scelte.some((c) => catKey(c) === catKey(category)) ? [...scelte, category] : scelte
-
   async function submit(e: { preventDefault(): void }) {
     e.preventDefault()
     const err: typeof errors = {}
@@ -174,8 +157,8 @@ export function SpesaSheet({ trip, expense: netta, open, onClose, category: cat0
     const input: ExpenseInput = {
       ...(expense ? {} : { id }),
       label: label.trim(),
-      category: category.trim() || 'Altro',
-      ...(newCat && category.trim() ? { categoryIcon: icona ?? (trip.expenseCategories.some((c) => c.label.toLowerCase() === category.trim().toLowerCase()) ? undefined : iconaDalNome(category)) } : {}),
+      category: cat.label.trim() || 'Altro',
+      ...(iconaDaSalvare(trip, cat) ? { categoryIcon: iconaDaSalvare(trip, cat) } : {}),
       amount: amount as number,
       currency: side,
       // il cambio resta scritto sulla spesa: i totali di ieri non cambiano se domani il cambio si muove
@@ -263,21 +246,7 @@ export function SpesaSheet({ trip, expense: netta, open, onClose, category: cat0
             {errors.who}
           </span>
         ) : null}
-        <Riquadri<string>
-          label={tt('Categoria')}
-          cols={4}
-          value={newCat ? NUOVA : (opzioniCat.find((c) => catKey(c) === catKey(category)) ?? '')}
-          onChange={(c) => {
-            if (!c) return
-            if (c === NUOVA) return (setNewCat(true), setCategory(''))
-            setNewCat(false)
-            setCategory(c)
-          }}
-          options={[...opzioniCat.map((c) => ({ value: c, label: nomeCategoria(c), glifo: glifoSpesa(c) })), { value: NUOVA, label: tt('Nuova…'), glifo: 'g-plus' }]}
-        >
-          {newCat ? <Campo label={tt('Nuova categoria')} hideLabel value={category} onChange={setCategory} placeholder={tt('es. Souvenir')} maxLength={40} autoFocus /> : null}
-          {newCat ? <SceltaIcona perSpese value={icona ?? iconaDalNome(category)} onChange={setIcona} /> : null}
-        </Riquadri>
+        <CampoCategoria trip={trip} value={cat} onChange={setCat} />
         <Campo label={tt('Note')} textarea value={notes} onChange={setNotes} placeholder={tt('es. Pagato in contanti, scontrino nella borsa')} maxLength={1000} />
         <RicevuteEditor trip={trip} expenseId={spesaId} files={(expense?.files ?? []).filter((f) => !gone.includes(f.id))} added={added} onAdded={setAdded} onRemove={(f) => void removeFile(f)} />
         {errors.form ? (

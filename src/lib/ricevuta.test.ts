@@ -128,6 +128,14 @@ describe('statoBudget', () => {
   })
 })
 
+describe('categoria di una prenotazione scelta a mano (0083)', () => {
+  const trip = { days: [], places: [], categories: [], expenseCategories: [], bookingLinks: [] } as unknown as Parameters<typeof categoriaPrenotazione>[0]
+  it('vince su quella del tipo', () => {
+    expect(categoriaPrenotazione(trip, { id: 'b', type: 'restaurant' })).toBe('Cibo')
+    expect(categoriaPrenotazione(trip, { id: 'b', type: 'restaurant', category: 'Regali' })).toBe('Regali')
+  })
+})
+
 describe('iconaSpesaDi', () => {
   const trip = {
     categories: [],

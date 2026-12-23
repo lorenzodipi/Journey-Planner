@@ -10,7 +10,7 @@ import { formatShort } from '../../lib/dates'
 import { dateInZone } from '../../lib/flights'
 import { formatMoney } from '../../lib/money'
 import { FILTRI, FILTRI_VUOTI, filtraArchivio, giornoDellaTappa, mancanti, nelFiltro, oraPrenotazione, perGiorno, quando, sottotitolo, STATO_LABEL, statoDi, tappeDi, type FiltriArchivio, type FiltroPrenotazioni } from '../../lib/prenotazioni'
-import { CATEGORIE_BASE, iconaPrenotazione } from '../../lib/ricevuta'
+import { categoriaPrenotazione, CATEGORIE_BASE, iconaPrenotazione } from '../../lib/ricevuta'
 import { tripToday } from '../../lib/today'
 import { conDipendenze, dipendenze } from '../../lib/registro'
 import { showToast } from '../../state/toast'
@@ -30,7 +30,7 @@ import { filtriAttivi, FiltriPrenotazioniSheet } from './FiltriSheet'
 import { FileSheet } from './FileSheet'
 import { PrenotazioneSheet } from './PrenotazioneSheet'
 import { useInCorso } from '../../faraway/Attesa'
-import { t as tt } from '../../i18n'
+import { nomeCategoria, t as tt } from '../../i18n'
 
 // ristorante, ingresso e attività hanno ognuno il suo disegno (non quello della categoria di spesa, che li unisce)
 const ICONA_TIPO: Partial<Record<Booking['type'], string>> = { restaurant: 'i-cat-food', ticket: 'i-cat-ticket', activity: 'i-cat-attraction' }
@@ -150,6 +150,7 @@ export function PrenotazioniPage() {
               const giornoB = b.validFrom ? giornoSpese(dateInZone(b.validFrom, tz), today) : ''
               const righe: [string, string][] = [
                 [tt('Validità'), b.validFrom && b.validTo && dateInZone(b.validTo, tz) > dateInZone(b.validFrom, tz) ? `${formatShort(dateInZone(b.validFrom, tz))} → ${formatShort(dateInZone(b.validTo, tz))}` : ''],
+                [tt('Categoria'), nomeCategoria(categoriaPrenotazione(trip, b))],
                 [tt('Fornitore'), b.provider ?? ''],
                 [tt('Contatto'), b.contact ?? ''],
                 [tt('Cancellazione'), b.cancellationPolicy ?? ''],
@@ -167,7 +168,7 @@ export function PrenotazioniPage() {
                     <div className="a v-top">
                       <button type="button" className="hdl" aria-expanded={isOpen} onClick={() => open.toggle(b.id)}>
                         <span className="kd kd-disco" aria-hidden="true">
-                          <Ic name={iconaPrenotazione(trip, b.id, icona(b))} size={40} />
+                          <Ic name={iconaPrenotazione(trip, b, icona(b))} size={40} />
                         </span>
                         <span className="ti">
                           <b>{b.title}</b>

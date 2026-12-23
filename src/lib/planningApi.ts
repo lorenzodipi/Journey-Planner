@@ -1,8 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Booking, ChecklistItem, DocKind, TicketCode, TicketKind, Visibilita } from '../types'
+import type { Booking, Category, ChecklistItem, DocKind, TicketCode, TicketKind, Visibilita } from '../types'
 import { cacheBookingFile, fileDellaPrenotazione, removeBookingFile, uploadBookingFile } from './bookingFiles'
 import { client } from './db'
-import { bookingColumns, checklistColumns, type BookingInput, type ChecklistInput } from './planningData'
+import { bookingColumns, checklistColumns, type BookingInput, type CategoriaScelta, type ChecklistInput } from './planningData'
+import { categoriaDaCollegare } from './moneyApi'
 import { templateToAdd } from './checklist'
 import { t } from '../i18n'
 
@@ -66,8 +67,9 @@ const MIGRATION_0010 =
   t('Manca la migrazione 0010 sul database: eseguila nell\'SQL Editor di Supabase (file supabase/migrations/0010_booking_cost.sql). Senza, il costo di un documento non si può salvare.')
 const missingCostColumns = (error: { message?: string } | null) => /payer_ids|'cost'|'scope'|'currency'|\bcost\b/.test(error?.message ?? '')
 
-export async function createBooking(tripId: string, input: BookingInput, timeZone: string): Promise<void> {
+export async function createBooking(tripId: string, input: BookingInput, timeZone: string, categorie: Category[]): Promise<void> {
   const db = client()
+  const cat = await colonnaCategoria(tripId, input, categorie)
   const caricati: string[] = []
   try {
     for (const f of input.newFiles) caricati.push(await uploadBookingFile(tripId, f))
@@ -76,7 +78,7 @@ export async function createBooking(tripId: string, input: BookingInput, timeZon
     throw e
   }
   const id = crypto.randomUUID()
-  const { error } = await db.from('bookings').insert({ id, trip_id: tripId, file_path: caricati[0] ?? null, ...(caricati.length > 1 ? { extra_files: caricati.slice(1) } : {}), ...bookingColumns(input, timeZone) })
+  const { error } = await db.from('bookings').insert({ id, trip_id: tripId, file_path: caricati[0] ?? null, ...(caricati.length > 1 ? { extra_files: caricati.slice(1) } : {}), ...bookingColumns(input, timeZone), ...cat })
   if (error) {
     await Promise.all(caricati.map((p) => removeBookingFile(p).catch(() => undefined))) // niente file orfani
     throw errorePrenotazione(error, input.cost !== null && missingCostColumns(error))
@@ -85,14 +87,18 @@ export async function createBooking(tripId: string, input: BookingInput, timeZon
   if (input.keepOffline) await Promise.all(caricati.map((p) => cacheBookingFile(p).catch(() => undefined)))
 }
 
+/** La colonna si tocca solo se la categoria è stata scelta (o tolta) in questo foglio. */
+const colonnaCategoria = async (tripId: string, input: BookingInput, categorie: Category[]) => (input.category === undefined ? {} : { category_id: await categoriaDaCollegare(tripId, input.category, categorie) })
+
 /** Errore del server → messaggio dell'app: il limite dei file e la migrazione mancante. */
 function errorePrenotazione(error: { message?: string }, costoMancante: boolean): Error | { message?: string } {
   if (/limite_file_prenotazione/.test(error.message ?? '')) return new Error(t('Hai raggiunto il limite di file per questa prenotazione. Con l’account premium se ne possono allegare fino a 5.'))
   return costoMancante ? new Error(MIGRATION_0010) : error
 }
 
-export async function updateBooking(booking: Booking, tripId: string, input: BookingInput, timeZone: string): Promise<void> {
+export async function updateBooking(booking: Booking, tripId: string, input: BookingInput, timeZone: string, categorie: Category[]): Promise<void> {
   const db = client()
+  const cat = await colonnaCategoria(tripId, input, categorie)
   const rimasti = fileDellaPrenotazione(booking).filter((p) => !input.removedPaths.includes(p))
   const caricati: string[] = []
   try {
@@ -102,7 +108,7 @@ export async function updateBooking(booking: Booking, tripId: string, input: Boo
     throw e
   }
   const tutti = [...rimasti, ...caricati]
-  const { error } = await db.from('bookings').update({ file_path: tutti[0] ?? null, ...(tutti.length > 1 || booking.extraFiles?.length ? { extra_files: tutti.slice(1) } : {}), ...bookingColumns(input, timeZone, booking.cost != null, booking) }).eq('id', booking.id)
+  const { error } = await db.from('bookings').update({ file_path: tutti[0] ?? null, ...(tutti.length > 1 || booking.extraFiles?.length ? { extra_files: tutti.slice(1) } : {}), ...bookingColumns(input, timeZone, booking.cost != null, booking), ...cat }).eq('id', booking.id)
   if (error) {
     await Promise.all(caricati.map((p) => removeBookingFile(p).catch(() => undefined)))
     throw errorePrenotazione(error, (input.cost !== null || booking.cost != null) && missingCostColumns(error))
@@ -201,6 +207,11 @@ export async function duplicateChecklist(tripId: string, from: ChecklistItem[], 
 const MIGRATION_0030 = t('Manca la migrazione 0030 sul database: eseguila nell\'SQL Editor di Supabase (file supabase/migrations/0030_documenti.sql).')
 const needs0030 = (e: { message: string }) => (/documents|document_access|document_links|schema cache|does not exist/i.test(e.message) ? new Error(MIGRATION_0030) : e)
 
+export interface DatiDocumento {
+  name?: string
+  category?: CategoriaScelta | null
+}
+
 export interface DocumentoInput {
   /** Id scelto da chi crea (serve per collegare subito una spesa). */
   id?: string
@@ -208,22 +219,22 @@ export interface DocumentoInput {
   name: string
   visibility: Visibilita
   access: string[]
-  /** Categoria facoltativa (0082). */
-  category?: string | null
-  categoryIcon?: string | null
+  /** Categoria di spesa del viaggio (0083). Con un costo non serve: arriva dalla spesa. */
+  category?: CategoriaScelta | null
   link?: { kind: DocKind; refId: string }
 }
 
 /** Carica il file una volta e crea il documento con visibilità e (se c'è) il primo collegamento. Serve la rete. */
-export async function createDocument(tripId: string, input: DocumentoInput): Promise<void> {
+export async function createDocument(tripId: string, input: DocumentoInput, categorie: Category[]): Promise<void> {
   const db = client()
+  const categoria = await categoriaDaCollegare(tripId, input.category ?? null, categorie)
   const id = input.id ?? crypto.randomUUID()
   const path = await uploadBookingFile(tripId, input.file, `doc/${id}`)
   const fail = async (e: { message: string }) => {
     await removeBookingFile(path).catch(() => undefined) // niente file orfani
     throw needs0030(e)
   }
-  const ins = await db.from('documents').insert({ id, trip_id: tripId, file_path: path, name: input.name.trim() || input.file.name, mime_type: input.file.type || null, size_bytes: input.file.size, visibility: input.visibility, ...(input.category ? { category: input.category, category_icon: input.categoryIcon ?? null } : {}) })
+  const ins = await db.from('documents').insert({ id, trip_id: tripId, file_path: path, name: input.name.trim() || input.file.name, mime_type: input.file.type || null, size_bytes: input.file.size, visibility: input.visibility, ...(categoria ? { category_id: categoria } : {}) })
   if (ins.error) return fail(ins.error)
   if (input.visibility === 'selected' && input.access.length > 0) {
     const a = await db.from('document_access').insert(input.access.map((traveler_id) => ({ document_id: id, traveler_id })))
@@ -261,9 +272,9 @@ export async function replaceDocumentFile(id: string, tripId: string, oldPath: s
   await removeBookingFile(oldPath).catch(() => undefined)
 }
 
-/** Nome e categoria (0082), in una sola chiamata: solo chi l'ha caricato, lo garantisce il database. */
-export async function updateDocumentInfo(id: string, dati: { name?: string; category?: string | null; categoryIcon?: string | null }): Promise<void> {
-  const riga = { ...(dati.name !== undefined ? { name: dati.name.trim() } : {}), ...(dati.category !== undefined ? { category: dati.category, category_icon: dati.category ? (dati.categoryIcon ?? null) : null } : {}) }
+/** Nome e categoria (0083), in una sola chiamata: solo chi l'ha caricato, lo garantisce il database. */
+export async function updateDocumentInfo(id: string, tripId: string, dati: DatiDocumento, categorie: Category[]): Promise<void> {
+  const riga = { ...(dati.name !== undefined ? { name: dati.name.trim() } : {}), ...(dati.category !== undefined ? { category_id: await categoriaDaCollegare(tripId, dati.category, categorie) } : {}) }
   const { error } = await client().from('documents').update(riga).eq('id', id)
   if (error) throw needs0030(error)
 }

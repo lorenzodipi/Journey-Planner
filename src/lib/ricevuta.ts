@@ -21,7 +21,7 @@ export const CATEGORIE_BASE = [
   { label: 'Altro', icon: 'i-cat-pin' },
 ] as const
 
-const CAT_ICONS = new Set(['shield', 'connection', 'airport', 'cafe', 'castle', 'district', 'food', 'fuel', 'fun', 'grocery', 'museum', 'nature', 'night', 'shopping', 'spa', 'stay', 'temple', 'train', 'transit', 'viewpoint', 'gift', 'ticket', 'health', 'clothes', 'laundry', 'parking', 'cash', 'restaurant', 'attraction', 'leisure', 'theater', 'home', 'church', 'art', 'monument', 'obelisk', 'cemetery', 'beach', 'sport', 'fair', 'boat'])
+const CAT_ICONS = new Set(['shield', 'connection', 'airport', 'cafe', 'castle', 'district', 'food', 'fuel', 'fun', 'grocery', 'museum', 'nature', 'night', 'shopping', 'spa', 'stay', 'temple', 'train', 'transit', 'viewpoint', 'gift', 'ticket', 'health', 'clothes', 'laundry', 'parking', 'cash', 'restaurant', 'attraction', 'leisure', 'theater', 'home', 'church', 'art', 'monument', 'obelisk', 'cemetery', 'beach', 'sport', 'fair', 'boat', 'passport', 'visa', 'license', 'file'])
 
 export const catKey = (label: string) => label.trim().toLowerCase()
 export const categoriaDi = (e: { category?: string }) => e.category?.trim() || 'Altro'
@@ -316,21 +316,23 @@ export function iconaSpesaDi(trip: Pick<Trip, 'days' | 'places' | 'categories' |
   return cat ? iconaCategoria(cat) : iconaSpesa(e)
 }
 
-/** Disco di una prenotazione: l'icona della categoria della sua tappa, altrimenti `fallback`. */
-export function iconaPrenotazione(trip: Pick<Trip, 'days' | 'places' | 'categories' | 'bookingLinks'>, bookingId: string, fallback: string): string {
-  const itemId = trip.bookingLinks?.find((l) => l.bookingId === bookingId)?.itemId
+/** Disco di una prenotazione: l'icona della categoria scelta a mano, poi quella della sua tappa, altrimenti `fallback`. */
+export function iconaPrenotazione(trip: Pick<Trip, 'days' | 'places' | 'categories' | 'bookingLinks'>, b: { id: string; category?: string }, fallback: string): string {
+  if (b.category) return iconaSpesaDi(trip, { label: '', category: b.category, source: { kind: 'booking', id: b.id } })
+  const itemId = trip.bookingLinks?.find((l) => l.bookingId === b.id)?.itemId
   const cat = itemId ? categoriaDellaTappa(trip, itemId) : ''
   return cat ? iconaCategoria(cat) : fallback
 }
 
 /**
- * Categoria di spesa di una prenotazione: quella del suo tipo («Attività» per biglietti e attività), ma se è collegata a una
+ * Categoria di spesa di una prenotazione: quella scelta nel foglio (0083). Senza una scelta, quella del suo tipo («Attività» per biglietti e attività), ma se è collegata a una
  * tappa la cui categoria (Museo, Teatro…) esiste anche tra le categorie di spesa del viaggio, vale quella: un museo resta «Museo».
  */
 export function categoriaPrenotazione(
   trip: Pick<Trip, 'days' | 'places' | 'categories' | 'bookingLinks' | 'expenseCategories'>,
-  b: { id: string; type: keyof typeof BOOKING_BUDGET_CATEGORY },
+  b: { id: string; type: keyof typeof BOOKING_BUDGET_CATEGORY; category?: string },
 ): string {
+  if (b.category?.trim()) return b.category.trim()
   const base = BOOKING_BUDGET_CATEGORY[b.type]
   if (base !== 'Attività' && base !== 'Altro') return base
   const itemId = trip.bookingLinks?.find((l) => l.bookingId === b.id)?.itemId

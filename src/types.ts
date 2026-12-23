@@ -461,9 +461,8 @@ export interface Documento {
   /** Viaggiatori che lo vedono quando è «selected». */
   access: string[]
   links: { kind: DocKind; refId: string }[]
-  /** Categoria facoltativa (0082) e icona scelta per lei. */
+  /** Categoria (di spesa) del viaggio, facoltativa (0083). Con un costo vale quella della spesa: `categoriaDocumento`. */
   category?: string
-  categoryIcon?: string
   createdAt: string
   changedAt?: string
 }
@@ -540,6 +539,8 @@ export interface Booking {
   splitMode?: 'percent' | 'fixed'
   splitShares?: ExpenseShare[]
   payerAmounts?: ExpensePayer[]
+  /** Categoria di spesa scelta a mano (0083); senza, la decide `categoriaPrenotazione`. */
+  category?: string
 }
 
 export type TimeKind = 'fixed' | 'window' | 'indicative' | 'unspecified'
