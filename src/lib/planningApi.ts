@@ -219,15 +219,18 @@ export interface DocumentoInput {
   name: string
   visibility: Visibilita
   access: string[]
-  /** Categoria di spesa del viaggio (0083). Con un costo non serve: arriva dalla spesa. */
-  category?: CategoriaScelta | null
+  /** Categoria di spesa del viaggio (0083), obbligatoria (0084). */
+  category: CategoriaScelta
+  /** riceve l'id della categoria, trovata o creata: la spesa del documento usa lo stesso */
+  onCategoria?: (id: string) => void
   link?: { kind: DocKind; refId: string }
 }
 
 /** Carica il file una volta e crea il documento con visibilità e (se c'è) il primo collegamento. Serve la rete. */
 export async function createDocument(tripId: string, input: DocumentoInput, categorie: Category[]): Promise<void> {
   const db = client()
-  const categoria = await categoriaDaCollegare(tripId, input.category ?? null, categorie)
+  const categoria = await categoriaDaCollegare(tripId, input.category, categorie)
+  if (categoria) input.onCategoria?.(categoria)
   const id = input.id ?? crypto.randomUUID()
   const path = await uploadBookingFile(tripId, input.file, `doc/${id}`)
   const fail = async (e: { message: string }) => {

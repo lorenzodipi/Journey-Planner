@@ -2927,7 +2927,6 @@
  "Tu e altre {n} persone": "You and {n} others",
  "Timbro o visto": "Stamp or visa",
  "Patente o tessera": "Licence or card",
- "Categoria (facoltativa)": "Category (optional)",
  "Cerca nome o categoria": "Search name or category",
  "Nessun documento trovato": "No documents found",
  "Prova con un’altra categoria o togli i filtri.": "Try another category or clear the filters.",
@@ -2944,6 +2943,7 @@
  "Visto": "Visa",
  "Biglietti": "Tickets",
  "Patente": "Driving licence",
- "Senza una categoria la spesa va in «Altro».": "Without a category the expense goes to “Other”.",
- "Arriva dalla tappa: puoi cambiarla.": "It comes from the stop: you can change it."
+ "Arriva dalla tappa: puoi cambiarla.": "It comes from the stop: you can change it.",
+ "Scegli una categoria: se nessuna va bene, usa «Altro».": "Choose a category: if none fits, use “Other”.",
+ "Scrivi il nome della nuova categoria, o scegline un’altra.": "Write the new category’s name, or choose another one."
 }

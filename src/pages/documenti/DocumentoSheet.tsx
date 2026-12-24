@@ -31,8 +31,6 @@ export interface CostoDoc {
   paidBy: string
 }
 
-const CATEGORIA_DEFAULT = 'Altro'
-
 export const costoVuoto = (trip: Trip, me?: string): CostoDoc => ({
   importo: '',
   valuta: trip.baseCurrency,
@@ -48,7 +46,7 @@ export const costoDi = (e: Expense, base: string): CostoDoc => ({
 export const spesaDelDocumento = (trip: Trip, docId: string) => trip.expenses.find((e) => e.source?.kind === 'document' && e.source.id === docId)
 
 /** Spesa pronta da salvare, oppure il messaggio che dice cosa manca. `null` = nessun costo scritto. */
-export function spesaDaCosto(trip: Trip, c: CostoDoc, nome: string, docId: string, categoria: { label: string; icon?: string } | null, esistente?: Expense): { input: ExpenseInput } | { errore: string } | null {
+export function spesaDaCosto(trip: Trip, c: CostoDoc, nome: string, docId: string, categoria: { label: string; icon?: string }, esistente?: Expense): { input: ExpenseInput } | { errore: string } | null {
   if (!c.importo.trim()) return null
   const amount = parseAmount(c.importo)
   if (amount === null || !(amount > 0)) return { errore: tt('L\'importo non è chiaro: scrivi per esempio 45,90.') }
@@ -64,8 +62,8 @@ export function spesaDaCosto(trip: Trip, c: CostoDoc, nome: string, docId: strin
     input: {
       ...(esistente ? {} : { id: crypto.randomUUID() }),
       label: nome,
-      category: categoria?.label || CATEGORIA_DEFAULT,
-      ...(categoria?.icon ? { categoryIcon: categoria.icon } : {}),
+      category: categoria.label,
+      ...(categoria.icon ? { categoryIcon: categoria.icon } : {}),
       amount,
       currency: c.valuta,
       fxRate: c.valuta !== trip.baseCurrency ? rate : null,
@@ -118,9 +116,17 @@ const daSalvare = (trip: Trip, s: SceltaCategoria) => {
   const icon = iconaDaSalvare(trip, s)
   return s.label.trim() ? { label: s.label.trim(), ...(icon ? { icon } : {}) } : null
 }
-/** La categoria del documento è quella della sua spesa: una sola scelta, la stessa lista di «Nuova spesa». */
-const Categoria = ({ trip, value, onChange, costo }: { trip: Trip; value: SceltaCategoria; onChange: (s: SceltaCategoria) => void; costo: CostoDoc }) => (
-  <CampoCategoria trip={trip} value={value} onChange={onChange} facoltativa suggerite={CATEGORIE_DOCUMENTO} aiuto={costo.importo.trim() && !value.label.trim() ? tt('Senza una categoria la spesa va in «Altro».') : undefined} />
+const mancaCategoria = (s: SceltaCategoria) => (s.nuova ? tt('Scrivi il nome della nuova categoria, o scegline un’altra.') : tt('Scegli una categoria: se nessuna va bene, usa «Altro».'))
+/** Porta il messaggio sotto gli occhi: i riquadri possono essere fuori dalla parte visibile del foglio. */
+const mostraErrore = () =>
+  requestAnimationFrame(() => {
+    const campo = document.querySelector<HTMLInputElement>('dialog[open] .k-ChecklistNuova input:not([type=radio])')
+    campo?.focus()
+    ;(campo ?? document.querySelector('dialog[open] .k-ChecklistNuova .fa-help.bad'))?.scrollIntoView({ block: 'center' })
+  })
+/** Obbligatoria (0084). La categoria del documento è quella della sua spesa: una sola scelta, la stessa lista di «Nuova spesa». */
+const Categoria = ({ trip, value, onChange, errore }: { trip: Trip; value: SceltaCategoria; onChange: (s: SceltaCategoria) => void; errore: string }) => (
+  <CampoCategoria trip={trip} value={value} onChange={onChange} suggerite={CATEGORIE_DOCUMENTO} errore={errore || undefined} />
 )
 
 const first = (trip: Trip, id: string) => trip.travelers.find((p) => p.id === id)?.name.split(/\s+/)[0] ?? '—'
@@ -170,6 +176,7 @@ export function NuovoDocumentoSheet({ trip, link, onClose }: { trip: Trip; link?
   const [file, setFile] = useState<File | null>(null)
   const [nome, setNome] = useState('')
   const [cat, setCat] = useState(() => sceltaCategoria())
+  const [catErr, setCatErr] = useState('')
   const [vis, setVis] = useState<Visibilita>('all')
   const [access, setAccess] = useState<string[]>([])
   const [error, setError] = useState('')
@@ -182,26 +189,29 @@ export function NuovoDocumentoSheet({ trip, link, onClose }: { trip: Trip; link?
     if (!file) return setError(tt('Scegli un file: una foto o un PDF.'))
     const bad = checkFile(file) || controllaVisibilita(vis, access)
     if (bad) return setError(bad)
+    const categoria = daSalvare(trip, cat)
+    if (!categoria) return setError(''), setCatErr(mancaCategoria(cat)), void mostraErrore()
     const docId = crypto.randomUUID()
     const nomeDoc = nome.trim() || file.name.replace(/\.[^.]+$/, '')
-    const spesa = spesaDaCosto(trip, costo, nomeDoc, docId, daSalvare(trip, cat))
+    const spesa = spesaDaCosto(trip, costo, nomeDoc, docId, categoria)
     if (spesa && 'errore' in spesa) return setError(spesa.errore)
     setBusy(true)
+    let categoryId: string | undefined
     const m = await t.createDocument(trip.id, {
       id: docId,
       file,
       name: nomeDoc,
       visibility: vis,
       access,
-      // con un costo la categoria sta sulla spesa, e il server la riporta sul documento
-      ...(spesa ? {} : { category: daSalvare(trip, cat) }),
+      category: categoria,
+      onCategoria: (id) => (categoryId = id),
       ...(link ? { link } : {}),
     })
     if (m) {
       setBusy(false)
       return setError(m)
     }
-    const ms = spesa && 'input' in spesa ? await t.createExpense(trip.id, spesa.input) : null
+    const ms = spesa && 'input' in spesa ? await t.createExpense(trip.id, { ...spesa.input, ...(categoryId ? { categoryId } : {}) }) : null
     setBusy(false)
     showToast(ms ? tt('Documento caricato, ma il costo no: {v0}', { v0: /source_kind|check/i.test(ms) ? tt('serve la migrazione 0040 del database.') : ms }) : spesa ? tt('Documento e spesa salvati') : tt('Documento caricato'))
     onClose()
@@ -238,7 +248,7 @@ export function NuovoDocumentoSheet({ trip, link, onClose }: { trip: Trip; link?
           </Pulsante>
         </div>
         <Campo label={tt('Nome')} value={nome} onChange={setNome} placeholder={tt('es. Assicurazione di viaggio')} maxLength={120} />
-        <Categoria trip={trip} value={cat} onChange={setCat} costo={costo} />
+        <Categoria trip={trip} value={cat} onChange={(c) => (setCat(c), setCatErr(''))} errore={catErr} />
         <CostoDocumento trip={trip} value={costo} onChange={setCosto} />
         <ScegliVisibilita trip={trip} vis={vis} access={access} onChange={(v, a) => (setVis(v), setAccess(a))} />
         {!online ? <span className="fa-help">{tt('Sei offline: carica il documento quando c’è rete.')}</span> : null}
@@ -278,6 +288,7 @@ export function DocumentoDettaglio({ trip, doc, onClose }: { trip: Trip; doc: Do
   const nomeNuovo = nome.trim()
   const nomeCambiato = mio && nomeNuovo !== '' && nomeNuovo !== doc.name
   const [cat, setCat] = useState(() => sceltaCategoria(categoriaDocumento(trip, doc)))
+  const [catErr, setCatErr] = useState('')
   const catNuova = daSalvare(trip, cat)
   const catCambiata = catKey(catNuova?.label ?? '') !== catKey(categoriaDocumento(trip, doc) ?? '')
   const conCosto = costo.importo.trim() !== ''
@@ -301,6 +312,7 @@ export function DocumentoDettaglio({ trip, doc, onClose }: { trip: Trip; doc: Do
   async function salva() {
     if (senzaFile) return showToast(tt('Il documento ha bisogno di un file: scegline uno.'))
     if (mio && nome.trim() === '') return showToast(tt('Scrivi un nome per il documento.'))
+    if ((mio || conCosto) && !catNuova) return setCatErr(mancaCategoria(cat)), void mostraErrore()
     if (fileNuovo) {
       const bad = checkFile(fileNuovo)
       if (bad) return showToast(bad)
@@ -319,7 +331,7 @@ export function DocumentoDettaglio({ trip, doc, onClose }: { trip: Trip; doc: Do
         if (!ok) return
       }
     }
-    const r = costo.importo.trim() ? spesaDaCosto(trip, costo, mio && nomeNuovo ? nomeNuovo : doc.name, doc.id, catNuova, spesa) : null
+    const r = conCosto && catNuova ? spesaDaCosto(trip, costo, mio && nomeNuovo ? nomeNuovo : doc.name, doc.id, catNuova, spesa) : null
     if (r && 'errore' in r) return showToast(r.errore)
     setBusy(true)
     let m: string | null = null
@@ -429,7 +441,7 @@ export function DocumentoDettaglio({ trip, doc, onClose }: { trip: Trip; doc: Do
         ) : (
           <Interruttore label={tt('Disponibile offline')} hint={tt('Solo con il premium.')} isSelected={false} onChange={() => setPremiumAperto(true)} />
         )}
-        {mio || conCosto ? <Categoria trip={trip} value={cat} onChange={setCat} costo={costo} /> : null}
+        {mio || conCosto ? <Categoria trip={trip} value={cat} onChange={(c) => (setCat(c), setCatErr(''))} errore={catErr} /> : null}
         <CostoDocumento trip={trip} value={costo} onChange={setCosto} />
         {mio ? (
           <>

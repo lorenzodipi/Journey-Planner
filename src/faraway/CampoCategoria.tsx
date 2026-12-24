@@ -28,15 +28,14 @@ export const sceltaCategoria = (label = ''): SceltaCategoria => ({ label, nuova:
 export const iconaDaSalvare = (trip: Pick<Trip, 'expenseCategories'>, s: SceltaCategoria): string | undefined =>
   s.nuova && s.label.trim() ? (s.icona ?? (trip.expenseCategories.some((c) => catKey(c.label) === catKey(s.label)) ? undefined : iconaDalNome(s.label))) : undefined
 
-export function CampoCategoria({ trip, value, onChange, facoltativa, suggerite = [], aiuto }: {
+export function CampoCategoria({ trip, value, onChange, suggerite = [], aiuto, errore }: {
   trip: Pick<Trip, 'expenseCategories'>
   value: SceltaCategoria
   onChange: (s: SceltaCategoria) => void
-  /** toccando di nuovo la scelta la si toglie */
-  facoltativa?: boolean
   /** altre categorie da proporre finché il viaggio non le ha */
   suggerite?: readonly string[]
   aiuto?: string
+  errore?: string
 }) {
   const personali = trip.expenseCategories.filter((c) => !c.archived || catKey(c.label) === catKey(value.label)).map((c) => c.label).filter((l) => !CATEGORIE_BASE.some((b) => catKey(b.label) === catKey(l)))
   const altre = suggerite.filter((s) => !personali.some((p) => catKey(p) === catKey(s)))
@@ -45,14 +44,14 @@ export function CampoCategoria({ trip, value, onChange, facoltativa, suggerite =
   const opzioni = !value.nuova && value.label && !scelte.some((c) => catKey(c) === catKey(value.label)) ? [...scelte, value.label] : scelte
   return (
     <Riquadri<string>
-      label={facoltativa ? t('Categoria (facoltativa)') : t('Categoria')}
+      label={t('Categoria')}
       cols={4}
       value={value.nuova ? NUOVA : (opzioni.find((c) => catKey(c) === catKey(value.label)) ?? '')}
-      deselezionabile={facoltativa}
       onChange={(c) => {
-        if (!c && !facoltativa) return
+        if (!c) return
         onChange(c === NUOVA ? { label: '', nuova: true, icona: null } : sceltaCategoria(c))
       }}
+      error={errore}
       options={[...opzioni.map((c) => ({ value: c, label: nomeCategoria(c), glifo: glifoSpesa(c) })), { value: NUOVA, label: t('Nuova…'), glifo: 'g-plus' }]}
     >
       {value.nuova ? <Campo label={t('Nuova categoria')} hideLabel value={value.label} onChange={(label) => onChange({ ...value, label })} placeholder={t('es. Souvenir')} maxLength={40} autoFocus /> : null}

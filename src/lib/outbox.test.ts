@@ -93,6 +93,12 @@ describe('coda offline: vista locale', () => {
     expect(third.ops).toHaveLength(2)
   })
 
+  it('la categoria appena creata con il documento non si crea un\'altra volta (0084)', () => {
+    const e = expenseEntry(trip, { ...input, category: 'Garanzie', categoryIcon: 'cash', categoryId: 'nuova' })
+    expect(e.ops.some((o) => 'table' in o && o.table === 'expense_categories')).toBe(false)
+    expect(e.local).toMatchObject({ expense: { category: 'Garanzie', categoryId: 'nuova' } })
+  })
+
   it('senza categoria: nessuna categoria creata e spesa senza collegamento', () => {
     const e = expenseEntry(trip, { ...input, category: '  ' })
     expect(e.ops).toHaveLength(2)

@@ -1902,6 +1902,28 @@ await runMigration('0079_togliere_una_persona.sql') // si può rilanciare
   await db.query(`insert into bookings (trip_id,type,title,category_id) values ($1,'other','b',$2)`, [tid, museo])
   await throws('0083 né se la usa una prenotazione', () => db.query(`update expense_categories set deleted_at=now() where id=$1`, [museo]))
   await throws('0083 la funzione interna è chiusa', () => db.query('select categoria_documento_da_spesa()'))
+  // 0084: categoria obbligatoria. Un documento di prima, senza categoria, resta e si può ancora modificare
+  const prima = await nuovo('prima.pdf', 'all', null)
+  await asUser(null, 'postgres')
+  await runMigration('0084_documento_categoria_obbligatoria.sql')
+  await runMigration('0084_documento_categoria_obbligatoria.sql') // si può rilanciare
+  await asUser(P)
+  await throws('0084 documento nuovo senza categoria', () => nuovo('no.pdf', 'all', null))
+  await throws('0084 la categoria non si toglie', () => db.query(`update documents set category_id=null where id=$1`, [d1]))
+  await throws('0084 nemmeno una categoria di un altro viaggio', () => nuovo('no2.pdf', 'all', fuori))
+  const via = await cat('Via')
+  await db.query(`update expense_categories set deleted_at=now() where id=$1`, [via])
+  await throws('0084 né una categoria eliminata', () => nuovo('no3.pdf', 'all', via))
+  await db.query(`update documents set name='Rinominato' where id=$1`, [prima])
+  check('0084 il documento di prima si rinomina', (await uno(`select name from documents where id=$1`, [prima])).name === 'Rinominato')
+  await db.query(`update documents set category_id=$2 where id=$1`, [prima, salute])
+  check('0084 e riceve la sua categoria', (await dc(prima)) === salute)
+  await spesa(prima, null)
+  check('0084 una spesa senza categoria non toglie quella del documento', (await dc(prima)) === salute)
+  await throws('0084 la funzione interna è chiusa', () => db.query('select documento_con_categoria()'))
+  await asUser(null, 'postgres')
+  await db.query(`delete from trips where id=$1`, [tid])
+  check('0084 il viaggio si elimina ancora', (await db.query(`select 1 from documents where trip_id=$1`, [tid])).rows.length === 0)
 }
 
 // service_role (script di import): solo le tabelle concesse, nessuna cancellazione

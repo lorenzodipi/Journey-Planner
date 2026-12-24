@@ -264,6 +264,8 @@ export interface ExpenseInput {
   category: string
   /** Icona scelta per una categoria nuova (0041). */
   categoryIcon?: string
+  /** Id della categoria, se è appena stata creata salvando il documento (0084): non va creata un'altra volta. */
+  categoryId?: string
   amount: number
   currency: string
   fxRate: number | null

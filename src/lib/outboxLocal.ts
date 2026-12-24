@@ -96,9 +96,11 @@ export function expenseEntry(
   existing?: Expense,
 ): { ops: Op[]; local: Local; label: string } {
   const id = existing?.id ?? input.id ?? newId()
-  const picked = pickExpenseCategory(trip.expenseCategories, input.category)
+  const picked = input.categoryId
+    ? { category: trip.expenseCategories.find((c) => c.id === input.categoryId) ?? { id: input.categoryId, label: input.category.trim() }, isNew: false }
+    : pickExpenseCategory(trip.expenseCategories, input.category)
   const isNew = picked.isNew
-  const cambiaIcona = !!picked.category && !!input.categoryIcon && (isNew || picked.category.icon !== input.categoryIcon)
+  const cambiaIcona = !input.categoryId && !!picked.category && !!input.categoryIcon && (isNew || picked.category.icon !== input.categoryIcon)
   const category = cambiaIcona && picked.category ? { ...picked.category, icon: input.categoryIcon } : picked.category
   // le colonne della 0028 si scrivono se servono o se il database le ha già (la spesa letta le porta)
   const hasNew = existing?.splitMode !== undefined || existing?.fxManual !== undefined
