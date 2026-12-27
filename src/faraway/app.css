@@ -1340,3 +1340,24 @@ dialog.fa-mod:focus{outline:none}
 .fa-miouser>:first-child{flex:1 1 10em}
 .fa-miouser>:last-child{width:auto}
 @media (min-width:840px){.fa-stretta{max-width:480px;width:100%;margin-inline:auto}}
+/* «Viaggio attuale» in Altro (CartaViaggio): illustrazione alta 224 px, il testo parte a 152 px e scende, mai verso l'alto.
+   La velatura è legata al testo: sotto la prima riga è già all'88%, leggibile su qualunque illustrazione. Uguale in chiaro e in scuro. */
+.fa-viaggio{position:relative;overflow:hidden;border-radius:var(--radius-xl);background:var(--notte);color:#FFFFFF}
+.fa-viaggio .foto{position:absolute;inset:0 0 auto;height:224px}
+.fa-viaggio .foto img{object-position:65% 30%}
+.fa-viaggio .logo{position:absolute;z-index:1;top:16px;right:16px;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#FFFFFF}
+.fa-viaggio .logo svg{width:24px;height:28px}
+.fa-viaggio .corpo{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:152px 24px 24px;background:linear-gradient(to bottom,#04355A00 80px,#04355AE0 152px,var(--notte) 216px)}
+.fa-viaggio p{margin:0;overflow-wrap:break-word}
+.fa-viaggio .testa{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.fa-viaggio .et{margin-bottom:-4px;font:600 14px/20px var(--font-sans)}
+.fa-viaggio h2{margin:0;overflow-wrap:normal;font:500 40px/44px var(--font-display);letter-spacing:-.01em}
+.fa-viaggio h2.spezza{overflow-wrap:anywhere}
+.fa-viaggio h2.lungo{font:500 28px/32px var(--font-display)}
+.fa-viaggio .date{font:600 15px/22px var(--font-sans)}
+.fa-viaggio .sec{font:400 14px/20px var(--font-sans);color:#D3E8F9;text-wrap:pretty}
+.fa-viaggio .conti{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding-top:16px;border-top:1px solid #D3E8F952}
+.fa-viaggio .soldi{flex:1 1 9em;min-width:0;font-size:15px}
+.fa-viaggio .soldi .sec{text-wrap:balance}
+.fa-viaggio .gente{display:grid;margin-left:auto;justify-items:end;gap:4px;font:600 14px/20px var(--font-sans)}
+.fa-viaggio .sole .gente{display:flex;margin-left:0;align-items:center;gap:8px}

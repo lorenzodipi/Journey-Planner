@@ -1,20 +1,20 @@
-// Altro (mock Fa-36, #42): «Viaggio attuale» con il simbolo, account, righe del viaggio con riepiloghi calcolati e sezione Faraway.
+// Altro (mock Fa-36, #42): «Viaggio attuale» (CartaViaggio), account, righe del viaggio con riepiloghi calcolati e sezione Faraway.
 import { useState, type ReactNode } from 'react'
 import { DiscoGlifo, DiscoSprite, GLIFI } from '../../faraway/DiscoSprite'
 import { useLocation } from 'wouter'
 import { useAmici } from '../../state/amici'
 import { useAuth } from '../../lib/auth'
-import { cittaDelViaggio, periodo, personeText, riepilogoAlloggi, riepilogoBudget, riepilogoCambio, riepilogoChecklist, riepilogoDocumenti, riepilogoPrenotazioni, riepilogoTrasportiAltro, riepilogoVoli, rigaBudgetValute, viaggiText } from '../../lib/altro'
+import { personeText, riepilogoAlloggi, riepilogoBudget, riepilogoCambio, riepilogoChecklist, riepilogoDocumenti, riepilogoPrenotazioni, riepilogoTrasportiAltro, riepilogoVoli, viaggiText } from '../../lib/altro'
 import { presenti } from '../../lib/presenti'
 import { riassunto } from '../../lib/spese'
 import { paginaPermessa, soloLettura } from '../../lib/ruolo'
 import { discOf, initials, useMe } from '../../state/me'
 import { useTrip, useTrips } from '../../state/trip'
 import { FxForm } from '../../ui/FxForm'
-import { Avatar, Avatars, Campo, Pillola, Pulsante, PulsanteIcona } from '../../faraway/base'
+import { Avatar, Campo, Pillola, PulsanteIcona } from '../../faraway/base'
+import { CartaViaggio } from './CartaViaggio'
 import { RisultatiRicerca } from './RicercaPage'
 import { Foglio } from '../../faraway/Foglio'
-import { Simbolo } from '../../faraway/Home'
 import { Riga } from '../../faraway/Righe'
 import { Affianca, BarraGrande, Colonna, Schermata } from '../../faraway/shell'
 import { ViaggioSheet } from '../viaggio/ViaggioSheet'
@@ -39,8 +39,6 @@ export function AltroPage() {
   const nome = me?.name || auth.profileName || (email ? email.split('@')[0].replace(/^./, (c) => c.toUpperCase()) : tt('Anteprima demo'))
   const owner = trip.myRole === undefined || trip.myRole === 'owner'
   const lettura = soloLettura(trip)
-  const citta = cittaDelViaggio(trip)
-  const people = presenti(trip.travelers).map((p) => ({ initials: initials(p.name), n: discOf(trip, p.id) }))
 
   const righe: { icon: string | ReactNode; title: string; sub: string; to?: string; onPress?: () => void }[] = [
     { icon: 'i-sez-bed', title: tt('Alloggi'), sub: riepilogoAlloggi(trip), to: '/altro/alloggi' },
@@ -86,25 +84,7 @@ export function AltroPage() {
         <Affianca>
           {/* pieghevole aperto: a sinistra il viaggio attuale e Faraway, a destra account e sezioni del viaggio */}
           <Colonna lato="sinistra">
-            <section aria-label={tt('Viaggio attuale')} style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 8, padding: 24, borderRadius: 'var(--radius-xl)', background: 'var(--tinta-azzurro)', color: 'var(--on-tinta)', border: '1px solid var(--bordo-azzurro)' }}>
-              <Simbolo style={{ position: 'absolute', right: 18, top: 16, width: 46, height: 54 }} />
-              <p className="fa-m" style={{ margin: 0, color: 'var(--on-tinta-muted)' }}>{tt('Viaggio attuale')}</p>
-              <h2 data-adatta="" style={{ margin: 0, paddingRight: 56, font: '500 32px/36px var(--font-display)' }}>{trip.title}</h2>
-              <p data-adatta="" style={{ margin: 0, font: '600 15px/22px var(--font-sans)' }}>{periodo(trip)}</p>
-              {citta ? <p style={{ margin: 0, font: '400 14px/20px var(--font-sans)', color: 'var(--on-tinta-muted)' }}>{citta}</p> : null}
-              {lettura ? null : <p style={{ margin: 0, font: '400 14px/20px var(--font-sans)', color: 'var(--on-tinta-muted)' }}>{rigaBudgetValute(trip)}</p>}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
-                <Avatars people={people.slice(0, 4)} />
-                <span style={{ font: '600 14px/20px var(--font-sans)' }}>{personeText(presenti(trip.travelers).length)}</span>
-              </div>
-              {owner ? (
-                <div style={{ marginTop: 8 }}>
-                  <Pulsante color="secondary" iconLeading="pencil" onPress={() => setEdit(true)}>
-                    {tt('Modifica dati del viaggio')}
-                  </Pulsante>
-                </div>
-              ) : null}
-            </section>
+            <CartaViaggio trip={trip} onModifica={owner ? () => setEdit(true) : undefined} />
           </Colonna>
           <Colonna lato="destra" alta>
             <section className="fa-list" aria-label={tt('Account')}>

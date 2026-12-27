@@ -18,13 +18,15 @@ export function periodo(trip: Pick<Trip, 'startDate' | 'endDate' | 'days'>): str
   return `${formatShort(trip.startDate)} – ${formatShort(trip.endDate)} · ${plural(trip.days.length, tt('giorno'), tt('giorni'))}`
 }
 
-/** «Budget 5.000,00 € · valuta di casa EUR, viaggio in JPY» (con più paesi: tutte le valute del viaggio). */
-export function rigaBudgetValute(trip: Pick<Trip, 'budgetLimit' | 'budgets' | 'baseCurrency' | 'localCurrency' | 'fxRates' | 'countries'>): string {
+/** «Budget 5.000,00 €» e «valuta di casa EUR, viaggio in JPY» (con più paesi: tutte le valute del viaggio), su due righe nella card del viaggio. */
+export function budgetEValute(trip: Pick<Trip, 'budgetLimit' | 'budgets' | 'baseCurrency' | 'localCurrency' | 'fxRates' | 'countries'>): { budget: string; valute: string } {
   const base = trip.baseCurrency
   const altre = tripCurrencies(trip).filter((c) => c !== base)
-  const valute = altre.length ? tt('valuta di casa {base}, viaggio in {v1}', { base, v1: altre.join(', ') }) : tt('valuta {base}', { base })
   const budget = budgetTotale(trip).importo
-  return budget ? tt('Budget {v0} · {valute}', { v0: formatMoney(budget, base), valute }) : tt('Nessun budget · {valute}', { valute })
+  return {
+    budget: budget ? tt('Budget {v0}', { v0: formatMoney(budget, base) }) : tt('Nessun budget'),
+    valute: altre.length ? tt('valuta di casa {base}, viaggio in {v1}', { base, v1: altre.join(', ') }) : tt('valuta {base}', { base }),
+  }
 }
 
 export function riepilogoAlloggi(trip: Pick<Trip, 'stays'>): string {

@@ -11,6 +11,13 @@ describe('riepiloghi di Altro', () => {
     expect(a.riepilogoAlloggi({ stays })).toBe('A e altri 2')
     expect(a.riepilogoAlloggi({ stays: [stays[0]] })).toBe('B')
   })
+  it('budget e valute su due righe', () => {
+    const base = { baseCurrency: 'EUR', localCurrency: 'JPY' } as never as Parameters<typeof a.budgetEValute>[0]
+    const r = a.budgetEValute({ ...base, budgetLimit: 8900 })
+    expect(r.budget).toMatch(/^Budget 8\.?900,00/)
+    expect(r.valute).toBe('valuta di casa EUR, viaggio in JPY')
+    expect(a.budgetEValute({ ...base, localCurrency: 'EUR' })).toEqual({ budget: 'Nessun budget', valute: 'valuta EUR' })
+  })
   it('budget in percentuale', () => {
     expect(a.riepilogoBudget(3300, 5000, 'EUR')).toMatch(/^66% di 5\.?000,00/)
     expect(a.riepilogoBudget(0, undefined, 'EUR')).toBe('Imposta un limite di spesa')
