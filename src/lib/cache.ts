@@ -1,5 +1,4 @@
 import type { Trip } from '../types'
-import { clearBookingCache } from './bookingFiles'
 
 // Copia locale dei viaggi per aprire l'app anche senza rete (sola lettura).
 // Per ora basta localStorage; nello Sprint 4 passerà a IndexedDB insieme alla
@@ -35,16 +34,6 @@ export function saveSnapshot(trips: Trip[]): void {
     localStorage.setItem(CACHE_KEY, JSON.stringify({ trips, savedAt: Date.now() } satisfies Snapshot))
   } catch {
     // quota piena o storage bloccato: l'app funziona comunque online
-  }
-}
-
-export function clearSnapshot(): void {
-  clearBookingCache() // anche i biglietti salvati sul telefono
-  try {
-    localStorage.removeItem(CACHE_KEY)
-    localStorage.removeItem(ACTIVE_KEY)
-  } catch {
-    // ignorato
   }
 }
 

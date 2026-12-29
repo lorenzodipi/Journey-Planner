@@ -32,7 +32,7 @@ vi.mock('./db', () => ({ NON_ANCORA_ATTIVA: '',
     from: (table: string) => {
       calls.push(table)
       const q: Record<string, unknown> = {}
-      for (const m of ['select', 'is', 'order']) q[m] = () => q
+      for (const m of ['select', 'is', 'order', 'gte', 'limit']) q[m] = () => q
       // i dati si fotografano alla richiesta; `cancello` trattiene la risposta (per le risposte che arrivano al contrario)
       const data = rows[table] ?? []
       const attesa = cancello && table === cancelloTabella ? cancello : Promise.resolve()

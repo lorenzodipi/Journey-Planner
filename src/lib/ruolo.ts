@@ -1,5 +1,5 @@
 // Visualizzatore (0049): vede il viaggio in sola lettura e non ne fa parte. Niente Luoghi, Spese, Budget, Cambio,
-// Prenotazioni, Documenti, Checklist, Registro; niente pulsanti per modificare. I dati che non deve vedere non gli
+// Prenotazioni, Documenti, Checklist; niente pulsanti per modificare. I dati che non deve vedere non gli
 // arrivano proprio (RLS): qui si tolgono le pagine e i pulsanti.
 import type { Trip } from '../types'
 
@@ -9,7 +9,7 @@ export function soloLettura(trip: Pick<Trip, 'myRole'> | null | undefined): bool
 }
 
 /** Pagine che il visualizzatore non apre (prefissi delle rotte). */
-const VIETATE = ['/luoghi', '/mappa', '/spese', '/altro/budget', '/altro/spese', '/altro/checklist', '/altro/prenotazioni', '/altro/documenti', '/altro/registro']
+const VIETATE = ['/luoghi', '/mappa', '/spese', '/altro/budget', '/altro/spese', '/altro/checklist', '/altro/prenotazioni', '/altro/documenti']
 
 /** Se il visualizzatore può aprire questa pagina. */
 export function paginaPermessa(path: string, trip: Pick<Trip, 'myRole'> | null | undefined): boolean {

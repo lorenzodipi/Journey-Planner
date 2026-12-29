@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Trip } from '../types'
-import { dipendenze, quandoModifica, rigaRegistro, ultimaModifica } from './registro'
+import { autore, dipendenze, quandoModifica, ultimaModifica } from './registro'
 
 const trip = {
   travelers: [{ id: 'g', name: 'Gaia Rossi', userId: 'u-g' }, { id: 'l', name: 'Lorenzo', userId: 'u-l' }],
@@ -21,7 +21,7 @@ describe('registro delle modifiche (#60)', () => {
     expect(ultimaModifica(trip, 'day_items', 'x', now, 'Asia/Tokyo')).toBeNull()
   })
   it('chiama «Tu» chi sono io e «ieri» il giorno prima', () => {
-    expect(rigaRegistro(trip, trip.activity![0], 'u-l')).toBe('Tu ha aggiunto la tappa «Cena»')
+    expect(autore(trip, 'u-l', 'u-l')).toBe('Tu')
     expect(quandoModifica('2026-11-22T08:00:00Z', now, 'Asia/Tokyo')).toBe('ieri 17:00')
   })
   it('elenca le dipendenze prima di eliminare', () => {

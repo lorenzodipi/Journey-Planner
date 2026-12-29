@@ -8,9 +8,8 @@ import { segnaRitorno } from './posizioni'
 /** Percorso attuale senza query («/giorni/d1»). */
 export const percorsoAttuale = () => '/' + location.hash.replace(/^#?\/?/, '').split('?')[0]
 
-/** Pagine che non salgono alla scheda della loro sezione: il Registro modifiche si apre dalle Impostazioni e torna lì. */
+/** Pagine che non salgono alla scheda della loro sezione (es. «Le mie spille» sale al Profilo). */
 const MADRE_PROPRIA: Record<string, string> = {
-  '/altro/registro': '/altro/impostazioni',
   '/altro/account/password': '/altro/account',
   '/altro/account/spille': '/altro/account',
   '/altro/account/amici': '/altro/account',
@@ -31,7 +30,7 @@ const PAGINE = [
   /^\/giorni(\/[^/]+)?$/,
   /^\/luoghi$/,
   /^\/spese(\/(budget|dettaglio|bilancio))?$/,
-  /^\/altro(\/(viaggiatori|alloggi|voli|trasporti|checklist|prenotazioni|documenti|registro|impostazioni|account))?$/,
+  /^\/altro(\/(viaggiatori|alloggi|voli|trasporti|checklist|prenotazioni|documenti|impostazioni|account))?$/,
   /^\/viaggi$/,
   /^\/altro\/account\/(password|amici)$/,
   /^\/(privacy|termini)$/,

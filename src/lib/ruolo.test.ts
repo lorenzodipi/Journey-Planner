@@ -13,7 +13,7 @@ describe('visualizzatore (0049)', () => {
     for (const p of ['/', '/giorni', '/giorni/abc', '/altro', '/altro/alloggi', '/altro/voli', '/altro/trasporti', '/altro/viaggiatori', '/altro/impostazioni', '/altro/account', '/viaggi']) expect(paginaPermessa(p, v)).toBe(true)
   })
   it('non vede Luoghi, Spese, Budget, Checklist, Prenotazioni, Documenti, Registro', () => {
-    for (const p of ['/luoghi', '/luoghi?vista=mappa', '/mappa', '/spese', '/spese/bilancio', '/spese/budget', '/altro/checklist?nuova=1', '/altro/prenotazioni', '/altro/documenti', '/altro/registro']) expect(paginaPermessa(p, v)).toBe(false)
+    for (const p of ['/luoghi', '/luoghi?vista=mappa', '/mappa', '/spese', '/spese/bilancio', '/spese/budget', '/altro/checklist?nuova=1', '/altro/prenotazioni', '/altro/documenti']) expect(paginaPermessa(p, v)).toBe(false)
   })
   it('chi fa parte del viaggio apre tutto', () => {
     expect(paginaPermessa('/spese', { myRole: 'editor' })).toBe(true)

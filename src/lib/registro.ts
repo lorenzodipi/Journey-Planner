@@ -1,13 +1,7 @@
-// Registro delle modifiche (#60): chi ha cambiato cosa e quando, e avviso d'impatto prima di eliminare.
-import type { Attivita, Trip } from '../types'
+// Registro delle modifiche (#60): chi ha cambiato per ultimo un elemento, e avviso d'impatto prima di eliminare.
+import type { Trip } from '../types'
 import { tappeDi } from './prenotazioni'
 import { LOCALE, t } from '../i18n'
-
-export const TABELLA_LABEL: Record<string, string> = {
-  places: t('il luogo'), days: t('il giorno'), day_items: t('la tappa'), stays: t('l’alloggio'), transports: t('il trasporto'), flights: t('il volo'),
-  bookings: t('la prenotazione'), expenses: t('la spesa'), checklist_items: t('la voce della checklist'), settlements: t('un rimborso'),
-}
-const AZIONE: Record<Attivita['action'], string> = { insert: t('ha aggiunto'), update: t('ha modificato'), delete: t('ha eliminato'), restore: t('ha ripristinato') }
 
 export function autore(trip: Pick<Trip, 'travelers'>, actor?: string, meId?: string): string {
   if (!actor) return t('Qualcuno')
@@ -33,12 +27,6 @@ export function ultimaModifica(trip: Pick<Trip, 'activity' | 'travelers'>, table
   if (!a) return null
   const verbo = a.action === 'insert' ? t('Aggiunto') : a.action === 'restore' ? t('Ripristinato') : t('Modificato')
   return t('{verbo} da {v1} · {v2}', { verbo, v1: autore(trip, a.actor, meId), v2: quandoModifica(a.at, now, tz) })
-}
-
-/** Riga leggibile del registro: «Gaia ha modificato la tappa «Cena»». */
-export function rigaRegistro(trip: Pick<Trip, 'travelers'>, a: Attivita, meId?: string): string {
-  const cosa = TABELLA_LABEL[a.table] ?? t('un elemento')
-  return `${autore(trip, a.actor, meId)} ${AZIONE[a.action]} ${cosa}${a.title ? ` «${a.title}»` : ''}`
 }
 
 export type TipoElemento = 'tappa' | 'luogo' | 'alloggio' | 'prenotazione' | 'trasporto' | 'volo'

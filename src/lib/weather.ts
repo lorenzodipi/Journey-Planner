@@ -255,7 +255,7 @@ export function saveForecast(c: CachedForecast): void {
   scriviCopie({ ...leggiCopie(), [c.key]: c })
 }
 
-/** Cancella tutte le copie del meteo (Dati sul telefono › Scarica di nuovo). */
+/** Cancella tutte le copie del meteo (serve ai test). */
 export function clearForecasts(): void {
   decodifica = null
   try {

@@ -9,6 +9,10 @@ import { t } from '../i18n'
 
 // Scritture e letture per checklist e prenotazioni.
 
+/** Quanto registro si scarica: gli ultimi 30 giorni, al massimo 500 righe. Sul database resta tutto. */
+const REGISTRO_GIORNI = 30
+const REGISTRO_MAX = 500
+
 export function queryPlanning(db: SupabaseClient) {
   return Promise.all([
     db.from('checklist_items').select('*').is('deleted_at', null),
@@ -23,7 +27,8 @@ export function queryPlanning(db: SupabaseClient) {
     db.from('ticket_codes').select('*').then((r) => (r.error && /ticket_codes|schema cache|does not exist/i.test(r.error.message) ? { ...r, data: [], error: null } : r)),
     // prima della migrazione 0031 niente collegamenti alle tappe: `data: null` = la tappa non è richiesta
     // prima della migrazione 0037 niente registro
-    db.from('activity_log').select('*').order('at', { ascending: false }).then((r) => (r.error ? { ...r, data: null, error: null } : r)),
+    // servono solo le modifiche recenti: per l'avviso «Questo elemento è cambiato» e per «Modificato da …» nella tappa
+    db.from('activity_log').select('*').gte('at', new Date(Date.now() - REGISTRO_GIORNI * 86400000).toISOString()).order('at', { ascending: false }).limit(REGISTRO_MAX).then((r) => (r.error ? { ...r, data: null, error: null } : r)),
     db.from('booking_items').select('*').then((r) => (r.error && /booking_items|schema cache|does not exist/i.test(r.error.message) ? { ...r, data: null, error: null } : r)),
     // la mia preferenza sui luoghi (0038); la riga è privata
     db.from('place_prefs').select('*').then((r) => (r.error ? { ...r, data: null, error: null } : r)),

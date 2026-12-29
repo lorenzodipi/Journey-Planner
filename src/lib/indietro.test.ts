@@ -13,11 +13,6 @@ describe('genitore', () => {
     expect(genitore('/altro/account/amici/cerca', '/altro/viaggiatori')).toBe('/altro/viaggiatori')
     expect(genitore('/viaggi')).toBe('/altro')
   })
-  it('il Registro modifiche torna alle Impostazioni, non ad Altro', () => {
-    expect(genitore('/altro/registro')).toBe('/altro/impostazioni')
-    expect(genitore('/altro/registro', '/altro/impostazioni')).toBe('/altro/impostazioni')
-    expect(genitore('/altro/registro', '/altro')).toBe('/altro')
-  })
   it('una pagina aperta da un\'altra pagina dell\'app torna a quella', () => {
     expect(genitore('/spese/budget', '/altro')).toBe('/altro')
     expect(genitore('/spese/budget', '/spese')).toBe('/spese')

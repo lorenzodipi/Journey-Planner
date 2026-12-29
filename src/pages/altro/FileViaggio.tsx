@@ -1,8 +1,6 @@
-// Dati sul telefono (#42, #45), copie e file, Google Maps: il contenuto di tre voci di Impostazioni.
+// Copie e file, Google Maps: il contenuto di due voci di Impostazioni.
 import { describeError } from '../../lib/db'
-import { useMemo, useState } from 'react'
-import { clearSnapshot, loadSnapshot } from '../../lib/cache'
-import { clearForecasts } from '../../lib/weather'
+import { useState } from 'react'
 import { buildExport, downloadJson, exportFileName, scaricaFile, serializeExport } from '../../lib/exportData'
 import { luoghiCsv, nomeFileLuoghi } from '../../lib/luoghiCsv'
 import { riepilogoViaggio } from '../../lib/ricerca'
@@ -10,58 +8,14 @@ import { esportaRiepilogo } from '../../lib/riepilogoImmagine'
 import { showToast } from '../../state/toast'
 import { useTrip, useTrips } from '../../state/trip'
 import { Pulsante } from '../../faraway/base'
-import type { useConferma } from '../../faraway/Foglio'
 import { Sv, type SvName } from '../../faraway/icons'
-import { useInCorso } from '../../faraway/Attesa'
-import { LOCALE, t as tt } from '../../i18n'
+import { t as tt } from '../../i18n'
 import { TrovaPosizioni } from '../luoghi/TrovaPosizioni'
 import { ImportaKmz } from './ImportaKmz'
 import { RipristinaFile } from './RipristinaFile'
 
-const clock = (ms: number) => new Date(ms).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })
-const when = (ms: number) => new Date(ms).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-
 const esportato = () => showToast(__NATIVE__ ? tt('File pronto: scegli dove salvarlo') : tt('File scaricato'))
 const nonEsportato = (e: unknown) => showToast(e ? describeError(e) : tt('Esportazione non riuscita'))
-
-/** «Aggiornati alle 12:14»: a che ora è stata salvata la copia sul telefono. */
-export function useAggiornati(): string {
-  const { trips, pending } = useTrips()
-  // la copia si rilegge solo quando può essere cambiata: è tutto il viaggio, non va letta a ogni tocco
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const savedAt = useMemo(() => loadSnapshot()?.savedAt, [trips, pending])
-  return savedAt ? tt('Aggiornati alle {v0}', { v0: clock(savedAt) }) : tt('Nessuna copia salvata')
-}
-
-export function DatiSulTelefono({ ask }: { ask: ReturnType<typeof useConferma>[0] }) {
-  const t = useTrips()
-  const build = typeof __BUILD_TIME__ === 'string' ? __BUILD_TIME__ : ''
-  const [occ, faiOcc] = useInCorso()
-  async function riscarica() {
-    const ok = await ask({
-      title: tt('Scaricare di nuovo i dati?'),
-      message: tt('Cancello la copia salvata sul telefono (dati, meteo, biglietti offline) e la riscarico. Serve la connessione.{v0}', { v0: t.pending > 0 ? tt(' Le modifiche da inviare restano in coda.') : '' }),
-      confirm: tt('Scarica di nuovo'),
-      cancel: tt('Annulla'),
-      destructive: false,
-    })
-    if (!ok) return
-    clearSnapshot()
-    clearForecasts()
-    await faiOcc('riscarica', () => t.refresh())
-    showToast(tt('Copia locale svuotata e riscaricata'))
-  }
-  return (
-    <>
-      <p className="fa-m">
-        {tt('{v0} · app del {v1}', { v0: t.pending === 0 ? tt('Nessuna modifica in coda') : t.pending === 1 ? tt('1 modifica in coda') : tt('{pending} modifiche in coda', { pending: t.pending }), v1: build ? when(Date.parse(build)) : 'sviluppo' })}
-      </p>
-      <Pulsante color="secondary" iconLeading="refresh" isLoading={occ === 'riscarica'} onPress={() => void riscarica()}>
-        {tt('Scarica di nuovo i dati')}
-      </Pulsante>
-    </>
-  )
-}
 
 function Azione({ icona, titolo, sotto, onTocca, aperta }: { icona: SvName; titolo: string; sotto: string; onTocca: () => void; aperta?: boolean }) {
   return (

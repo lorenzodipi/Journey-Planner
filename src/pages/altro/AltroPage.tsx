@@ -101,7 +101,7 @@ export function AltroPage() {
           <Colonna lato="sinistra">
             <h2 className="fa-h3" style={{ margin: '8px 0 0' }}>{tt('Faraway')}</h2>
             <div className="fa-list">
-              <Riga icon="i-azi-settings" title={tt('Impostazioni')} sub={t.pending > 0 ? tt('Aspetto, notifiche e dati · {v0} in coda', { v0: t.pending === 1 ? '1 modifica' : tt('{pending} modifiche', { pending: t.pending }) }) : tt('Aspetto, notifiche, lingua e dati')} onPress={() => navigate('/altro/impostazioni')} />
+              <Riga icon="i-azi-settings" title={tt('Impostazioni')} sub={tt('Aspetto, lingua, notifiche e file')} onPress={() => navigate('/altro/impostazioni')} />
             </div>
           </Colonna>
         </Affianca>

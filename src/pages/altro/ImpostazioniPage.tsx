@@ -1,5 +1,5 @@
-// Impostazioni: cinque sezioni di voci che si allungano sul posto, una alla volta (VoceImpostazioni.tsx). In fondo la versione.
-import { faBell, faCircleHalfStroke, faClock, faFileExport, faHourglassHalf, faLanguage, faMap, faMobileScreenButton, faPalette, faScaleBalanced, faUserPen, faUserShield } from '@fortawesome/free-solid-svg-icons'
+// Impostazioni: quattro sezioni di voci che si allungano sul posto, una alla volta (VoceImpostazioni.tsx). In fondo la versione.
+import { faBell, faCircleHalfStroke, faClock, faFileExport, faHourglassHalf, faLanguage, faMap, faPalette, faScaleBalanced, faUserShield } from '@fortawesome/free-solid-svg-icons'
 import { NOTIFICHE_TESTI, useNotifichePrefs } from '../../lib/prefs'
 import { useFormati } from '../../lib/formati'
 import { useThemePref, type ThemePref } from '../../lib/theme'
@@ -14,7 +14,7 @@ import { useConferma } from '../../faraway/Foglio'
 import { showToast } from '../../state/toast'
 import { DiscoGlifo } from '../../faraway/DiscoSprite'
 import { missingPosition } from '../../state/positionJob'
-import { CopieEFile, DatiSulTelefono, GoogleMapsLuoghi, useAggiornati } from './DatiTelefono'
+import { CopieEFile, GoogleMapsLuoghi } from './FileViaggio'
 import { IconaScelta, SceltaIconaApp, useIconaApp } from './IconaApp'
 import { useVoci, VoceApribile } from './VoceImpostazioni'
 import { useLocation } from 'wouter'
@@ -27,7 +27,7 @@ const TEMI: { value: ThemePref; label: string }[] = [
   { value: 'dark', label: t('Scuro') },
 ]
 
-type Voce = 'aspetto' | 'icona' | 'lingua' | 'unita' | 'notifiche' | 'margine' | 'maps' | 'dati' | 'file'
+type Voce = 'aspetto' | 'icona' | 'lingua' | 'unita' | 'notifiche' | 'margine' | 'maps' | 'file'
 
 export function ImpostazioniPage() {
   const trip = useTrip()
@@ -49,7 +49,6 @@ export function ImpostazioniPage() {
   const [ask, confirmNode] = useConferma()
   const { aperta, tocca } = useVoci<Voce>()
   const voce = (id: Voce) => ({ aperta: aperta === id, onTocca: (riga: HTMLElement) => tocca(id, riga) })
-  const aggiornati = useAggiornati()
   const legge = soloLettura(trip)
   const avvisi = NOTIFICHE_TESTI.filter((n) => !legge || (n.tipo !== 'checklist' && n.tipo !== 'budget'))
   const attive = avvisi.filter((n) => notif[n.tipo]).length
@@ -70,8 +69,8 @@ export function ImpostazioniPage() {
 
   return (
     <Schermata bar={<BarraIndietro title={t('Impostazioni')} back="/altro" />} overlay={confirmNode} gap={24}>
-      {/* sul pieghevole e sul computer: aspetto e preferenze a sinistra, viaggio, dati e termini a destra */}
-      <Affianca className="fa-voci" pesi={legge ? [icona.disponibile ? 3 : 2, 3, 2, 2] : [icona.disponibile ? 3 : 2, 3, 3, 2, 2]}>
+      {/* sul pieghevole e sul computer: aspetto e preferenze a sinistra, viaggio e termini a destra */}
+      <Affianca className="fa-voci" pesi={[icona.disponibile ? 3 : 2, 2, legge ? 1 : 3, 2]}>
         <section className="fa-gruppo">
           <h2 className="fa-h3">{t('Aspetto e lingua')}</h2>
           <div className="fa-list">
@@ -126,40 +125,32 @@ export function ImpostazioniPage() {
           </div>
         </section>
 
-        {/* margine, luoghi e registro sono di chi partecipa: chi segue il viaggio non apre né Luoghi né Registro */}
-        {legge ? null : (
         <section className="fa-gruppo">
           <h2 className="fa-h3">{t('Il viaggio')}</h2>
           <div className="fa-list">
-            <VoceApribile icona={faHourglassHalf} colore="menta" titolo={t('Margine tra tappe')} valore={margine === 0 ? t('Nessuno') : `${margine} min`} {...voce('margine')}>
-                <div className="fa-margine" role="group" aria-label={t('Margine tra tappe')}>
-                  {[0, ...MARGINI_RAPIDI].map((m) => (
-                    <Chip key={m} on={margine === m} onPress={() => void setMargine(m)}>{m === 0 ? t('Nessuno') : `${m} min`}</Chip>
-                  ))}
-                </div>
-                <p className="fa-m">{t('Per tutto il viaggio: si somma agli spostamenti quando l’app controlla che gli orari reggano.')}</p>
-                <p className="fa-m">{t('Per esempio, con 15 min e 20 minuti di strada, tra la fine di una tappa e l’inizio della prossima ne devono restare almeno 35; se sono meno, il giorno lo segnala.')}</p>
-            </VoceApribile>
-            <VoceApribile
-              icona={faMap}
-              colore="turchese"
-              titolo="Google Maps"
-              sotto={senzaPosizione === 1 ? t('1 luogo senza posizione') : senzaPosizione > 1 ? t('{n} luoghi senza posizione', { n: senzaPosizione }) : t('Importa o esporta i luoghi')}
-              {...voce('maps')}
-            >
-              <GoogleMapsLuoghi />
-            </VoceApribile>
-            <Riga icon={<DiscoGlifo icona={faUserPen} colore="var(--disco-orchidea)" />} title={t('Registro modifiche')} sub={t('Chi ha cambiato cosa')} onPress={() => navigate('/altro/registro')} />
-          </div>
-        </section>
-        )}
-
-        <section className="fa-gruppo">
-          <h2 className="fa-h3">{t('Dati e copie')}</h2>
-          <div className="fa-list">
-            <VoceApribile icona={faMobileScreenButton} colore="azzurro" titolo={t('Dati sul telefono')} sotto={aggiornati} {...voce('dati')}>
-              <DatiSulTelefono ask={ask} />
-            </VoceApribile>
+            {/* margine e luoghi sono di chi partecipa: chi segue il viaggio non apre nemmeno Luoghi */}
+            {legge ? null : (
+              <>
+                <VoceApribile icona={faHourglassHalf} colore="menta" titolo={t('Margine tra tappe')} valore={margine === 0 ? t('Nessuno') : `${margine} min`} {...voce('margine')}>
+                    <div className="fa-margine" role="group" aria-label={t('Margine tra tappe')}>
+                      {[0, ...MARGINI_RAPIDI].map((m) => (
+                        <Chip key={m} on={margine === m} onPress={() => void setMargine(m)}>{m === 0 ? t('Nessuno') : `${m} min`}</Chip>
+                      ))}
+                    </div>
+                    <p className="fa-m">{t('Per tutto il viaggio: si somma agli spostamenti quando l’app controlla che gli orari reggano.')}</p>
+                    <p className="fa-m">{t('Per esempio, con 15 min e 20 minuti di strada, tra la fine di una tappa e l’inizio della prossima ne devono restare almeno 35; se sono meno, il giorno lo segnala.')}</p>
+                </VoceApribile>
+                <VoceApribile
+                  icona={faMap}
+                  colore="turchese"
+                  titolo="Google Maps"
+                  sotto={senzaPosizione === 1 ? t('1 luogo senza posizione') : senzaPosizione > 1 ? t('{n} luoghi senza posizione', { n: senzaPosizione }) : t('Importa o esporta i luoghi')}
+                  {...voce('maps')}
+                >
+                  <GoogleMapsLuoghi />
+                </VoceApribile>
+              </>
+            )}
             <VoceApribile icona={faFileExport} colore="prato" titolo={t('Copie e file')} sotto={t('Esporta o ripristina')} {...voce('file')}>
               <CopieEFile />
             </VoceApribile>
