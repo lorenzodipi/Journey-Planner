@@ -7,7 +7,7 @@ import { useAuth } from '../../lib/auth'
 import { showToast } from '../../state/toast'
 import { useTrips } from '../../state/trip'
 import type { DocKind, Trip } from '../../types'
-import { DocumentoDettaglio, NuovoDocumentoSheet, spesaDelDocumento } from './DocumentoSheet'
+import { DocumentoDettaglio, NuovoDocumentoSheet } from './DocumentoSheet'
 import { t as tt } from '../../i18n'
 
 export function DocumentiCollegati({ trip, kind, refId }: { trip: Trip; kind: DocKind; refId: string }) {
@@ -20,21 +20,17 @@ export function DocumentiCollegati({ trip, kind, refId }: { trip: Trip; kind: Do
   const docs = perRiferimento(trip.documents, kind, refId)
   const altri = senzaCollegamenti(trip.documents).filter((d) => !docs.some((x) => x.id === d.id) && d.ownerId === session?.user.id)
   const doc = docs.find((d) => d.id === aperto)
-  /** Toglie un solo file: se è collegato anche altrove lo scollega da qui, altrimenti lo elimina. La voce resta com'è. */
+  /** Scollega un solo file: resta in Documenti (con il suo costo) e negli altri punti a cui è collegato. Si elimina da Documenti. */
   async function togli(d: (typeof docs)[number]) {
-    const altrove = d.links.some((l) => !(l.kind === kind && l.refId === refId))
     const ok = await ask({
-      title: altrove ? tt('Togliere il file da qui?') : tt('Eliminare il file?'),
-      message: altrove ? tt('«{name}» resta negli altri punti a cui è collegato.', { name: d.name }) : tt('«{name}» sparisce per tutti.', { name: d.name }),
-      confirm: altrove ? tt('Togli') : tt('Elimina'),
+      title: tt('Togliere il file da qui?'),
+      message: tt('«{name}» resta in Documenti. Per eliminarlo del tutto, fallo da lì.', { name: d.name }),
+      confirm: tt('Togli'),
       cancel: tt('Tienilo'),
-      destructive: true,
+      destructive: false,
     })
     if (!ok) return
-    if (altrove) return showToast((await t.unlinkDocument(d.id, kind, refId)) ?? tt('File tolto'))
-    const spesa = spesaDelDocumento(trip, d.id)
-    if (spesa) await t.setExpenseDeleted(spesa.id, true)
-    showToast((await t.deleteDocument(d.id, d.path)) ?? tt('File eliminato'))
+    showToast((await t.unlinkDocument(d.id, kind, refId)) ?? tt('File tolto'))
   }
   return (
     <div className="fa-fld">
