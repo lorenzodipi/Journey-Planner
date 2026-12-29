@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Day, Flight, Stay, Transport } from '../types'
-import { client } from './db'
+import { client, NON_ANCORA_ATTIVA } from './db'
 import {
   flightColumns,
   legColumns,
@@ -10,7 +10,6 @@ import {
   type StayInput,
   type TransportInput,
 } from './logistics'
-import { t } from '../i18n'
 
 // Scritture e letture per alloggi, trasporti e voli.
 
@@ -28,7 +27,7 @@ const now = () => new Date().toISOString()
 
 // ---------- alloggi ----------
 
-const MIGRATION_0052 = t('Per salvare codice d\'accesso e Wi-Fi manca la migrazione 0052 sul database: eseguila nell\'SQL Editor di Supabase (file supabase/migrations/0052_alloggi_wifi_accesso.sql), poi riprova.')
+const MIGRATION_0052 = NON_ANCORA_ATTIVA
 const mancaAccesso = (e: { message?: string }) => (/wifi_name|wifi_password|access_code/i.test(e.message ?? '') ? new Error(MIGRATION_0052) : e)
 
 export async function createStay(tripId: string, input: StayInput): Promise<void> {
@@ -54,10 +53,10 @@ export async function setStayDeleted(id: string, deleted: boolean): Promise<void
 // ---------- trasporti ----------
 
 const MIGRATION_0009 =
-  t('Manca la migrazione 0009 sul database: eseguila nell\'SQL Editor di Supabase (file supabase/migrations/0009_transport_dates.sql). Senza, le date senza ora non si possono salvare.')
+  NON_ANCORA_ATTIVA
 const missingDateColumns = (error: { message?: string } | null) => /depart_date|arrive_date/.test(error?.message ?? '')
 
-const MIGRATION_0039 = t('Per salvare più persone che hanno pagato manca la migrazione 0039 sul database: eseguila nell\'SQL Editor di Supabase (file supabase/migrations/0039_voli_trasporti_piu_paganti.sql), poi riprova.')
+const MIGRATION_0039 = NON_ANCORA_ATTIVA
 const mancaPaganti = (e: { message?: string } | null) => (e && /payer_ids/i.test(e.message ?? '') ? new Error(MIGRATION_0039) : e)
 
 function withoutDateColumns<T extends { depart_date?: unknown; arrive_date?: unknown }>(columns: T): Omit<T, 'depart_date' | 'arrive_date'> {

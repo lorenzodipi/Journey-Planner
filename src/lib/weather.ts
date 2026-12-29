@@ -128,15 +128,15 @@ export async function fetchForecast(lat: number, lng: number): Promise<DayWeathe
   // una richiesta che non risponde non deve lasciare il caricamento acceso per sempre
   let timer: ReturnType<typeof setTimeout> | undefined
   const scaduto = new Promise<never>((_, no) => {
-    timer = setTimeout(() => no(new Error('Previsioni non raggiungibili.')), FORECAST_TIMEOUT_MS)
+    timer = setTimeout(() => no(new Error(tt('Previsioni non raggiungibili.'))), FORECAST_TIMEOUT_MS)
   })
   const json = await Promise.race([meteoGoogle(lat, lng), scaduto])
     .catch(() => {
-      throw new Error('Previsioni non raggiungibili.')
+      throw new Error(tt('Previsioni non raggiungibili.'))
     })
     .finally(() => clearTimeout(timer))
   const days = parseForecast(json)
-  if (days.length === 0) throw new Error('Previsioni non disponibili.')
+  if (days.length === 0) throw new Error(tt('Previsioni non disponibili.'))
   return days
 }
 

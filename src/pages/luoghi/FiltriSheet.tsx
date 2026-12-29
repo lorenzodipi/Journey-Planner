@@ -39,7 +39,7 @@ export function FiltriSheet({ trip, places, open, filters, view, onApply, onClos
           {t('Azzera')}
         </button>
       }
-      footer={<Pulsante onPress={() => (onApply(f, v), onClose())}>{count === 1 ? 'Mostra 1 luogo' : t('Mostra {count} luoghi', { count })}</Pulsante>}
+      footer={<Pulsante onPress={() => (onApply(f, v), onClose())}>{count === 1 ? t('Mostra 1 luogo') : t('Mostra {count} luoghi', { count })}</Pulsante>}
     >
       <div className="frm" style={{ gap: 'var(--gap-sezioni)' }}>
         <div className="fa-fld" role="group" aria-label={t('Stato')}>

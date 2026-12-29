@@ -1,5 +1,5 @@
 // Allerte di viaggio in Oggi e nel Giorno, senza un server sempre acceso:
-// - meteo: calcolate dalle previsioni orarie che l'app scarica già (Open-Meteo): pioggia, pioggia forte, temporale,
+// - meteo: calcolate dalle previsioni orarie che l'app scarica già (Google, Weather API): pioggia, pioggia forte, temporale,
 //   vento forte, neve, caldo e freddo estremi. Sono stime dell'app, non allerte ufficiali, e lo dicono («Previsione»);
 // - terremoti: quelli delle ultime 24 ore vicino alle città del giorno, dal catalogo USGS (una richiesta piccola, solo
 //   durante il viaggio). Si vedono aprendo l'app: non sono un allarme e non dicono mai che non c'è pericolo di tsunami.
@@ -76,7 +76,7 @@ export function allerteMeteo(ore: OraPrevista[], oggi: string, citta: string): A
     titolo,
     testo,
     fonte,
-    dettagli: [...dove, { k: tt('Quando'), v: quando }, { k: tt('Fonte'), v: tt('Previsione oraria Open-Meteo, calcolata dall\'app') }],
+    dettagli: [...dove, { k: tt('Quando'), v: quando }, { k: tt('Fonte'), v: tt('Previsioni orarie di Google, elaborate dall\'app') }],
   })
 
   // temporale (codici WMO 95-99)
@@ -94,11 +94,11 @@ export function allerteMeteo(ore: OraPrevista[], oggi: string, citta: string): A
     const molto = forte.max >= SOGLIE.pioggiaForte.pericolo
     out.push({
       ...base('pioggia', molto ? 'pericolo' : 'attenzione', molto ? tt('Pioggia molto forte') : tt('Pioggia forte'), tt('Circa {mm} mm {q}. Attenzione alle zone basse.', { mm, q }), q),
-      dettagli: [...dove, { k: tt('Quando'), v: q }, { k: tt('Quanta'), v: tt('Circa {mm} mm, fino a {max} mm in un\'ora', { mm, max: Math.round(forte.max) }) }, { k: tt('Fonte'), v: tt('Previsione oraria Open-Meteo, calcolata dall\'app') }],
+      dettagli: [...dove, { k: tt('Quando'), v: q }, { k: tt('Quanta'), v: tt('Circa {mm} mm, fino a {max} mm in un\'ora', { mm, max: Math.round(forte.max) }) }, { k: tt('Fonte'), v: tt('Previsioni orarie di Google, elaborate dall\'app') }],
     })
   } else {
     const p = avvisoPioggia(ore.slice(0, 12))
-    if (p) out.push({ ...base('pioggia', 'info', p.title, p.text, p.title), dettagli: [...dove, { k: tt('Quando'), v: p.text }, { k: tt('Fonte'), v: tt('Previsione oraria Open-Meteo, calcolata dall\'app') }] })
+    if (p) out.push({ ...base('pioggia', 'info', p.title, p.text, p.title), dettagli: [...dove, { k: tt('Quando'), v: p.text }, { k: tt('Fonte'), v: tt('Previsioni orarie di Google, elaborate dall\'app') }] })
   }
 
   // vento: le raffiche se ci sono, altrimenti il vento medio

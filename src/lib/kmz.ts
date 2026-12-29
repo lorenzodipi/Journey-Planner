@@ -1,6 +1,8 @@
 // Lettura di un .kmz / .kml (export di Google My Maps) direttamente nel browser, senza librerie.
 // Un KMZ è uno zip che contiene un doc.kml: lo apro con DecompressionStream e leggo i Placemark.
 
+import { t } from '../i18n'
+
 export interface KmzPoint {
   name: string
   /** Cartella (livello) della mappa. */
@@ -28,7 +30,7 @@ export interface KmzContent {
 const decoder = new TextDecoder('utf-8')
 
 async function inflateRaw(data: Uint8Array): Promise<Uint8Array> {
-  if (typeof DecompressionStream === 'undefined') throw new Error('Questo dispositivo non sa aprire i file .kmz: esporta la mappa in .kml oppure aggiorna il browser.')
+  if (typeof DecompressionStream === 'undefined') throw new Error(t('Questo dispositivo non sa aprire i file .kmz: esporta la mappa in .kml oppure aggiorna il browser.'))
   const stream = new Blob([data as BlobPart]).stream().pipeThrough(new DecompressionStream('deflate-raw'))
   return new Uint8Array(await new Response(stream).arrayBuffer())
 }
@@ -44,7 +46,7 @@ export async function kmlFromBytes(buf: Uint8Array): Promise<string> {
       break
     }
   }
-  if (eocd < 0) throw new Error('Il file non è un archivio .kmz valido.')
+  if (eocd < 0) throw new Error(t('Il file non è un archivio .kmz valido.'))
   const count = view.getUint16(eocd + 10, true)
   let p = view.getUint32(eocd + 16, true)
   const found: { name: string; text: string }[] = []
@@ -61,10 +63,10 @@ export async function kmlFromBytes(buf: Uint8Array): Promise<string> {
     if (!/\.kml$/i.test(name)) continue
     const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true)
     const data = buf.subarray(start, start + size)
-    if (method !== 0 && method !== 8) throw new Error('Il .kmz usa una compressione che non so leggere.')
+    if (method !== 0 && method !== 8) throw new Error(t('Il .kmz usa una compressione che non so leggere.'))
     found.push({ name, text: decoder.decode(method === 0 ? data : await inflateRaw(data)) })
   }
-  if (found.length === 0) throw new Error('Nel .kmz non c\'è nessuna mappa (file .kml).')
+  if (found.length === 0) throw new Error(t('Nel .kmz non c\'è nessuna mappa (file .kml).'))
   return (found.find((k) => /(^|\/)doc\.kml$/i.test(k.name)) ?? found[0]).text
 }
 
@@ -232,6 +234,6 @@ export function parseKml(xml: string): KmzContent {
 /** Legge un file scelto dall'utente (.kmz o .kml). */
 export async function readKmzFile(file: File): Promise<KmzContent> {
   const content = parseKml(await kmlFromBytes(new Uint8Array(await file.arrayBuffer())))
-  if (content.points.length === 0) throw new Error('Nella mappa non ho trovato nessun luogo.')
+  if (content.points.length === 0) throw new Error(t('Nella mappa non ho trovato nessun luogo.'))
   return content
 }

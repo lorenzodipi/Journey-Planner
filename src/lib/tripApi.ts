@@ -4,7 +4,7 @@ import { noteItemRow, schema } from './schema'
 import type { BudgetPersone, PrevistiPersone, Category, Day, DayItem, ItemKind, ItemStatus, MemberRole, MezzoTratto, MezzoViaggio, Place, PlacePref, PlaceStatus, ReceivedInvite, StatoInvito, ThemeName, Traveler, Trip, TripCountry } from '../types'
 import { todayYmd } from './dates'
 import { erroreAmici } from './amici'
-import { client } from './db'
+import { client, NON_ANCORA_ATTIVA } from './db'
 import { queryLogistics } from './logisticsApi'
 import { queryMoney } from './moneyApi'
 import { queryPlanning } from './planningApi'
@@ -698,7 +698,7 @@ async function writeCountries(tripId: string, list: TripCountry[] | undefined): 
   const del = await db.from('trip_countries').delete().eq('trip_id', tripId)
   if (del.error) {
     if (!MANCA_TABELLA.test(del.error.message)) throw del.error
-    if (list.length > 1) throw new Error("Per più paesi manca la migrazione 0020 sul database: eseguila nell'SQL Editor di Supabase (file supabase/migrations/0020_trip_countries.sql).")
+    if (list.length > 1) throw new Error(NON_ANCORA_ATTIVA)
     return
   }
   if (list.length === 0) return
@@ -751,7 +751,7 @@ function tripColumns(input: TripInput) {
 export async function createTrip(input: TripInput, people: TripPeople): Promise<string> {
   const db = client()
   const uid = (await db.auth.getSession()).data.session?.user.id
-  if (!uid) throw new Error('Sessione scaduta: esci e accedi di nuovo.')
+  if (!uid) throw new Error(tt('La sessione è scaduta: esci e rientra, poi riprova.'))
   const { data, error } = await db.from('trips').insert(tripColumns(input)).select('id').single()
   if (error) throw error
   const id = (data as { id: string }).id
@@ -797,7 +797,7 @@ async function scriviMioBudget(tripId: string, travelerId: string | undefined, a
 /** Imposta o toglie il budget del viaggio (0013). */
 export async function setTripBudgetLimit(id: string, limit: number | null): Promise<void> {
   const { error } = await client().from('trips').update({ budget_limit: limit }).eq('id', id)
-  if (error) throw /budget_limit/i.test(error.message) ? new Error("Manca la migrazione 0013 sul database: eseguila nell'SQL Editor di Supabase (file supabase/migrations/0013_trip_budget_limit.sql).") : error
+  if (error) throw /budget_limit/i.test(error.message) ? new Error(NON_ANCORA_ATTIVA) : error
 }
 
 /** Aggiorna i dati del viaggio e riallinea i giorni alle nuove date senza perdere nulla. */
@@ -838,7 +838,7 @@ export async function updateTrip(id: string, input: TripInput): Promise<void> {
 /** Archivia o ripristina un viaggio (0036): reversibile, a differenza di eliminare. */
 export async function archiveTrip(id: string, archived: boolean): Promise<void> {
   const { error } = await client().from('trips').update({ archived_at: archived ? new Date().toISOString() : null }).eq('id', id)
-  if (error) throw /archived_at/i.test(error.message) ? new Error("Manca la migrazione 0036 sul database: eseguila nell'SQL Editor di Supabase (file supabase/migrations/0036_viaggi_archiviati.sql).") : error
+  if (error) throw /archived_at/i.test(error.message) ? new Error(NON_ANCORA_ATTIVA) : error
 }
 
 /** Nuovo viaggio dal modello di un altro (TRIP-010): crea il viaggio con le nuove date e copia la struttura. Ritorna l'id. */
@@ -911,7 +911,7 @@ export async function promoteViewer(tripId: string, userId: string): Promise<voi
 export async function removeViewer(tripId: string, userId: string): Promise<void> {
   const del = await client().from('trip_members').delete().eq('trip_id', tripId).eq('user_id', userId).select('user_id')
   if (del.error) throw del.error
-  if ((del.data ?? []).length === 0) throw new Error('Non posso togliere questa persona dal viaggio')
+  if ((del.data ?? []).length === 0) throw new Error(tt('Non posso togliere questa persona dal viaggio'))
 }
 
 /** Annulla un invito non ancora accettato. */
@@ -1035,9 +1035,9 @@ async function creaCategoria(tripId: string, clean: string, known: Category[]): 
 }
 
 const MIGRATION_0015 =
-  tt('Manca la migrazione 0015 sul database: eseguila nell\'SQL Editor di Supabase (file supabase/migrations/0015_visit_duration.sql). Senza, il tempo di permanenza non si può salvare.')
+  NON_ANCORA_ATTIVA
 const needs0015 = (error: { message: string }) =>
-  /opening_spec/i.test(error.message) ? new Error('Per gli orari esegui la migrazione 0018_luoghi_orari.sql nello SQL Editor di Supabase.') : /visit_minutes|duration_minutes/i.test(error.message) ? new Error(MIGRATION_0015) : error
+  /opening_spec/i.test(error.message) ? new Error(NON_ANCORA_ATTIVA) : /visit_minutes|duration_minutes/i.test(error.message) ? new Error(MIGRATION_0015) : error
 
 function placeColumns(input: PlaceInput, categoryId: string | null) {
   return {
@@ -1063,14 +1063,14 @@ function placeColumns(input: PlaceInput, categoryId: string | null) {
 /** Archivia o ripristina un luogo (0038); le tappe che lo usano restano. */
 export async function archivePlace(id: string, archived: boolean): Promise<void> {
   const { error } = await client().from('places').update({ archived_at: archived ? new Date().toISOString() : null }).eq('id', id)
-  if (error) throw /archived_at/i.test(error.message) ? new Error("Manca la migrazione 0038 sul database: eseguila nell'SQL Editor di Supabase (file supabase/migrations/0038_luoghi_account.sql).") : error
+  if (error) throw /archived_at/i.test(error.message) ? new Error(NON_ANCORA_ATTIVA) : error
 }
 
 /** La mia preferenza su un luogo (privata, 0038); `null` la toglie. */
 export async function setPlacePref(placeId: string, pref: PlacePref | null): Promise<void> {
   const db = client()
   const r = pref ? await db.from('place_prefs').upsert({ place_id: placeId, pref }, { onConflict: 'place_id,user_id' }) : await db.from('place_prefs').delete().eq('place_id', placeId)
-  if (r.error) throw /place_prefs|schema cache/i.test(r.error.message) ? new Error("Manca la migrazione 0038 sul database: eseguila nell'SQL Editor di Supabase (file supabase/migrations/0038_luoghi_account.sql).") : r.error
+  if (r.error) throw /place_prefs|schema cache/i.test(r.error.message) ? new Error(NON_ANCORA_ATTIVA) : r.error
 }
 
 /** Le mie categorie di luoghi, uguali in tutti i miei viaggi (0038). Senza la migrazione: nessuna. */
@@ -1325,7 +1325,7 @@ export async function setItemDone(id: string, done: boolean): Promise<void> {
   if (error) throw error
 }
 
-export const MIGRATION_0017 = tt('Per gli stati delle tappe esegui la migrazione 0017_tappe_stati.sql nello SQL Editor di Supabase.')
+export const MIGRATION_0017 = NON_ANCORA_ATTIVA
 const needs0017 = (error: { message: string }) => (/status|postponed_from_day_id|participants|source_kind|source_id/i.test(error.message) ? new Error(MIGRATION_0017) : error)
 
 /** Cambia lo stato della tappa e salva l'ora del cambio. Senza la 0017 si possono usare solo «Da fare» e «Fatta». */
@@ -1369,7 +1369,7 @@ export async function setDayPlan(tripId: string, dayId: string, p: PianoGiorno):
   if (p.startStayId !== undefined) col.start_stay_id = p.startStayId
   if (p.endStayId !== undefined) col.end_stay_id = p.endStayId
   if (p.excludeStay !== undefined) col.exclude_stay = p.excludeStay
-  const miss = (e: { message: string }) => (/margin_min|stay_id|exclude_stay|default_margin_min|schema cache/i.test(e.message) ? new Error("Manca la migrazione 0033 sul database: eseguila nell'SQL Editor di Supabase (file supabase/migrations/0033_margini_alloggio_giorno.sql).") : e)
+  const miss = (e: { message: string }) => (/margin_min|stay_id|exclude_stay|default_margin_min|schema cache/i.test(e.message) ? new Error(NON_ANCORA_ATTIVA) : e)
   if (Object.keys(col).length) {
     const r = await db.from('days').update(col).eq('id', dayId)
     if (r.error) throw miss(r.error)
@@ -1381,7 +1381,7 @@ export async function setDayPlan(tripId: string, dayId: string, p: PianoGiorno):
 }
 
 export async function setItemLock(id: string, lock: 'flexible' | 'locked', source: 'manual' | 'booking', userId?: string): Promise<void> {
-  if (!schema.timeLock) throw new Error("Manca la migrazione 0032 sul database: eseguila nell'SQL Editor di Supabase (file supabase/migrations/0032_orari_vincolati.sql).")
+  if (!schema.timeLock) throw new Error(NON_ANCORA_ATTIVA)
   const { error } = await client().from('day_items').update({ time_lock: lock, lock_source: lock === 'locked' ? source : null, lock_changed_by: userId ?? null, lock_changed_at: new Date().toISOString() }).eq('id', id)
   if (error) throw error
 }
@@ -1389,7 +1389,7 @@ export async function setItemLock(id: string, lock: 'flexible' | 'locked', sourc
 /** Mezzo e durata dello spostamento che porta a una tappa (0045); `null` = quelli del viaggio e la stima. */
 export async function setItemArrive(id: string, mode: MezzoTratto | null, minutes: number | null): Promise<void> {
   const { error } = await client().from('day_items').update({ arrive_mode: mode, arrive_minutes: minutes }).eq('id', id)
-  if (error) throw /arrive_mode|arrive_minutes|schema cache/i.test(error.message) ? new Error('Per scegliere il mezzo degli spostamenti serve la migrazione 0045 del database.') : error
+  if (error) throw /arrive_mode|arrive_minutes|schema cache/i.test(error.message) ? new Error(NON_ANCORA_ATTIVA) : error
 }
 
 export async function setItemParticipants(id: string, participants: string[]): Promise<void> {

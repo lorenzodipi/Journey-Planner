@@ -89,7 +89,7 @@ export function LuogoCard({ trip, place, open, onToggle, onAddToDay, onChangeDay
   }
 
   return (
-    <div className={cx('pl', open && 'open', selected && 'fa-sel')} data-luogo={ancora}>
+    <div className={cx('pl', open && 'open', selected && 'fa-sel')} data-luogo={ancora} id={`carta-${place.id}`}>
       <div className="ph">
         <button type="button" className="tg" aria-expanded={selecting ? undefined : open} aria-pressed={selecting ? selected : undefined} onClick={click} {...longPress}>
           {selecting ? (

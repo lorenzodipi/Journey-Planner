@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Booking, Category, ChecklistItem, DocKind, TicketCode, TicketKind, Visibilita } from '../types'
 import { cacheBookingFile, fileDellaPrenotazione, removeBookingFile, uploadBookingFile } from './bookingFiles'
-import { client } from './db'
+import { client, NON_ANCORA_ATTIVA } from './db'
 import { bookingColumns, checklistColumns, type BookingInput, type CategoriaScelta, type ChecklistInput } from './planningData'
 import { categoriaDaCollegare } from './moneyApi'
 import { templateToAdd } from './checklist'
@@ -64,7 +64,7 @@ export async function addChecklistTemplate(tripId: string, existing: ChecklistIt
 // ---------- prenotazioni ----------
 
 const MIGRATION_0010 =
-  t('Manca la migrazione 0010 sul database: eseguila nell\'SQL Editor di Supabase (file supabase/migrations/0010_booking_cost.sql). Senza, il costo di un documento non si può salvare.')
+  NON_ANCORA_ATTIVA
 const missingCostColumns = (error: { message?: string } | null) => /payer_ids|'cost'|'scope'|'currency'|\bcost\b/.test(error?.message ?? '')
 
 export async function createBooking(tripId: string, input: BookingInput, timeZone: string, categorie: Category[]): Promise<void> {
@@ -123,7 +123,7 @@ export async function updateBooking(booking: Booking, tripId: string, input: Boo
 export async function setBookingItems(tripId: string, bookingId: string, itemIds: string[]): Promise<void> {
   const db = client()
   const cur = await db.from('booking_items').select('day_item_id').eq('booking_id', bookingId)
-  if (cur.error) throw new Error("Manca la migrazione 0031 sul database: eseguila nell'SQL Editor di Supabase (file supabase/migrations/0031_prenotazioni_tappe.sql).")
+  if (cur.error) throw new Error(NON_ANCORA_ATTIVA)
   const have = new Set((cur.data ?? []).map((r: { day_item_id: string }) => r.day_item_id))
   const add = itemIds.filter((x) => !have.has(x))
   const drop = [...have].filter((x) => !itemIds.includes(x))
@@ -145,7 +145,7 @@ export async function setBookingDeleted(id: string, deleted: boolean): Promise<v
 
 // ---------- codici dei biglietti (#38) ----------
 
-const MIGRATION_0023 = t('Manca la migrazione 0023 sul database: eseguila nell\'SQL Editor di Supabase (file supabase/migrations/0023_ticket_codes.sql). Senza, i codici dei biglietti non si possono salvare.')
+const MIGRATION_0023 = NON_ANCORA_ATTIVA
 
 /** Manca la colonna `leg` (migrazione 0051): il codice si salva lo stesso e vale per tutte le tratte. */
 const senzaColonnaTratta = (e: { message: string }) => /\bleg\b/.test(e.message) && /schema cache|column|does not exist/i.test(e.message)
@@ -204,7 +204,7 @@ export async function duplicateChecklist(tripId: string, from: ChecklistItem[], 
 
 // ---------- documenti (#52) ----------
 
-const MIGRATION_0030 = t('Manca la migrazione 0030 sul database: eseguila nell\'SQL Editor di Supabase (file supabase/migrations/0030_documenti.sql).')
+const MIGRATION_0030 = NON_ANCORA_ATTIVA
 const needs0030 = (e: { message: string }) => (/documents|document_access|document_links|schema cache|does not exist/i.test(e.message) ? new Error(MIGRATION_0030) : e)
 
 export interface DatiDocumento {

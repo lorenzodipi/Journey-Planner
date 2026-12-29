@@ -50,7 +50,7 @@ export async function removeBookingFile(path: string): Promise<void> {
 
 async function signedUrl(path: string): Promise<string> {
   const { data, error } = await client().storage.from(BUCKET).createSignedUrl(path, 120)
-  if (error || !data) throw error ?? new Error('Non riesco a ottenere il file.')
+  if (error || !data) throw error ?? new Error(tt('Non riesco a ottenere il file.'))
   return data.signedUrl
 }
 
@@ -146,7 +146,7 @@ export async function cacheBookingFile(path: string): Promise<void> {
   const store = await getStore()
   if (!store) return
   const res = await fetch(await signedUrl(path))
-  if (!res.ok) throw new Error('Download del file non riuscito.')
+  if (!res.ok) throw new Error(tt('Download del file non riuscito.'))
   await store.put(path, res)
 }
 
@@ -191,7 +191,7 @@ export function clearBookingCache(): void {
 export async function imageUrl(path: string): Promise<string> {
   const cached = await (await getStore())?.get(path)
   if (cached) return URL.createObjectURL(cached)
-  if (!navigator.onLine) throw new Error('Sei offline e questo codice non è salvato sul telefono.')
+  if (!navigator.onLine) throw new Error(tt('Sei offline e questo codice non è salvato sul telefono.'))
   const url = await signedUrl(path)
   // si tiene anche una copia, così la prossima volta si apre senza rete
   void cacheBookingFile(path).catch(() => undefined)
@@ -205,9 +205,9 @@ export async function openBookingFile(path: string): Promise<void> {
     const store = await getStore()
     let blob = await store?.get(path)
     if (!blob) {
-      if (!navigator.onLine) throw new Error('Sei offline e questo file non è salvato sul telefono.')
+      if (!navigator.onLine) throw new Error(tt('Sei offline e questo file non è salvato sul telefono.'))
       const res = await fetch(await signedUrl(path))
-      if (!res.ok) throw new Error('Download del file non riuscito.')
+      if (!res.ok) throw new Error(tt('Download del file non riuscito.'))
       blob = await res.blob()
     }
     const { openFile } = await import('./nativeFiles')
@@ -221,7 +221,7 @@ export async function openBookingFile(path: string): Promise<void> {
     const cached = await (await getStore())?.get(path)
     if (cached) url = URL.createObjectURL(cached)
     else {
-      if (!navigator.onLine) throw new Error('Sei offline e questo file non è salvato sul telefono.')
+      if (!navigator.onLine) throw new Error(tt('Sei offline e questo file non è salvato sul telefono.'))
       url = await signedUrl(path)
     }
     if (win) win.location.href = url

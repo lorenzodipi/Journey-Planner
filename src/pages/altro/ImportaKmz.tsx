@@ -144,7 +144,7 @@ export function ImportaKmz() {
           )}
           {plan.withoutCoords > 0 && (
             <p className="fa-c">
-              {tt('Il file non contiene le coordinate: il link è una ricerca su Google per nome e indirizzo. Dopo l\'import l\'app cerca da sola la posizione dei luoghi senza pallino (qualche minuto, con l\'avanzamento qui sotto); i pin che hai già non vengono spostati.')}
+              {tt('Il file non contiene le coordinate: il link è una ricerca su Google per nome e indirizzo. Dopo l\'import l\'app cerca da sola la posizione dei luoghi senza pallino (l\'avanzamento è qui sotto); i pin che hai già non vengono spostati.')}
             </p>
           )}
           {plan.far.length > 0 && (

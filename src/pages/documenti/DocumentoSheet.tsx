@@ -1,6 +1,6 @@
 // Fogli dei documenti (#52): «Nuovo documento» (file, nome, categoria, costo, chi lo vede) e dettaglio
 // (anteprima, apri, offline, chi lo vede, cambio di visibilità solo per chi l'ha caricato, elimina).
-import { describeError } from '../../lib/db'
+import { describeError, NON_ANCORA_ATTIVA } from '../../lib/db'
 import { useEffect, useRef, useState } from 'react'
 import { Campo, Chip, Interruttore, Pulsante, PulsanteIcona, Segmenti } from '../../faraway/base'
 import { Foglio, useConferma } from '../../faraway/Foglio'
@@ -213,7 +213,7 @@ export function NuovoDocumentoSheet({ trip, link, onClose }: { trip: Trip; link?
     }
     const ms = spesa && 'input' in spesa ? await t.createExpense(trip.id, { ...spesa.input, ...(categoryId ? { categoryId } : {}) }) : null
     setBusy(false)
-    showToast(ms ? tt('Documento caricato, ma il costo no: {v0}', { v0: /source_kind|check/i.test(ms) ? tt('serve la migrazione 0040 del database.') : ms }) : spesa ? tt('Documento e spesa salvati') : tt('Documento caricato'))
+    showToast(ms ? tt('Documento caricato, ma il costo no: {v0}', { v0: /source_kind|check/i.test(ms) ? NON_ANCORA_ATTIVA : ms }) : spesa ? tt('Documento e spesa salvati') : tt('Documento caricato'))
     onClose()
   }
   return (
@@ -343,7 +343,7 @@ export function DocumentoDettaglio({ trip, doc, onClose }: { trip: Trip; doc: Do
       else if (spesa) m = await t.setExpenseDeleted(spesa.id, true)
     }
     setBusy(false)
-    if (m) return showToast(/source_kind|check/i.test(m) ? tt('Serve la migrazione 0040 del database.') : m)
+    if (m) return showToast(/source_kind|check/i.test(m) ? NON_ANCORA_ATTIVA : m)
     showToast(tt('Documento salvato'))
     onClose()
   }

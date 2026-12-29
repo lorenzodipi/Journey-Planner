@@ -1,4 +1,5 @@
 // Immagine PNG del riepilogo (#63, SET-010). Nell'app nativa si condivide il testo (il foglio di condivisione accetta solo testo per ora).
+import { t } from '../i18n'
 import { riepilogoTesto, type Riepilogo } from './ricerca'
 
 export async function esportaRiepilogo(r: Riepilogo): Promise<void> {
@@ -11,7 +12,7 @@ export async function esportaRiepilogo(r: Riepilogo): Promise<void> {
   c.width = W
   c.height = H
   const g = c.getContext('2d')
-  if (!g) throw new Error('Il browser non riesce a creare l’immagine.')
+  if (!g) throw new Error(t('Il browser non riesce a creare l’immagine.'))
   g.fillStyle = '#ffffff'
   g.fillRect(0, 0, W, H)
   g.fillStyle = '#0b3a5b'
@@ -21,7 +22,7 @@ export async function esportaRiepilogo(r: Riepilogo): Promise<void> {
     g.fillText(t, 40, 70 + i * 40, W - 80)
   })
   const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/png'))
-  if (!blob) throw new Error('Non riesco a creare l’immagine.')
+  if (!blob) throw new Error(t('Non riesco a creare l’immagine.'))
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url

@@ -15,7 +15,7 @@ describe('ricerca (#63)', () => {
     const r = cercaNelViaggio(trip, 'cafFE')
     expect(r.map((x) => x.gruppo)).toEqual(['Tappe'])
     expect(cercaNelViaggio(trip, 'kyoto').map((x) => x.gruppo)).toEqual(['Luoghi', 'Prenotazioni', 'Alloggi', 'Trasporti'])
-    expect(cercaNelViaggio(trip, 'gion').map((x) => x.to)).toEqual(['/giorni/d1', '/altro/alloggi'])
+    expect(cercaNelViaggio(trip, 'gion').map((x) => x.to)).toEqual(['/giorni/d1?tappa=i1', '/altro/alloggi?apri=s1'])
   })
   it('ignora ricerche troppo corte', () => expect(cercaNelViaggio(trip, 'k')).toEqual([]))
 })

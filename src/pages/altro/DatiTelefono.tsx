@@ -7,7 +7,6 @@ import { buildExport, downloadJson, exportFileName, scaricaFile, serializeExport
 import { luoghiCsv, nomeFileLuoghi } from '../../lib/luoghiCsv'
 import { riepilogoViaggio } from '../../lib/ricerca'
 import { esportaRiepilogo } from '../../lib/riepilogoImmagine'
-import { soloLettura } from '../../lib/ruolo'
 import { showToast } from '../../state/toast'
 import { useTrip, useTrips } from '../../state/trip'
 import { Pulsante } from '../../faraway/base'
@@ -102,10 +101,9 @@ export function CopieEFile() {
   )
 }
 
-/** Importa (solo chi può modificare) ed esporta i luoghi per Google My Maps. */
+/** Importa ed esporta i luoghi per Google My Maps (solo per chi partecipa al viaggio). */
 export function GoogleMapsLuoghi() {
   const trip = useTrip()
-  const legge = soloLettura(trip)
   async function esporta() {
     if (trip.places.length === 0) return showToast(tt('Non ci sono ancora luoghi da esportare.'))
     try {
@@ -117,13 +115,9 @@ export function GoogleMapsLuoghi() {
   }
   return (
     <>
-      {legge ? null : (
-        <>
-          <ImportaKmz />
-          <TrovaPosizioni />
-          <hr />
-        </>
-      )}
+      <ImportaKmz />
+      <TrovaPosizioni />
+      <hr />
       <div className="fa-imp-t">
         <h3>{tt('Esporta')}</h3>
         <p className="fa-m">{tt('Crea un file con i luoghi di «{title}», da aprire dal computer in Google My Maps (Crea una nuova mappa → Importa).', { title: trip.title })}</p>

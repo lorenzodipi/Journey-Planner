@@ -1,5 +1,6 @@
 // Foglio «Nuova voce» / «Modifica voce» (#41, Fa-51 adattato): testo, descrizione, quantità e unità, categoria a pillole
 // (+ «Nuova categoria»), «Dove» (due riquadri come «Per chi» del design system: Tutti = lista comune · Solo io = lista privata), link e scadenza.
+import { NON_ANCORA_ATTIVA } from '../../lib/db'
 import { useState } from 'react'
 import { useAuth } from '../../lib/auth'
 import { categoriesFor, categoryOf, kindOfCategory, parseQuantity } from '../../lib/checklist'
@@ -76,7 +77,7 @@ export function VoceSheet({ trip, item, where = 'all', open, onClose, onElimina 
     setBusy(true)
     const message = item ? await tr.updateChecklistItem(item.id, input) : await tr.createChecklistItem(trip.id, input)
     setBusy(false)
-    if (message) return setErrors({ form: /for_travelers/.test(message) ? t('Per scegliere le persone serve la migrazione 0044 del database.') : message })
+    if (message) return setErrors({ form: /for_travelers/.test(message) ? NON_ANCORA_ATTIVA : message })
     showToast(item ? t('Voce aggiornata') : t('Voce aggiunta'))
     onClose()
   }

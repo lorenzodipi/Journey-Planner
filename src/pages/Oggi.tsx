@@ -1,4 +1,5 @@
 // Oggi (mock Fa-03…Fa-07, Fa-52…Fa-55; issue #28, #29, #30): prima, durante e dopo il viaggio.
+import { linkCheApre } from '../lib/apriDaLink'
 import { itemDuration } from '../lib/duration'
 import { doneCount } from '../lib/checklist'
 import { MeteoGiornoCard } from './giorno/MeteoGiornoCard'
@@ -418,7 +419,7 @@ function OggiDurante({ trip, now, today }: { trip: Trip; now: Date; today: strin
                 right={alle}
                 rightSub={b.code}
                 label={`${b.title}, ${alle}`}
-                onPress={() => navigate(`/altro/prenotazioni?apri=${b.id}`)}
+                onPress={() => navigate(linkCheApre('/altro/prenotazioni', b.id))}
               />
             )
           })}

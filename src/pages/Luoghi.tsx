@@ -1,5 +1,6 @@
 // Scheda Luoghi (mock Fa-16…Fa-21, Fa-56, issue #33): Elenco | Mappa con filtri separati, pillole di stato,
 // card aperta in linea con «Aggiungi a una tappa», selezione multipla, FAB «+ Luogo».
+import { useApriDaLink } from '../lib/apriDaLink'
 import { cercaPerRilevanza } from '../lib/cerca'
 import { InfoMappa } from '../faraway/InfoMappa'
 import { Loader } from '../faraway/Loader'
@@ -214,6 +215,16 @@ function Elenco({ setVista, conMappa }: { setVista: (v: Vista) => void; conMappa
     el.querySelector<HTMLElement>('.tg')?.focus({ preventScroll: true, focusVisible: false } as FocusOptions)
   }
 
+  // da un link (la ricerca in Altro): si apre anche se i filtri lo nascondevano
+  useApriDaLink(
+    (id) => trip.places.some((p) => p.id === id),
+    (id) => {
+      setFilters(EMPTY_FILTERS)
+      card.setOpen(id)
+      if (conMappa) setEvidenza(id)
+    },
+  )
+
   const stopSelecting = () => (setSelecting(false), setSel(new Set()))
   const startSelecting = (id?: string) => {
     card.setOpen(null)
@@ -304,7 +315,7 @@ function Elenco({ setVista, conMappa }: { setVista: (v: Vista) => void; conMappa
           {selecting ? (
             <div className="fa-selbar">
               <Pulsante color="tertiary-destructive" iconLeading="trash" isDisabled={chosen.length === 0} onPress={() => void az.remove(chosen.map(original)).then((ok) => ok && stopSelecting())}>
-                {chosen.length === 0 ? tt('Elimina') : chosen.length === 1 ? 'Elimina 1 luogo' : tt('Elimina {length} luoghi', { length: chosen.length })}
+                {chosen.length === 0 ? tt('Elimina') : chosen.length === 1 ? tt('Elimina 1 luogo') : tt('Elimina {length} luoghi', { length: chosen.length })}
               </Pulsante>
             </div>
           ) : null}

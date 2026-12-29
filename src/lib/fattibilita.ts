@@ -29,7 +29,7 @@ export function mezziDelGiorno(trip: Pick<Trip, 'timezone' | 'flights' | 'transp
     const end = d1 === date ? (toMin(formatInZone(arr, trip.timezone)) ?? 24 * 60) : 24 * 60
     if (end > start) out.push({ label, start, end })
   }
-  for (const f of trip.flights as Flight[]) for (const l of f.legs) add(`Volo ${l.from} → ${l.to}`, l.departAt, l.arriveAt)
+  for (const f of trip.flights as Flight[]) for (const l of f.legs) add(tt('Volo {from} → {to}', { from: l.from, to: l.to }), l.departAt, l.arriveAt)
   for (const t of trip.transports as Transport[]) add(`${t.from} → ${t.to}`, t.departAt, t.arriveAt)
   return out
 }

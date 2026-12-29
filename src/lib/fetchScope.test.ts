@@ -27,7 +27,7 @@ const rows: Record<string, unknown[]> = {
   places: [{ id: 'p1', trip_id: 't1', name: 'Senso-ji', city: 'Tokyo', status: 'idea', lat: 1, lng: 2 }],
 }
 
-vi.mock('./db', () => ({
+vi.mock('./db', () => ({ NON_ANCORA_ATTIVA: '',
   client: () => ({
     from: (table: string) => {
       calls.push(table)

@@ -1,8 +1,8 @@
-// Documenti (#52): file senza un luogo (eSIM, assicurazione, passaporti, visti…) con la loro visibilità.
-// I file di alloggi, voli e trasporti stanno nelle loro pagine; quelli delle prenotazioni nelle tappe: niente doppioni.
+// Documenti (#52): tutti i documenti del viaggio con la loro visibilità, quelli caricati qui (eSIM, assicurazione, passaporti…) e
+// quelli collegati ad alloggi, voli e trasporti: collegarne uno non lo toglie da qui. I file delle prenotazioni stanno in Prenotazioni.
 // Ogni documento è un biglietto come quelli dei trasporti: chiuso nome, categoria, formato e dimensione; aperto i dati e le azioni.
 // In alto ricerca, filtri e pillole delle categorie, come in Prenotazioni.
-import { describeError } from '../../lib/db'
+import { describeError, NON_ANCORA_ATTIVA } from '../../lib/db'
 import { useState } from 'react'
 import { Campo, Chip, chiudiTastieraAInvio, Pulsante } from '../../faraway/base'
 import { cx } from '../../faraway/cx'
@@ -13,7 +13,7 @@ import { Affianca, BarraIndietro, Schermata } from '../../faraway/shell'
 import { VuotoFiltro } from '../../faraway/Stati'
 import { useAuth } from '../../lib/auth'
 import { openBookingFile } from '../../lib/bookingFiles'
-import { chiVede, dimensione, puoCambiare, senzaCollegamenti } from '../../lib/documenti'
+import { chiVede, collegatoA, dimensione, puoCambiare } from '../../lib/documenti'
 import { categoriaDocumento, categorieUsate, discoDocumento, filtraDocumenti, FILTRI_DOCUMENTI_VUOTI, filtriDocumentiAttivi, type FiltriDocumenti } from '../../lib/filtriDocumenti'
 import { usePremium } from '../../lib/premium'
 import { formatMoney } from '../../lib/money'
@@ -39,7 +39,7 @@ export function DocumentiPage() {
   const premium = usePremium()
   const [nuovo, setNuovo] = useState(false)
   const [modifica, setModifica] = useState<string | null>(null)
-  const lista = senzaCollegamenti(trip.documents)
+  const lista = trip.documents ?? []
   const [f, setF] = useState<FiltriDocumenti>(FILTRI_DOCUMENTI_VUOTI)
   const [filtriOpen, setFiltriOpen] = useState(false)
   const cats = categorieUsate(trip, lista)
@@ -50,7 +50,7 @@ export function DocumentiPage() {
   const visti = filtraDocumenti(trip, lista, filtri, uid)
   const attivi = filtriDocumentiAttivi(filtri)
   const scegliCat = (categoria: string | null) => (setF({ ...filtri, categoria }), open.setOpen(null))
-  const doc = lista.find((d) => d.id === modifica) ?? (trip.documents ?? []).find((d) => d.id === modifica)
+  const doc = lista.find((d) => d.id === modifica)
 
   const [occ, faiOcc] = useInCorso()
   async function elimina(d: Documento) {
@@ -102,9 +102,9 @@ export function DocumentiPage() {
       }
     >
       {!trip.documents ? (
-        <p className="fa-m" style={{ margin: 0 }}>{tt('I documenti con visibilità si attivano con la migrazione 0030 del database.')}</p>
+        <p className="fa-m" style={{ margin: 0 }}>{NON_ANCORA_ATTIVA}</p>
       ) : lista.length === 0 ? (
-        <p className="fa-m" style={{ margin: 0 }}>{tt('Qui metti ciò che non ha un luogo: eSIM, assicurazione, passaporti, visti. Per ogni file scegli chi lo vede.')}</p>
+        <p className="fa-m" style={{ margin: 0 }}>{tt('Qui trovi tutti i documenti del viaggio: eSIM, assicurazione, passaporti, e quelli collegati ad alloggi, voli e trasporti. Per ogni file scegli chi lo vede.')}</p>
       ) : visti.length === 0 ? (
         <VuotoFiltro title={tt('Nessun documento trovato')} text={tt('Prova con un’altra categoria o togli i filtri.')} action={tc('Mostra tutti', 'documenti')} onAction={() => setF(FILTRI_DOCUMENTI_VUOTI)} />
       ) : (
@@ -117,6 +117,7 @@ export function DocumentiPage() {
           const vede = chiVede(d, trip.travelers, uid)
           const righe: [string, string][] = [
             [tt('Chi lo vede'), vede],
+            [tt('Collegato a'), collegatoA(trip, d).join(', ')],
             [tt('Caricato il'), caricato(d)],
             [tt('Dimensione'), dimensione(d.size)],
             [tt('Costo'), spesa ? formatMoney(spesa.amount, spesa.currency) : ''],

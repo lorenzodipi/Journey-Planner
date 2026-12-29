@@ -1,9 +1,9 @@
 // Pagina Prenotazioni (mock Fa-44, #40): pillole per tipo e biglietti per giorno, come quelli dei trasporti.
 // Chiuso: tipo, titolo, stato, quando e codice. Aperto in linea: costo, dati e azioni (Copia, Codice, Link, File,
 // Collega una tappa, Modifica, Elimina). La tappa collegata si cambia o si toglie da «Modifica».
+import { useApriDaLink } from '../../lib/apriDaLink'
 import { TestoConLink } from '../../faraway/TestoConLink'
 import { useEffect, useMemo, useState } from 'react'
-import { useLocation, useSearch } from 'wouter'
 import { BOOKING_BUDGET_CATEGORY, BOOKING_LABEL } from '../../lib/bookingMeta'
 import { fileDellaPrenotazione, isFileCached } from '../../lib/bookingFiles'
 import { formatShort } from '../../lib/dates'
@@ -54,24 +54,11 @@ export function PrenotazioniPage() {
   const shown = useMemo(() => filtraArchivio(trip.bookings, arch).filter((b) => nelFiltro(b, filtro)), [trip.bookings, filtro, arch])
   const gruppi = useMemo(() => perGiorno(shown, tz), [shown, tz])
 
-  // da un link (es. «Prenotazioni di oggi» in Oggi): la prenotazione indicata si apre da sola e la pagina scorre fino a lei.
-  // Il parametro si toglie subito, anche se la prenotazione non c'è più, così ricaricando non succede di nuovo.
-  const search = useSearch()
-  const [, navigate] = useLocation()
-  const daAprire = new URLSearchParams(search).get('apri')
-  useEffect(() => {
-    if (!daAprire) return
-    navigate('/altro/prenotazioni', { replace: true })
-    if (!trip.bookings.some((b) => b.id === daAprire)) return
-    setFiltro('all')
-    setArch(FILTRI_VUOTI)
-    open.setOpen(daAprire)
-    // dopo il rendering con i filtri azzerati la riga esiste: si scorre fin lì
-    window.setTimeout(() => {
-      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      document.getElementById(`prenotazione-${daAprire}`)?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' })
-    }, 60)
-  }, [daAprire]) // eslint-disable-line react-hooks/exhaustive-deps
+  // da un link (es. «Prenotazioni di oggi» in Oggi): si apre anche se i filtri la nascondevano
+  useApriDaLink(
+    (id) => trip.bookings.some((b) => b.id === id),
+    (id) => (setFiltro('all'), setArch(FILTRI_VUOTI), open.setOpen(id)),
+  )
 
   useEffect(() => {
     void Promise.all(trip.bookings.flatMap(fileDellaPrenotazione).map(async (p) => ((await isFileCached(p)) ? p : null))).then((r) => setOffline(new Set(r.filter((x): x is string => !!x))))
@@ -163,7 +150,7 @@ export function PrenotazioniPage() {
                 [tt('Nota'), b.notes ?? ''],
               ]
               return (
-                <div key={b.id} id={`prenotazione-${b.id}`} className="k-TicketOrizzontale">
+                <div key={b.id} id={`carta-${b.id}`} className="k-TicketOrizzontale">
                   <div className={cx('tk tv th', stato !== 'confirmed' && 'todo', isOpen && 'open')}>
                     <div className="a v-top">
                       <button type="button" className="hdl" aria-expanded={isOpen} onClick={() => open.toggle(b.id)}>

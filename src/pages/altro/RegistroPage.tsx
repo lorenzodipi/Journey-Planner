@@ -1,4 +1,5 @@
 // Registro delle modifiche (#60, COL-003): chi ha cambiato cosa e quando, dal più recente. Non mostra dati privati.
+import { NON_ANCORA_ATTIVA } from '../../lib/db'
 import { useMemo } from 'react'
 import { quandoModifica, rigaRegistro } from '../../lib/registro'
 import { useMe } from '../../state/me'
@@ -14,7 +15,7 @@ export function RegistroPage() {
   return (
     <Schermata bar={<BarraIndietro title={t('Registro modifiche')} back="/altro/impostazioni" />} gap={12}>
       {!trip.activity ? (
-        <p className="fa-m" style={{ margin: 0 }}>{t('Il registro si attiva con la migrazione 0037 del database.')}</p>
+        <p className="fa-m" style={{ margin: 0 }}>{NON_ANCORA_ATTIVA}</p>
       ) : righe.length === 0 ? (
         <Vuoto title={t('Ancora nessuna modifica')} text={t('Qui compaiono chi aggiunge, cambia o elimina luoghi, tappe, alloggi, prenotazioni e spese.')} />
       ) : (

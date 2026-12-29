@@ -14,7 +14,7 @@ import { Pulsante } from './base'
 import { cx } from './cx'
 import { Sv } from './icons'
 import { PersoneRiga, stessePersone } from './Persone'
-import { RigaApribile } from './Righe'
+import { Riga } from './Righe'
 import { TestoConLink } from './TestoConLink'
 import { showToast } from '../state/toast'
 import { t } from '../i18n'
@@ -271,56 +271,9 @@ export function CartaAlloggio({ trip, stay: s, open, onToggle, onEdit, onDelete,
   )
 }
 
-
-/** Versione compatta per la pagina del giorno: una riga («Check-in», «Check-out» o «Si dorme qui») che si apre sui dettagli essenziali. */
-export function RigaAlloggio({ stay: s, date, open, onToggle, onEdit, onDelete, lettura }: Omit<Props, 'stay'> & { stay: Stay; date: string }) {
-  const href = mappaAlloggio(s)
+/** L'alloggio nella pagina del giorno: una riga («Check-in», «Check-out» o «Si dorme qui») che porta alla sua card in Alloggi, già aperta. */
+export function RigaAlloggio({ stay: s, date, onPress }: { stay: Stay; date: string; onPress: () => void }) {
   const ruolo = s.checkOut === date ? 'Check-out' : s.checkIn === date ? 'Check-in' : t('Si dorme qui')
   const orario = s.checkOut === date ? orarioCheck(s.checkOutInfo, 'out') : s.checkIn === date ? orarioCheck(s.checkInInfo, 'in') : ''
-  return (
-    <RigaApribile icon="i-sez-bed" title={s.name} sub={[ruolo, orario || null, s.city && s.city !== s.name ? s.city : null].filter(Boolean).join(' · ')} open={open} onToggle={onToggle}>
-      <dl className="fa-dlc">
-        <div>
-          <dt>{t('Soggiorno')}</dt>
-          <dd>{formatShort(s.checkIn)} → {formatShort(s.checkOut)} · {notti(nightsOf(s))}</dd>
-        </div>
-        {s.address ? (
-          <div>
-            <dt>{t('Indirizzo')}</dt>
-            <dd>{s.address}</dd>
-          </div>
-        ) : null}
-        {s.bookingCode ? (
-          <div>
-            <dt>{t('Codice')}</dt>
-            <dd>{s.bookingCode}</dd>
-          </div>
-        ) : null}
-        {cameraDi(s) !== '—' ? (
-          <div>
-            <dt>{(s.rooms?.length ?? 0) > 1 ? t('Camere') : t('Camera')}</dt>
-            <dd>{cameraDi(s)}</dd>
-          </div>
-        ) : null}
-        <RigheAccesso s={s} />
-      </dl>
-      <div className="fa-acts">
-        {href ? (
-          <Pulsante size="sm" color="secondary" iconLeading="pin" href={href} target="_blank" aria-label={t('Apri {name} sulla mappa', { name: s.name })}>
-            {t('Maps')}
-          </Pulsante>
-        ) : null}
-        {lettura ? null : (
-          <>
-            <Pulsante size="sm" color="secondary" iconLeading="pencil" onPress={onEdit}>
-              {t('Modifica')}
-            </Pulsante>
-            <Pulsante size="sm" color="tertiary-destructive" iconLeading="trash" onPress={onDelete}>
-              {t('Elimina')}
-            </Pulsante>
-          </>
-        )}
-      </div>
-    </RigaApribile>
-  )
+  return <Riga icon="i-sez-bed" title={s.name} sub={[ruolo, orario || null, s.city && s.city !== s.name ? s.city : null].filter(Boolean).join(' · ')} onPress={onPress} />
 }

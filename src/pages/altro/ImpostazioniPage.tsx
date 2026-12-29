@@ -53,7 +53,7 @@ export function ImpostazioniPage() {
   const legge = soloLettura(trip)
   const avvisi = NOTIFICHE_TESTI.filter((n) => !legge || (n.tipo !== 'checklist' && n.tipo !== 'budget'))
   const attive = avvisi.filter((n) => notif[n.tipo]).length
-  const senzaPosizione = legge ? 0 : missingPosition(trip.places).length
+  const senzaPosizione = missingPosition(trip.places).length
   const lingue: { value: SceltaLingua; label: string }[] = [{ value: 'auto', label: t('Come il telefono ({lingua})', { lingua: delTelefono }) }, ...LINGUE.map((l) => ({ value: l.code, label: l.nome }))]
 
   async function cambia(tipo: (typeof NOTIFICHE_TESTI)[number]['tipo'], on: boolean) {
@@ -71,7 +71,7 @@ export function ImpostazioniPage() {
   return (
     <Schermata bar={<BarraIndietro title={t('Impostazioni')} back="/altro" />} overlay={confirmNode} gap={24}>
       {/* sul pieghevole e sul computer: aspetto e preferenze a sinistra, viaggio, dati e termini a destra */}
-      <Affianca className="fa-voci" pesi={[icona.disponibile ? 3 : 2, 3, legge ? 1 : 3, 2, 2]}>
+      <Affianca className="fa-voci" pesi={legge ? [icona.disponibile ? 3 : 2, 3, 2, 2] : [icona.disponibile ? 3 : 2, 3, 3, 2, 2]}>
         <section className="fa-gruppo">
           <h2 className="fa-h3">{t('Aspetto e lingua')}</h2>
           <div className="fa-list">
@@ -126,11 +126,12 @@ export function ImpostazioniPage() {
           </div>
         </section>
 
+        {/* margine, luoghi e registro sono di chi partecipa: chi segue il viaggio non apre né Luoghi né Registro */}
+        {legge ? null : (
         <section className="fa-gruppo">
           <h2 className="fa-h3">{t('Il viaggio')}</h2>
           <div className="fa-list">
-            {legge ? null : (
-              <VoceApribile icona={faHourglassHalf} colore="menta" titolo={t('Margine tra tappe')} valore={margine === 0 ? t('Nessuno') : `${margine} min`} {...voce('margine')}>
+            <VoceApribile icona={faHourglassHalf} colore="menta" titolo={t('Margine tra tappe')} valore={margine === 0 ? t('Nessuno') : `${margine} min`} {...voce('margine')}>
                 <div className="fa-margine" role="group" aria-label={t('Margine tra tappe')}>
                   {[0, ...MARGINI_RAPIDI].map((m) => (
                     <Chip key={m} on={margine === m} onPress={() => void setMargine(m)}>{m === 0 ? t('Nessuno') : `${m} min`}</Chip>
@@ -138,20 +139,20 @@ export function ImpostazioniPage() {
                 </div>
                 <p className="fa-m">{t('Per tutto il viaggio: si somma agli spostamenti quando l’app controlla che gli orari reggano.')}</p>
                 <p className="fa-m">{t('Per esempio, con 15 min e 20 minuti di strada, tra la fine di una tappa e l’inizio della prossima ne devono restare almeno 35; se sono meno, il giorno lo segnala.')}</p>
-              </VoceApribile>
-            )}
+            </VoceApribile>
             <VoceApribile
               icona={faMap}
               colore="turchese"
               titolo="Google Maps"
-              sotto={legge ? t('Esporta i luoghi') : senzaPosizione === 1 ? t('1 luogo senza posizione') : senzaPosizione > 1 ? t('{n} luoghi senza posizione', { n: senzaPosizione }) : t('Importa o esporta i luoghi')}
+              sotto={senzaPosizione === 1 ? t('1 luogo senza posizione') : senzaPosizione > 1 ? t('{n} luoghi senza posizione', { n: senzaPosizione }) : t('Importa o esporta i luoghi')}
               {...voce('maps')}
             >
               <GoogleMapsLuoghi />
             </VoceApribile>
-            {legge ? null : <Riga icon={<DiscoGlifo icona={faUserPen} colore="var(--disco-orchidea)" />} title={t('Registro modifiche')} sub={t('Chi ha cambiato cosa')} onPress={() => navigate('/altro/registro')} />}
+            <Riga icon={<DiscoGlifo icona={faUserPen} colore="var(--disco-orchidea)" />} title={t('Registro modifiche')} sub={t('Chi ha cambiato cosa')} onPress={() => navigate('/altro/registro')} />
           </div>
         </section>
+        )}
 
         <section className="fa-gruppo">
           <h2 className="fa-h3">{t('Dati e copie')}</h2>

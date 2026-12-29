@@ -2,6 +2,7 @@
 // righe che si aprono in linea (pagata da, divisione, rimborso, categoria, Rimborso / Elimina / Modifica). Le spese che non mi
 // riguardano non compaiono in nessuna lista (ma contano nei totali della pagina Spese). L'icona del rimborso nella barra
 // apre la selezione: si scelgono più spese (anche con ricerca e filtri) e «+ Rimborso» dà a tutte lo stesso rimborso (0063).
+import { useApriDaLink } from '../../lib/apriDaLink'
 import { corrispondeSpesa, importiDellaSpesa } from '../../lib/cercaImporto'
 import { piuRecenteIstante, poiInseritaPrima } from '../../lib/ordineSpese'
 import { useEffect, useMemo, useState } from 'react'
@@ -70,6 +71,19 @@ export function Dettaglio() {
     }
     return keys.sort((a, b) => order(a) - order(b) || a.localeCompare(b, LINGUA)).map((k) => categoriaDi(inVista.find((e) => catKey(categoriaDi(e)) === k) as SpesaVista))
   }, [inVista])
+  // da un link (le spese del giorno): la spesa si apre nella sua vista, senza i filtri che la nasconderebbero
+  useApriDaLink(
+    (id) => r.spese.some((e) => e.id === id),
+    (id) => {
+      const e = r.spese.find((x) => x.id === id) as SpesaVista
+      const sua = gruppo ? sezioneSpesa(e, trip.travelers, me?.id) : 'tutti'
+      if (!sua) return showToast(tt('Questa spesa è tra altre persone: non è nel tuo Dettaglio spese.'))
+      setVista(sua)
+      setCat(null)
+      setDate(null)
+      open.setOpen(id)
+    },
+  )
   const nelleDate = (e: SpesaVista) => {
     if (!date) return true
     const d = giornoAcquisto(e, trip.timezone)
@@ -273,7 +287,7 @@ export function Dettaglio() {
               const attesa = coda && t.pendingIds.has(e.id)
               const importo = amount === null ? formatMoney(e.amount, e.currency) : formatMoney(amount, cur)
               return (
-                <div key={e.id} className={cx('fa-xr', isOpen && 'open')}>
+                <div key={e.id} id={`carta-${e.id}`} className={cx('fa-xr', isOpen && 'open')}>
                   <button
                     type="button"
                     className="fa-row"

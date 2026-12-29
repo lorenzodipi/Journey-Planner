@@ -113,7 +113,7 @@ export function FiltriBilancio({ righe, nome, cur, filtri, onFiltri, ordine, onO
               <span />
             )
           }
-          footer={<Pulsante onPress={() => setAperto(false)}>{mostrate === 1 ? 'Mostra 1 voce' : t('Mostra {mostrate} voci', { mostrate })}</Pulsante>}
+          footer={<Pulsante onPress={() => setAperto(false)}>{mostrate === 1 ? t('Mostra 1 voce') : t('Mostra {mostrate} voci', { mostrate })}</Pulsante>}
         >
           <div className="frm">
             <CampoScelta label={t('Ordina per')} value={ordine.per} onChange={(v) => onOrdine({ per: v as OrdinePer, inverso: false })} options={PER} />

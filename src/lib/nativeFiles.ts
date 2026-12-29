@@ -27,7 +27,7 @@ export function mimeFromName(name: string): string {
 function blobToBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const r = new FileReader()
-    r.onerror = () => reject(r.error ?? new Error('Lettura del file non riuscita'))
+    r.onerror = () => reject(r.error ?? new Error(t('Lettura del file non riuscita')))
     r.onload = () => resolve(String(r.result).split(',')[1] ?? '')
     r.readAsDataURL(blob)
   })

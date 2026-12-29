@@ -1,6 +1,7 @@
 // Giorno (mock Fa-09…Fa-15, issue #32): mappa con «Percorso migliore», tappe con stati e spostamenti,
 // card aperta in linea, fogli Aggiungi / Modifica / Sposta / Elimina; sotto le tappe Alloggio, Spese e
 // Prenotazioni del giorno, e i giorni vicini.
+import { linkCheApre, scorriAllaCarta } from '../lib/apriDaLink'
 import { conDipendenze, dipendenze } from '../lib/registro'
 import { vistaDelGiorno } from '../lib/paesi'
 import { useEffect, useState } from 'react'
@@ -18,7 +19,7 @@ import { useDaySegments } from '../state/daySegments'
 import { useHere } from '../state/here'
 import { showToast } from '../state/toast'
 import { useTrip, useTrips } from '../state/trip'
-import type { DayItem, Expense, ItemStatus, Stay } from '../types'
+import type { DayItem, ItemStatus } from '../types'
 import { GiornoSheet } from './giorno/GiornoSheet'
 import { DayMapPanel } from '../ui/DayMapPanel'
 import { PulsanteIcona, Pulsante, Sezione } from '../faraway/base'
@@ -31,8 +32,7 @@ import { allerteMeteo, allerteTerremoti, oreDelGiorno, ordinaAllerte } from '../
 import { Allerte } from '../faraway/Allerte'
 import { Sv } from '../faraway/icons'
 import { RigaAlloggio } from '../faraway/CartaAlloggio'
-import { Riga, useUnaAperta } from '../faraway/Righe'
-import { AlloggioSheet } from './alloggi/AlloggioSheet'
+import { Riga } from '../faraway/Righe'
 import { Affianca, BarraIndietro, Colonna, Schermata } from '../faraway/shell'
 import { useVistaAccanto } from '../faraway/mappaAccanto'
 import { GiorniAccanto } from './Giorni'
@@ -40,7 +40,6 @@ import { Vuoto } from '../faraway/Stati'
 import { TappeLista } from '../faraway/Tappe'
 import { restanoInSpese, speseDellaTappa } from '../lib/speseTappa'
 import { SpostaSheet } from './giorno/SpostaSheet'
-import { SpesaSheet } from './spese/SpesaSheet'
 import { iconaPrenotazione, iconaSpesaDi } from '../lib/ricevuta'
 import { costoTotale } from '../lib/moduli'
 import { TappaSheet } from './giorno/TappaSheet'
@@ -72,12 +71,9 @@ export function DettaglioGiorno({ id, incastrato }: { id: string; incastrato?: b
   const search = useSearch()
   const [sheet, setSheet] = useState<Sheet>(null)
   const [modificaGiorno, setModificaGiorno] = useState(false)
-  const [spesa, setSpesa] = useState<Expense | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const [highlight, setHighlight] = useState<string | null>(null)
   const [ask, confirmNode] = useConferma()
-  const stayOpen = useUnaAperta()
-  const [stayEdit, setStayEdit] = useState<Stay | null>(null)
   const here = useHere()
 
   const lettura = soloLettura(trip)
@@ -99,6 +95,7 @@ export function DettaglioGiorno({ id, incastrato }: { id: string; incastrato?: b
     if (day && id && day.items.some((i) => i.id === id)) {
       setOpenId(id)
       navigate(`/giorni/${day.id}`, { replace: true })
+      window.setTimeout(() => scorriAllaCarta(`tappa-${id}`), 60)
     }
   }, [day?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -326,7 +323,7 @@ export function DettaglioGiorno({ id, incastrato }: { id: string; incastrato?: b
                     icon={e.kind === 'flight' ? 'i-tra-plane' : `i-tra-${e.mode && ['bus', 'car', 'ferry', 'metro', 'train', 'plane'].includes(e.mode) ? e.mode : 'train'}`}
                     title={e.title}
                     sub={[e.time ? (e.endTime ? `${e.time} → ${e.endTime}` : e.time) : null, e.sub].filter(Boolean).join(' · ')}
-                    onPress={() => navigate(e.kind === 'flight' ? '/altro/voli' : '/altro/trasporti')}
+                    onPress={() => navigate(e.ref ? linkCheApre(e.kind === 'flight' ? '/altro/voli' : '/altro/trasporti', e.ref.id) : e.kind === 'flight' ? '/altro/voli' : '/altro/trasporti')}
                   />
                 ))}
               </div>
@@ -338,22 +335,7 @@ export function DettaglioGiorno({ id, incastrato }: { id: string; incastrato?: b
               <Sezione title={tt('Alloggio')} right={<Link href="/altro/alloggi" className="fa-lnk">{tt('Tutti')}</Link>} />
               <div className="fa-list">
               {stayList.map((s) => (
-                <RigaAlloggio
-                  key={s.id}
-                  trip={trip}
-                  stay={s}
-                  date={day.date}
-                  open={stayOpen.isOpen(s.id)}
-                  onToggle={() => stayOpen.toggle(s.id)}
-                  lettura={lettura}
-                  onEdit={() => setStayEdit(s)}
-                  onDelete={async () => {
-                    const ok = await ask({ title: tt('Eliminare l’alloggio?'), message: conDipendenze(tt('{name} sparisce dagli alloggi e dalle spese. Puoi annullare subito dopo.', { name: s.name }), dipendenze(trip, 'alloggio', s.id)), confirm: tt('Elimina l’alloggio'), cancel: tt('Tieni l’alloggio'), destructive: true })
-                    if (!ok) return
-                    const m = await t.setStayDeleted(s.id, true)
-                    showToast(m ?? tt('Alloggio eliminato'), m ? undefined : { label: tt('Annulla'), run: () => void t.setStayDeleted(s.id, false) })
-                  }}
-                />
+                <RigaAlloggio key={s.id} stay={s} date={day.date} onPress={() => navigate(linkCheApre('/altro/alloggi', s.id))} />
               ))}
               </div>
             </section>
@@ -370,7 +352,7 @@ export function DettaglioGiorno({ id, incastrato }: { id: string; incastrato?: b
                     title={e.label}
                     sub={[e.paidBy ? tt('Pagata da {v0}', { v0: payer.get(e.paidBy) ?? '—' }) : null, e.category ? nomeCategoria(e.category) : null].filter(Boolean).join(' · ')}
                     end={<span className="amt">{formatMoney(e.amount, e.currency)}</span>}
-                    onPress={() => setSpesa(e)}
+                    onPress={() => navigate(linkCheApre('/spese/dettaglio', e.id))}
                   />
                 ))}
               </div>
@@ -382,7 +364,7 @@ export function DettaglioGiorno({ id, incastrato }: { id: string; incastrato?: b
               <Sezione title={tt('Prenotazioni del giorno')} right={<Link href="/altro/prenotazioni" className="fa-lnk">{tt('Tutte')}</Link>} />
               <div className="fa-list">
                 {bookings.map(({ booking: b, tappa }) => (
-                  <Riga key={b.id} icon={iconaPrenotazione(trip, b, 'i-sez-ticket')} title={b.title} sub={[tappa ? tt('Tappa: {title}', { title: tappa.title }) : trip.bookingLinks ? tt('Non collegata a una tappa') : '', b.code ? tt('Codice {code}', { code: b.code }) : ''].filter(Boolean).join(' · ') || tt('Prenotazione')} end={b.cost != null ? <span className="amt">{formatMoney(costoTotale(b.cost, b.scope ?? 'per_person', b.forTravelers?.length ? b.forTravelers.length : trip.travelers.length) ?? b.cost, b.currency ?? trip.baseCurrency)}</span> : undefined} onPress={() => navigate(`/altro/prenotazioni?apri=${b.id}`)} />
+                  <Riga key={b.id} icon={iconaPrenotazione(trip, b, 'i-sez-ticket')} title={b.title} sub={[tappa ? tt('Tappa: {title}', { title: tappa.title }) : trip.bookingLinks ? tt('Non collegata a una tappa') : '', b.code ? tt('Codice {code}', { code: b.code }) : ''].filter(Boolean).join(' · ') || tt('Prenotazione')} end={b.cost != null ? <span className="amt">{formatMoney(costoTotale(b.cost, b.scope ?? 'per_person', b.forTravelers?.length ? b.forTravelers.length : trip.travelers.length) ?? b.cost, b.currency ?? trip.baseCurrency)}</span> : undefined} onPress={() => navigate(linkCheApre('/altro/prenotazioni', b.id))} />
                 ))}
               </div>
             </section>
@@ -437,10 +419,8 @@ export function DettaglioGiorno({ id, incastrato }: { id: string; incastrato?: b
         return da && a && leg ? <SpostamentoSheet key={a.id} open da={da} a={a} leg={leg} strada={route.routes[leg.key]} mezzi={route.mezzi[leg.key]} imp={imp} onClose={() => setSheet(null)} /> : null
       })()}
       {sheet?.kind === 'slitta' ? <SlittaSheet key={sheet.item.id} trip={trip} day={day} item={sheet.item} nowMin={ctx.nowMin} open onClose={() => setSheet(null)} /> : null}
-      {stayEdit ? <AlloggioSheet key={stayEdit.id} trip={trip} stay={stayEdit} open onClose={() => setStayEdit(null)} /> : null}
       {confirmNode}
       {modificaGiorno ? <GiornoSheet key={day.id} day={day} open onClose={() => setModificaGiorno(false)} /> : null}
-      {spesa ? <SpesaSheet key={spesa.id} trip={trip} expense={spesa} open onClose={() => setSpesa(null)} /> : null}
     </Schermata>
   )
 }

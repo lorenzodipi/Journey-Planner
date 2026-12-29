@@ -1,4 +1,4 @@
-// Luoghi senza posizione (senza pin sulla mappa): l'app la cerca da sola su OpenStreetMap, un luogo alla volta,
+// Luoghi senza posizione (senza pin sulla mappa): l'app la cerca da sola su Google Maps, un luogo alla volta,
 // e mostra l'avanzamento. Compare solo se c'è qualcosa da fare o un lavoro in corso.
 import { Loader } from '../../faraway/Loader'
 import { missingPosition, startPositionJob, stopPositionJob, usePositionJob } from '../../state/positionJob'
@@ -29,7 +29,7 @@ export function TrovaPosizioni() {
           </p>
         </div>
         <Barra value={mine.done} max={Math.max(1, mine.total)} label={tt('Avanzamento della ricerca')} />
-        <p className="fa-m">{tt('Una ricerca al secondo, come chiede OpenStreetMap. Puoi cambiare pagina, ma tieni aperta l\'app: i pin compaiono man mano.')}</p>
+        <p className="fa-m">{tt('La ricerca avviene su Google Maps, un luogo alla volta. Puoi cambiare pagina, ma tieni aperta l\'app: i pin compaiono man mano.')}</p>
         <Pulsante color="secondary" onPress={stopPositionJob}>
           {tt('Interrompi')}
         </Pulsante>
@@ -48,7 +48,7 @@ export function TrovaPosizioni() {
           <div className="fa-b">{tt('{v0} sulla mappa', { v0: plural(missing, tt('luogo non è'), tt('luoghi non sono')) })}</div>
           <div className="fa-m">
             {mine && !mine.error && left > 0
-              ? tt('Per {v0} non ho trovato la posizione: aprilo, tocca Modifica e incolla il link lungo di Google Maps.', { v0: plural(left, tt('luogo'), tt('luoghi')) })
+              ? tt('Per {v0} non ho trovato la posizione: aprilo, tocca Modifica e incolla il link di Google Maps.', { v0: plural(left, tt('luogo'), tt('luoghi')) })
               : tt('L\'app può cercare la posizione da sola partendo da nome, città e indirizzo.')}
           </div>
         </div>

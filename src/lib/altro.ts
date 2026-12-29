@@ -79,6 +79,6 @@ export const viaggiText = (n: number) => plural(n, tt('viaggio'), tt('viaggi'))
 
 export function riepilogoDocumenti(trip: Pick<Trip, 'documents'>): string {
   if (!trip.documents) return tt('Con visibilità per persona')
-  const n = trip.documents.filter((d) => d.links.length === 0).length
+  const n = trip.documents.length
   return n === 0 ? tt('Nessun documento') : n === 1 ? '1 documento' : tt('{n} documenti', { n })
 }

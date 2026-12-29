@@ -1,2 +1,0 @@
-/* CSS delle schermate prima del redesign Faraway, valido solo dentro .legacy: sparisce quando tutte le pagine sono rifatte (#26). */
-:where(.legacy) .cal.empty{padding:0;align-items:stretch;text-align:left;gap:0}

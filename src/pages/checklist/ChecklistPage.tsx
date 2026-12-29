@@ -303,7 +303,7 @@ export function ChecklistPage() {
           {selecting ? (
             <div className="fa-selbar">
               <Pulsante color="tertiary-destructive" iconLeading="trash" isDisabled={chosen.length === 0} onPress={() => void elimina(chosen)}>
-                {chosen.length === 0 ? tt('Elimina') : chosen.length === 1 ? 'Elimina 1 voce' : tt('Elimina {length} voci', { length: chosen.length })}
+                {chosen.length === 0 ? tt('Elimina') : chosen.length === 1 ? tt('Elimina 1 voce') : tt('Elimina {length} voci', { length: chosen.length })}
               </Pulsante>
             </div>
           ) : null}

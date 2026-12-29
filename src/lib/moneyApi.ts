@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { BudgetItem, Category } from '../types'
-import { client } from './db'
+import { client, NON_ANCORA_ATTIVA } from './db'
 import { budgetColumns, type BudgetInput } from './moneyData'
 import { cleanRates } from './money'
 import type { RigaPagamento } from './debitiSpese'
@@ -50,10 +50,10 @@ async function syncBudgetShares(tripId: string, itemId: string, input: BudgetInp
 
 // ---------- rimborsi (#51) ----------
 
-const MIGRATION_0029 = t('Manca la migrazione 0029 sul database: eseguila nell\'SQL Editor di Supabase (file supabase/migrations/0029_rimborsi.sql).')
+const MIGRATION_0029 = NON_ANCORA_ATTIVA
 const needs0029 = (e: { message: string }) => (/settlements|decide_settlement|cancel_settlement|balance_version|schema cache|does not exist/i.test(e.message) ? new Error(MIGRATION_0029) : e)
 
-const MIGRATION_0047 = t('Manca la migrazione 0047 sul database: eseguila nell\'SQL Editor di Supabase (file supabase/migrations/0047_pagamenti_senza_conferma.sql).')
+const MIGRATION_0047 = NON_ANCORA_ATTIVA
 const senza0047 = (e: { message: string }) => /declare_settlements|dispute_settlement|schema cache|does not exist|Could not find/i.test(e.message)
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -144,7 +144,7 @@ export async function deleteExpenseFile(id: string, path: string): Promise<void>
 
 // ---------- categorie di spesa ----------
 
-const MIGRATION_0019 = t('Manca la migrazione 0019 sul database: eseguila nell\'SQL Editor di Supabase (file supabase/migrations/0019_spese_previsto_paganti.sql).')
+const MIGRATION_0019 = NON_ANCORA_ATTIVA
 
 /** Previsto della categoria (0019): la crea se è una categoria base non ancora usata; `null` lo toglie. */
 export async function setExpenseCategoryPlanned(tripId: string, label: string, planned: number | null, known: Category[]): Promise<void> {
@@ -171,7 +171,7 @@ export async function setTravelerCategoryPlanned(tripId: string, label: string, 
   await setExpenseCategoryPlanned(tripId, label, amount, known)
 }
 
-const MIGRATION_0008 = t('Manca la migrazione 0008 sul database: eseguila nell\'SQL Editor di Supabase (file supabase/migrations/0008_expense_categories.sql).')
+const MIGRATION_0008 = NON_ANCORA_ATTIVA
 const needs0008 = (error: { message: string }) => (/expense_categories|category_id/i.test(error.message) ? new Error(MIGRATION_0008) : error)
 
 /** Trova la categoria per nome (senza badare alle maiuscole) o la crea. Nome vuoto = nessuna categoria. */
@@ -203,15 +203,15 @@ export async function categoriaDaCollegare(tripId: string, scelta: { label: stri
 
 export async function createExpenseCategory(tripId: string, label: string, known: Category[]): Promise<void> {
   const clean = label.trim()
-  if (!clean) throw new Error('Scrivi il nome della categoria.')
-  if (known.some((c) => c.label.toLowerCase() === clean.toLowerCase())) throw new Error(`La categoria «${clean}» esiste già.`)
+  if (!clean) throw new Error(t('Scrivi il nome della categoria.'))
+  if (known.some((c) => c.label.toLowerCase() === clean.toLowerCase())) throw new Error(t('La categoria «{clean}» esiste già.', { clean }))
   await resolveExpenseCategory(tripId, clean, known)
 }
 
 export async function renameExpenseCategory(id: string, label: string, known: Category[]): Promise<void> {
   const clean = label.trim()
-  if (!clean) throw new Error('Scrivi il nome della categoria.')
-  if (known.some((c) => c.id !== id && c.label.toLowerCase() === clean.toLowerCase())) throw new Error(`Esiste già una categoria «${clean}».`)
+  if (!clean) throw new Error(t('Scrivi il nome della categoria.'))
+  if (known.some((c) => c.id !== id && c.label.toLowerCase() === clean.toLowerCase())) throw new Error(t('La categoria «{clean}» esiste già.', { clean }))
   const { error } = await client().from('expense_categories').update({ label: clean }).eq('id', id)
   if (error) throw needs0008(error)
 }
@@ -219,7 +219,7 @@ export async function renameExpenseCategory(id: string, label: string, known: Ca
 /** Archivia (o riattiva) una categoria: resta sulle spese vecchie ma non si propone più (0028). */
 export async function setExpenseCategoryArchived(id: string, archived: boolean): Promise<void> {
   const { error } = await client().from('expense_categories').update({ archived_at: archived ? now() : null }).eq('id', id)
-  if (error) throw /archived_at/i.test(error.message) ? new Error("Manca la migrazione 0028 sul database: eseguila nell'SQL Editor di Supabase (file supabase/migrations/0028_spese_avanzate.sql).") : needs0008(error)
+  if (error) throw /archived_at/i.test(error.message) ? new Error(NON_ANCORA_ATTIVA) : needs0008(error)
 }
 
 /**
@@ -288,7 +288,7 @@ export async function setTripFxRate(tripId: string, rate: number | null): Promis
   const { error } = await client().from('trips').update({ fx_rate: rate }).eq('id', tripId)
   if (error) {
     if (/fx_rate/i.test(error.message)) {
-      throw new Error('Manca la migrazione 0002 sul database: eseguila nell\'SQL Editor di Supabase (file supabase/migrations/0002_trip_fx.sql).')
+      throw new Error(NON_ANCORA_ATTIVA)
     }
     throw error
   }
@@ -303,7 +303,7 @@ export async function setTripFxRates(tripId: string, rate: number | null, extra:
   const { error } = await client().from('trips').update({ fx_rate: rate, fx_rates: clean }).eq('id', tripId)
   if (error) {
     if (/fx_rates/i.test(error.message)) {
-      throw new Error("Manca la migrazione 0012 sul database: eseguila nell'SQL Editor di Supabase (file supabase/migrations/0012_trip_fx_rates.sql).")
+      throw new Error(NON_ANCORA_ATTIVA)
     }
     throw error
   }
@@ -352,11 +352,11 @@ export async function fetchFxQuote(local: string, base: string): Promise<{ rate:
     res = await fetch(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${versione}/v1/currencies/${low}.json`, { signal: entro(FX_TIMEOUT_MS) }).catch(() => null)
     if (res?.ok) break
   }
-  if (!res || !res.ok) throw new Error('Servizio dei cambi non raggiungibile. Scrivi il tasso a mano.')
+  if (!res || !res.ok) throw new Error(t('Servizio dei cambi non raggiungibile. Scrivi il tasso a mano.'))
   const json = (await res.json()) as Record<string, Record<string, number> | string>
   const table = json[low]
   const rate = typeof table === 'object' ? table[base.toLowerCase()] : undefined
-  if (!rate || !(rate > 0)) throw new Error(`Nessun tasso ${local}→${base} disponibile. Scrivilo a mano.`)
+  if (!rate || !(rate > 0)) throw new Error(t('Nessun tasso {local}→{base} disponibile. Scrivilo a mano.', { local, base }))
   return { rate, source: 'Servizio dei cambi', at: new Date().toISOString() }
 }
 
@@ -367,5 +367,5 @@ export async function setTravelerBudget(tripId: string, travelerId: string, amou
     amount === null
       ? await db.from('traveler_budgets').delete().eq('traveler_id', travelerId)
       : await db.from('traveler_budgets').upsert({ traveler_id: travelerId, trip_id: tripId, amount, updated_at: now() }, { onConflict: 'traveler_id' })
-  if (r.error) throw /traveler_budgets|schema cache|does not exist/i.test(r.error.message) ? new Error(t('Manca la migrazione 0055 sul database: il budget a persona non si può ancora salvare.')) : r.error
+  if (r.error) throw /traveler_budgets|schema cache|does not exist/i.test(r.error.message) ? new Error(NON_ANCORA_ATTIVA) : r.error
 }

@@ -66,7 +66,7 @@ export const testiTermini = (): Blocco[] => [
     { h: t('L’account') },
     { li: t('Per creare un account devi avere almeno 14 anni e usare un’email tua, che confermi con il link che ti mandiamo.', v) },
     { li: t('L’account è personale: tieni segreta la password e avvisaci se pensi che qualcuno la conosca. Sei responsabile di quello che succede con il tuo account.', v) },
-    { li: t('Puoi eliminare l’account quando vuoi. Finché non c’è il pulsante nell’app, scrivi a {email}.', v) },
+    { li: t('Puoi eliminare l’account quando vuoi, dall’app: Profilo → Elimina l’account.', v) },
     { h: t('Il servizio') },
     { li: t('Oggi Faraway è gratuito. Se in futuro ci saranno funzioni a pagamento, prezzi e condizioni ti saranno mostrati prima dell’acquisto, e potrai continuare a usare le funzioni gratuite.', v) },
     { li: t('Facciamo il possibile perché funzioni bene e sempre, ma può avere errori o interruzioni, e le funzioni possono cambiare.', v) },

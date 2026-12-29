@@ -41,7 +41,7 @@ import { ToastHost } from './ui/ToastHost'
 import { BarraAttesa } from './faraway/Attesa'
 import { AvvisoHost } from './faraway/AvvisoHost'
 import { AssistenteFoglio } from './pages/assistente/AssistenteFoglio'
-import { EmptyState } from './ui/PageHeader'
+import { PaginaNonTrovata } from './faraway/PaginaNonTrovata'
 import { Sprite } from './ui/Sprite'
 import { loadActiveId, loadSnapshot } from './lib/cache'
 import { SchermataCaricamento, SchermataErrore } from './faraway/Rete'
@@ -257,9 +257,7 @@ export function App() {
             <PaginaLegale tipo="termini" />
           </Route>
           <Route>
-            <main className="screen legacy">
-              <EmptyState title={tt('Pagina non trovata')} text={tt('Torna alla scheda Oggi dalla barra in basso.')} />
-            </main>
+            <PaginaNonTrovata />
           </Route>
         </Switch>
       </div>

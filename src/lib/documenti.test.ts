@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Documento } from '../types'
-import { allarga, anteprimaImmagine, chiVede, controllaVisibilita, dimensione, perRiferimento, puoCambiare, senzaCollegamenti } from './documenti'
+import type { Documento, Trip } from '../types'
+import { allarga, anteprimaImmagine, chiVede, collegatoA, controllaVisibilita, dimensione, perRiferimento, puoCambiare, senzaCollegamenti } from './documenti'
 
 const doc = (o: Partial<Documento>): Documento => ({ id: 'd', path: 'p', name: 'x.pdf', visibility: 'all', access: [], links: [], createdAt: '2026-11-01', ...o })
 const people = [{ id: 'a', name: 'Anna Rossi', userId: 'ua' }, { id: 'g', name: 'Giorgio', userId: 'ug' }]
@@ -38,6 +38,11 @@ describe('elenchi e formati', () => {
     expect(perRiferimento([d, liberi], 'stay', 's1')).toEqual([d])
     expect(perRiferimento([d, liberi], 'stay', 'x')).toEqual([])
     expect(senzaCollegamenti([d, liberi])).toEqual([liberi])
+  })
+  it('dice a cosa è collegato e salta le voci eliminate', () => {
+    const trip = { bookings: [], places: [], days: [{ items: [{ id: 'i1', title: 'Museo' }] }], stays: [{ id: 's1', name: 'Hotel' }], flights: [{ id: 'f1', title: 'Andata' }], transports: [{ id: 't1', from: 'Tokyo', to: 'Nikko' }] } as unknown as Trip
+    expect(collegatoA(trip, doc({ links: [{ kind: 'transport', refId: 't1' }, { kind: 'stay', refId: 's1' }, { kind: 'flight', refId: 'f1' }, { kind: 'day_item', refId: 'i1' }, { kind: 'stay', refId: 'x' }] }))).toEqual(['Tokyo → Nikko', 'Hotel', 'Andata', 'Museo'])
+    expect(collegatoA(trip, doc({}))).toEqual([])
   })
   it('dimensioni e anteprima', () => {
     expect(dimensione(2048)).toBe('2 KB')

@@ -129,7 +129,7 @@ export function PrenotazioneSheet({ trip, booking: b, open, onClose }: Props) {
   async function submit(e: { preventDefault(): void }) {
     e.preventDefault()
     const err: typeof errors = {}
-    if (!title.trim()) err.title = tt('Scrivi un titolo, per esempio «Cena a Gion Karyo».')
+    if (!title.trim()) err.title = tt('Scrivi un titolo, per esempio «Cena al ristorante».')
     if (time && !giorno) err.when = tt('Con l’ora serve anche la data.')
     else if (until && giorno && until < giorno) err.when = tt('La fine non può essere prima dell’inizio.')
     if (url.trim() && !safeUrl(url)) err.url = tt('Il link non è valido: scrivi un indirizzo che inizia con https://')

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { describeError } from './db'
+import { describeError, NON_ANCORA_ATTIVA } from './db'
 
 describe('messaggi d\'errore', () => {
   it('non mostra mai gli errori tecnici del database così come sono', () => {
@@ -20,10 +20,12 @@ describe('messaggi d\'errore', () => {
   })
   it('i messaggi scritti dall\'app passano così come sono', () => {
     expect(describeError(new Error('Spesa non trovata'))).toBe('Spesa non trovata')
-    const migr = "Per salvare codice d'accesso e Wi-Fi manca la migrazione 0052 sul database: eseguila nell'SQL Editor di Supabase (file supabase/migrations/0052_alloggi_wifi_accesso.sql), poi riprova."
-    expect(describeError(new Error(migr))).toBe(migr)
     expect(describeError(new Error('Il file non è un JSON valido.'))).toBe('Il file non è un JSON valido.')
     expect(describeError({ message: 'Puoi registrare solo pagamenti che ti riguardano', code: 'P0001' })).toBe('Puoi registrare solo pagamenti che ti riguardano')
+  })
+  it('mai migrazioni, SQL o nomi di file a chi viaggia', () => {
+    expect(NON_ANCORA_ATTIVA).not.toMatch(/migrazion|sql|supabase|\d/i)
+    expect(describeError({ message: 'Could not find the function public.x in the schema cache', code: 'PGRST202' })).toBe(NON_ANCORA_ATTIVA)
   })
   it('i limiti del bucket dei file (0066) si leggono come il controllo dell\'app', () => {
     expect(describeError({ message: 'The object exceeded the maximum allowed size', statusCode: '413' })).toMatch(/10 MB/)

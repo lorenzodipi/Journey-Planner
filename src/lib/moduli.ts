@@ -18,7 +18,7 @@ export function nottiTesto(checkIn: string, checkOut: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(checkIn) || !/^\d{4}-\d{2}-\d{2}$/.test(checkOut)) return ''
   const n = Math.round((Date.parse(`${checkOut}T00:00:00Z`) - Date.parse(`${checkIn}T00:00:00Z`)) / 86_400_000)
   if (!Number.isFinite(n) || n <= 0) return ''
-  return n === 1 ? '1 notte' : t('{n} notti', { n })
+  return n === 1 ? t('1 notte') : t('{n} notti', { n })
 }
 
 /** Scelta di «Per chi»: tutti, solo io, solo un'altra persona (viaggi a due) o persone scelte (da tre in su). */
