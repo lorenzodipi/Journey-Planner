@@ -1,8 +1,9 @@
-// Impostazioni (mock Fa-46, #45): aspetto, notifiche, lingua, dati sul telefono e versione.
+// Impostazioni: cinque sezioni di voci che si allungano sul posto, una alla volta (VoceImpostazioni.tsx). In fondo la versione.
+import { faBell, faCircleHalfStroke, faClock, faFileExport, faHourglassHalf, faLanguage, faMap, faMobileScreenButton, faPalette, faScaleBalanced, faUserPen, faUserShield } from '@fortawesome/free-solid-svg-icons'
 import { NOTIFICHE_TESTI, useNotifichePrefs } from '../../lib/prefs'
 import { useFormati } from '../../lib/formati'
 import { useThemePref, type ThemePref } from '../../lib/theme'
-import { Chip, Info, Interruttore, Segmenti } from '../../faraway/base'
+import { Chip, Interruttore, Segmenti } from '../../faraway/base'
 import { MARGINI_RAPIDI } from '../../lib/fattibilita'
 import { useTrip, useTrips } from '../../state/trip'
 import { Sv } from '../../faraway/icons'
@@ -11,18 +12,22 @@ import { Affianca, BarraIndietro, Schermata } from '../../faraway/shell'
 import { attivaNotifica, statoPermesso } from '../../lib/notificheDevice'
 import { useConferma } from '../../faraway/Foglio'
 import { showToast } from '../../state/toast'
-import { SezioniDati } from './DatiTelefono'
-import { SezioneIconaApp, useIconaApp } from './IconaApp'
+import { DiscoGlifo } from '../../faraway/DiscoSprite'
+import { missingPosition } from '../../state/positionJob'
+import { CopieEFile, DatiSulTelefono, GoogleMapsLuoghi, useAggiornati } from './DatiTelefono'
+import { IconaScelta, SceltaIconaApp, useIconaApp } from './IconaApp'
+import { useVoci, VoceApribile } from './VoceImpostazioni'
 import { useLocation } from 'wouter'
 import { soloLettura } from '../../lib/ruolo'
-import { cambiaLingua, LINGUE, LOCALE, risolviLingua, type SceltaLingua, sceltaLingua, t } from '../../i18n'
-import { CampoScelta } from '../../faraway/CampoScelta'
+import { cambiaLingua, LINGUA, LINGUE, LOCALE, risolviLingua, type SceltaLingua, sceltaLingua, t } from '../../i18n'
 
 const TEMI: { value: ThemePref; label: string }[] = [
   { value: 'light', label: t('Chiaro') },
   { value: 'system', label: t('Automatico') },
   { value: 'dark', label: t('Scuro') },
 ]
+
+type Voce = 'aspetto' | 'icona' | 'lingua' | 'unita' | 'notifiche' | 'margine' | 'maps' | 'dati' | 'file'
 
 export function ImpostazioniPage() {
   const trip = useTrip()
@@ -42,6 +47,14 @@ export function ImpostazioniPage() {
   const [, navigate] = useLocation()
   const icona = useIconaApp()
   const [ask, confirmNode] = useConferma()
+  const { aperta, tocca } = useVoci<Voce>()
+  const voce = (id: Voce) => ({ aperta: aperta === id, onTocca: (riga: HTMLElement) => tocca(id, riga) })
+  const aggiornati = useAggiornati()
+  const legge = soloLettura(trip)
+  const avvisi = NOTIFICHE_TESTI.filter((n) => !legge || (n.tipo !== 'checklist' && n.tipo !== 'budget'))
+  const attive = avvisi.filter((n) => notif[n.tipo]).length
+  const senzaPosizione = legge ? 0 : missingPosition(trip.places).length
+  const lingue: { value: SceltaLingua; label: string }[] = [{ value: 'auto', label: t('Come il telefono ({lingua})', { lingua: delTelefono }) }, ...LINGUE.map((l) => ({ value: l.code, label: l.nome }))]
 
   async function cambia(tipo: (typeof NOTIFICHE_TESTI)[number]['tipo'], on: boolean) {
     if (!on) return setNotif(tipo, false)
@@ -56,77 +69,112 @@ export function ImpostazioniPage() {
   }
 
   return (
-    <Schermata bar={<BarraIndietro title={t('Impostazioni')} back="/altro" />} overlay={confirmNode}>
-      <Affianca pesi={[14, 12, icona.disponibile ? 14 : 6, 14]}>
-        <>
-      <h2 className="fa-h3" style={{ margin: 0 }}>{t('Aspetto')}</h2>
-      <Segmenti label={t('Aspetto dell\'app')} value={tema} options={TEMI} onChange={setTema} />
-      <p className="fa-m" style={{ margin: 0 }}>{t('Con Automatico segue il tema del telefono.')}</p>
-
-      <h2 className="fa-h3" style={{ margin: '8px 0 0' }}>{t('Ora e unità')}</h2>
-      <Segmenti label={t('Formato dell\'ora')} value={String(fmt.ore)} options={[{ value: '24', label: t('24 ore') }, { value: '12', label: t('12 ore (AM/PM)') }]} onChange={(v) => setFmt({ ore: v === '12' ? 12 : 24 })} />
-      <Segmenti label={t('Distanze')} value={fmt.distanza} options={[{ value: 'km', label: t('Chilometri') }, { value: 'mi', label: t('Miglia') }]} onChange={(v) => setFmt({ distanza: v })} />
-      <Segmenti label={t('Temperatura')} value={fmt.temperatura} options={[{ value: 'C', label: '°C' }, { value: 'F', label: '°F' }]} onChange={(v) => setFmt({ temperatura: v })} />
-      <p className="fa-m" style={{ margin: 0 }}>{t('Valgono per tutta l’app, su questo telefono.')}</p>
-      {soloLettura(trip) ? null : (
-      <div className="fa-fld" role="group" aria-label={t('Margine tra tappe')}>
-        <div className="fa-tinfo">
-          <span>{t('Margine tra tappe')}</span>
-          <Info label={t('Che cos’è il margine tra tappe')}>
-            <p>{t('Sono i minuti di scorta che l’app aggiunge al tempo per spostarsi da una tappa alla successiva quando controlla che gli orari di un giorno reggano.')}</p>
-            <p>{t('Per esempio, con 15 min e 20 minuti di strada, tra la fine di una tappa e l’inizio della prossima ne devono restare almeno 35; se sono meno, il giorno lo segnala.')}</p>
-            <p>{t('Vale per tutti i giorni del viaggio.')}</p>
-          </Info>
-        </div>
-        <div className="fa-chips">
-          {[0, ...MARGINI_RAPIDI].map((m) => (
-            <Chip key={m} on={margine === m} onPress={() => void setMargine(m)}>{m === 0 ? t('Nessuno') : `${m} min`}</Chip>
-          ))}
-        </div>
-        <span className="fa-help">{t('Per tutto il viaggio: si somma agli spostamenti quando l’app controlla che gli orari reggano.')}</span>
-      </div>
-      )}
-        </>
-        <>
-      <h2 className="fa-h3" style={{ margin: '8px 0 0' }}>{t('Notifiche')}</h2>
-      <div className="fa-card xl pad" style={{ display: 'grid', gap: 16 }}>
-        {NOTIFICHE_TESTI.filter((n) => !soloLettura(trip) || (n.tipo !== 'checklist' && n.tipo !== 'budget')).map((n) => (
-          <Interruttore key={n.tipo} label={n.titolo} hint={n.testo} isSelected={notif[n.tipo]} onChange={(on) => void cambia(n.tipo, on)} />
-        ))}
-      </div>
-      <p className="fa-m" style={{ margin: 0 }}>{t('Gli avvisi restano su questo telefono: non servono server né email.')}</p>
-        </>
-        <>
-      {icona.disponibile ? <SezioneIconaApp corrente={icona.corrente} scegli={(id) => void icona.scegli(id)} /> : null}
-
-      <h2 className="fa-h3" style={{ margin: '8px 0 0' }}>{t('Lingua')}</h2>
-      <CampoScelta
-        label={t('Lingua dell’app')}
-        value={scelta}
-        onChange={(v) => cambiaLingua(v as SceltaLingua)}
-        options={[{ value: 'auto', label: t('Come il telefono ({lingua})', { lingua: delTelefono }) }, ...LINGUE.map((l) => ({ value: l.code, label: l.nome }))]}
-      />
-      <p className="fa-m" style={{ margin: 0 }}>{t('Cambiando lingua l’app si riapre. I nomi scritti da voi, come viaggi, luoghi e categorie, restano come li avete scritti.')}</p>
-
-      {soloLettura(trip) ? null : (
-        <>
-          <h2 className="fa-h3" style={{ margin: '8px 0 0' }}>{t('Cronologia')}</h2>
+    <Schermata bar={<BarraIndietro title={t('Impostazioni')} back="/altro" />} overlay={confirmNode} gap={24}>
+      {/* sul pieghevole e sul computer: aspetto e preferenze a sinistra, viaggio, dati e termini a destra */}
+      <Affianca className="fa-voci" pesi={[icona.disponibile ? 3 : 2, 3, legge ? 1 : 3, 2, 2]}>
+        <section className="fa-gruppo">
+          <h2 className="fa-h3">{t('Aspetto e lingua')}</h2>
           <div className="fa-list">
-            <Riga icon={<Sv name="clock" size={22} />} title={t('Registro modifiche')} sub={t('Chi ha cambiato cosa')} onPress={() => navigate('/altro/registro')} />
+            <VoceApribile icona={faCircleHalfStroke} colore="glicine" titolo={t('Aspetto')} valore={TEMI.find((x) => x.value === tema)?.label} {...voce('aspetto')}>
+              <Segmenti label={t('Aspetto dell\'app')} value={tema} options={TEMI} onChange={setTema} />
+              <p className="fa-m">{t('Con Automatico segue il tema del telefono.')}</p>
+            </VoceApribile>
+            {icona.disponibile ? (
+              <VoceApribile icona={faPalette} colore="rosa" titolo={t('Icona dell’app')} valore={<IconaScelta corrente={icona.corrente} />} {...voce('icona')}>
+                <SceltaIconaApp corrente={icona.corrente} scegli={(id) => void icona.scegli(id)} />
+              </VoceApribile>
+            ) : null}
+            <VoceApribile icona={faLanguage} colore="ciano" titolo={t('Lingua')} valore={LINGUE.find((l) => l.code === LINGUA)?.nome} {...voce('lingua')}>
+              {/* pulsanti e non radio: con i radio le frecce della tastiera cambierebbero lingua, e l'app si riaprirebbe a ogni tasto */}
+              <div className="fa-list fa-lingue" role="group" aria-label={t('Lingua dell’app')}>
+                {lingue.map((l) => (
+                  <button key={l.value} type="button" aria-pressed={scelta === l.value} onClick={() => (scelta === l.value ? undefined : cambiaLingua(l.value))}>
+                    {l.label}
+                    <Sv name="check" size={20} />
+                  </button>
+                ))}
+              </div>
+              <p className="fa-m">{t('Cambiando lingua l’app si riapre. I nomi scritti da voi, come viaggi, luoghi e categorie, restano come li avete scritti.')}</p>
+            </VoceApribile>
           </div>
-        </>
-      )}
-        </>
-        <SezioniDati ask={ask} />
+        </section>
+
+        <section className="fa-gruppo">
+          <h2 className="fa-h3">{t('Preferenze')}</h2>
+          <div className="fa-list">
+            <VoceApribile icona={faClock} colore="cobalto" titolo={t('Ora e unità')} valore={`${fmt.ore === 12 ? t('12 ore') : t('24 ore')} · ${fmt.distanza} · °${fmt.temperatura}`} {...voce('unita')}>
+              <div className="fa-imp-t">
+                <span className="lb">{t('Formato dell\'ora')}</span>
+                <Segmenti label={t('Formato dell\'ora')} value={String(fmt.ore)} options={[{ value: '24', label: t('24 ore') }, { value: '12', label: t('12 ore (AM/PM)') }]} onChange={(v) => setFmt({ ore: v === '12' ? 12 : 24 })} />
+              </div>
+              <div className="fa-imp-t">
+                <span className="lb">{t('Distanze')}</span>
+                <Segmenti label={t('Distanze')} value={fmt.distanza} options={[{ value: 'km', label: t('Chilometri') }, { value: 'mi', label: t('Miglia') }]} onChange={(v) => setFmt({ distanza: v })} />
+              </div>
+              <div className="fa-imp-t">
+                <span className="lb">{t('Temperatura')}</span>
+                <Segmenti label={t('Temperatura')} value={fmt.temperatura} options={[{ value: 'C', label: '°C' }, { value: 'F', label: '°F' }]} onChange={(v) => setFmt({ temperatura: v })} />
+              </div>
+              <p className="fa-m">{t('Valgono per tutta l’app, su questo telefono.')}</p>
+            </VoceApribile>
+            <VoceApribile icona={faBell} colore="corallo" titolo={t('Notifiche')} valore={attive === 0 ? t('Nessuna attiva') : attive === 1 ? t('1 attiva') : t('{n} attive', { n: attive })} {...voce('notifiche')}>
+              {avvisi.map((n) => (
+                <Interruttore key={n.tipo} label={n.titolo} hint={n.testo} isSelected={notif[n.tipo]} onChange={(on) => void cambia(n.tipo, on)} />
+              ))}
+              <p className="fa-m">{t('Gli avvisi restano su questo telefono: non servono server né email.')}</p>
+            </VoceApribile>
+          </div>
+        </section>
+
+        <section className="fa-gruppo">
+          <h2 className="fa-h3">{t('Il viaggio')}</h2>
+          <div className="fa-list">
+            {legge ? null : (
+              <VoceApribile icona={faHourglassHalf} colore="menta" titolo={t('Margine tra tappe')} valore={margine === 0 ? t('Nessuno') : `${margine} min`} {...voce('margine')}>
+                <div className="fa-margine" role="group" aria-label={t('Margine tra tappe')}>
+                  {[0, ...MARGINI_RAPIDI].map((m) => (
+                    <Chip key={m} on={margine === m} onPress={() => void setMargine(m)}>{m === 0 ? t('Nessuno') : `${m} min`}</Chip>
+                  ))}
+                </div>
+                <p className="fa-m">{t('Per tutto il viaggio: si somma agli spostamenti quando l’app controlla che gli orari reggano.')}</p>
+                <p className="fa-m">{t('Per esempio, con 15 min e 20 minuti di strada, tra la fine di una tappa e l’inizio della prossima ne devono restare almeno 35; se sono meno, il giorno lo segnala.')}</p>
+              </VoceApribile>
+            )}
+            <VoceApribile
+              icona={faMap}
+              colore="turchese"
+              titolo="Google Maps"
+              sotto={legge ? t('Esporta i luoghi') : senzaPosizione === 1 ? t('1 luogo senza posizione') : senzaPosizione > 1 ? t('{n} luoghi senza posizione', { n: senzaPosizione }) : t('Importa o esporta i luoghi')}
+              {...voce('maps')}
+            >
+              <GoogleMapsLuoghi />
+            </VoceApribile>
+            {legge ? null : <Riga icon={<DiscoGlifo icona={faUserPen} colore="var(--disco-orchidea)" />} title={t('Registro modifiche')} sub={t('Chi ha cambiato cosa')} onPress={() => navigate('/altro/registro')} />}
+          </div>
+        </section>
+
+        <section className="fa-gruppo">
+          <h2 className="fa-h3">{t('Dati e copie')}</h2>
+          <div className="fa-list">
+            <VoceApribile icona={faMobileScreenButton} colore="azzurro" titolo={t('Dati sul telefono')} sotto={aggiornati} {...voce('dati')}>
+              <DatiSulTelefono ask={ask} />
+            </VoceApribile>
+            <VoceApribile icona={faFileExport} colore="prato" titolo={t('Copie e file')} sotto={t('Esporta o ripristina')} {...voce('file')}>
+              <CopieEFile />
+            </VoceApribile>
+          </div>
+        </section>
+
+        <section className="fa-gruppo">
+          <h2 className="fa-h3">{t('Privacy e termini')}</h2>
+          <div className="fa-list">
+            <Riga icon={<DiscoGlifo icona={faUserShield} colore="var(--disco-pervinca)" />} title={t('Informativa sulla privacy')} sub={t('Quali dati usiamo e perché')} onPress={() => navigate('/privacy')} />
+            <Riga icon={<DiscoGlifo icona={faScaleBalanced} colore="var(--disco-pietra)" />} title={t('Termini d’uso')} sub={t('Le regole del servizio')} onPress={() => navigate('/termini')} />
+          </div>
+        </section>
       </Affianca>
 
-      <h2 className="fa-h3" style={{ margin: '8px 0 0' }}>{t('Privacy e termini')}</h2>
-      <div className="fa-list">
-        <Riga icon={<Sv name="lock" size={22} />} title={t('Informativa sulla privacy')} sub={t('Quali dati usiamo e perché')} onPress={() => navigate('/privacy')} />
-        <Riga icon={<Sv name="file" size={22} />} title={t('Termini d’uso')} sub={t('Le regole del servizio')} onPress={() => navigate('/termini')} />
-      </div>
-
-      <p className="fa-c" style={{ margin: '8px 0 0', textAlign: 'center', color: 'var(--ink-muted)' }}>
+      <p className="fa-c" style={{ margin: 0, textAlign: 'center', color: 'var(--ink-muted)' }}>
         {t('Faraway 1.0{v0}', { v0: build ? ` · ${new Date(Date.parse(build)).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', year: 'numeric' })}` : '' })}
       </p>
     </Schermata>

@@ -46,11 +46,6 @@ export function PageHeader({ title, subtitle, back, actions, children, className
   )
 }
 
-/** Riquadro base del Design System. */
-export function Card({ children, className: cls = '' }: { children: ReactNode; className?: string }) {
-  return <section className={`card ${cls}`.trim()}>{children}</section>
-}
-
 /** Stato vuoto: scena + titolo + testo (come nei mock). */
 export function EmptyState({ title, text, art }: { title: string; text: string; art?: string }) {
   return (

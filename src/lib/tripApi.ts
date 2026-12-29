@@ -160,6 +160,7 @@ interface PlaceRow {
   website?: string | null
   archived_at?: string | null
   google_place_id?: string | null
+  google_coords_at?: string | null
 }
 interface ItemRow {
   id: string
@@ -343,7 +344,7 @@ function mapTrip(row: TripRow, extras: Extras, people: PersonRow[] = [], myId?: 
       website: p.website?.trim() || undefined,
       lat: p.lat,
       lng: p.lng,
-      ...(p.google_place_id ? { googlePlaceId: p.google_place_id } : {}),
+      ...(p.google_place_id ? { googlePlaceId: p.google_place_id, coordsGoogle: p.google_coords_at != null } : {}),
     }))
     .sort((a, b) => a.name.localeCompare(b.name, LINGUA))
   const places: Place[] = allPlaces.filter((p) => !p.archived).map(({ archived: _a, ...p }) => p)

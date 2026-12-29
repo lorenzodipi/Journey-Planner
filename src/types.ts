@@ -98,6 +98,8 @@ export interface Place {
   lng: number | null
   /** Luogo di Google Maps (0064): si tiene per sempre; nome e indirizzo di Google invece non si salvano. */
   googlePlaceId?: string
+  /** Le coordinate vengono da Google (`google_coords_at`): non escono dall'app. Falso se le ha messe chi usa l'app. */
+  coordsGoogle?: boolean
 }
 
 export interface DayItem {

@@ -1,12 +1,12 @@
 import type React from 'react'
 import { useRef, useState } from 'react'
-import { formatShort } from '../lib/dates'
-import { parseExport, summarizeTrip, type ParseOutcome, type RestorableTrip } from '../lib/restore'
-import { showToast } from '../state/toast'
-import { useTrips } from '../state/trips'
-import { FormError, PrimaryButton, TextField } from './Field'
-import { Card } from './PageHeader'
-import { t as tt } from '../i18n'
+import { formatShort } from '../../lib/dates'
+import { parseExport, summarizeTrip, type ParseOutcome, type RestorableTrip } from '../../lib/restore'
+import { showToast } from '../../state/toast'
+import { useTrips } from '../../state/trips'
+import { Banner, Campo, Pulsante } from '../../faraway/base'
+import { Sv } from '../../faraway/icons'
+import { t as tt } from '../../i18n'
 
 const MAX_BYTES = 20 * 1024 * 1024
 
@@ -53,36 +53,33 @@ function Candidate({ item, defaultTitle, onDone }: { item: RestorableTrip; defau
   }
 
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-[20px] border border-hairline bg-bg p-4">
+    <form onSubmit={submit} className="fa-card pad fa-imp-c">
       <div>
-        <p className="font-extrabold">{trip.title}</p>
-        <p className="text-sm text-muted">
+        <p className="tt">{trip.title}</p>
+        <p className="fa-m">
           {formatShort(trip.startDate)} – {formatShort(trip.endDate)}
           {trip.destination && ` · ${trip.destination}`}
         </p>
-        <p className="mt-1 text-sm text-muted">{summaryLine(trip)}</p>
+        <p className="fa-m">{summaryLine(trip)}</p>
       </div>
       {warnings.length > 0 && (
-        <details className="rounded-2xl border-2 border-warn px-4 py-3 text-sm">
-          <summary className="min-h-6 cursor-pointer font-extrabold text-warn">
-            {warnings.length === 1 ? '1 avviso' : tt('{length} avvisi', { length: warnings.length })}
-          </summary>
-          <ul className="mt-2 list-disc space-y-1 pl-5">
-            {warnings.map((w) => (
-              <li>{w}</li>
+        <details>
+          <summary className="av">{warnings.length === 1 ? tt('1 avviso') : tt('{length} avvisi', { length: warnings.length })}</summary>
+          <ul className="el">
+            {warnings.map((w, i) => (
+              <li key={i}>{w}</li>
             ))}
           </ul>
         </details>
       )}
-      <TextField label={tt('Nome del nuovo viaggio')} value={title} onChange={setTitle} maxLength={80} required />
-      <FormError message={error} />
-      <PrimaryButton busy={busy}>{busy ? tt('Ripristino in corso…') : tt('Crea il viaggio')}</PrimaryButton>
+      <Campo label={tt('Nome del nuovo viaggio')} value={title} onChange={setTitle} maxLength={80} error={error ?? undefined} />
+      <Pulsante type="submit" isLoading={busy}>{busy ? tt('Ripristino in corso…') : tt('Crea il viaggio')}</Pulsante>
     </form>
   )
 }
 
 /** Ripristino da un file esportato: sceglie il file, mostra cosa contiene, crea un viaggio nuovo. */
-export function RestoreCard() {
+export function RipristinaFile() {
   const t = useTrips()
   const input = useRef<HTMLInputElement>(null)
   const [outcome, setOutcome] = useState<ParseOutcome | null>(null)
@@ -113,42 +110,44 @@ export function RestoreCard() {
   const suggest = (title: string) => (taken.has(title.trim().toLowerCase()) ? tt('{title} (ripristino)', { title }) : title)
 
   return (
-    <Card>
-      <h2 className="h-sm">{tt('Ripristina da file')}</h2>
-      <p className="b-sm muted" style={{ marginTop: '4px' }}>
-        {tt('Riporta i viaggi da un file esportato: i viaggi vengono ricreati, quelli che hai già non vengono toccati.')}
-      </p>
-      <p className="cap muted" style={{ marginTop: '4px' }}>
-        {tt('Nel file non ci sono gli allegati (PDF) né gli account: i viaggiatori tornano senza account e si collegano da Altro → Viaggiatori.')}
-      </p>
+    <>
+      <div className="fa-imp-t">
+        <h3>{tt('Ripristina da file')}</h3>
+        <p className="fa-m">{tt('Riporta i viaggi da un file esportato: i viaggi vengono ricreati, quelli che hai già non vengono toccati.')}</p>
+        <p className="fa-m">
+          {tt('Nel file non ci sono gli allegati (PDF) né gli account: i viaggiatori tornano senza account e si collegano da Altro → Viaggiatori.')}
+        </p>
+        <p className="fa-m">{tt('Non ci sono nemmeno le posizioni prese da Google Maps: dopo il ripristino si ritrovano con «Trova le posizioni», in Luoghi.')}</p>
+      </div>
       <input ref={input} type="file" accept=".json,application/json" className="sr-only" tabIndex={-1} onChange={(e) => void onFile(e)} aria-label={tt('File di esportazione')} />
-      <button type="button" className="btn soft block" style={{ marginTop: '12px' }} onClick={() => input.current?.click()}>
+      <Pulsante color="secondary" iconLeading="upload" isLoading={reading} onPress={() => input.current?.click()}>
         {reading ? tt('Leggo il file…') : outcome ? tt('Scegli un altro file') : tt('Scegli il file')}
-      </button>
+      </Pulsante>
 
-      {outcome && !outcome.ok && (
-        <div className="mt-3">
-          <FormError message={outcome.error} />
-        </div>
-      )}
+      {outcome && !outcome.ok ? (
+        <span className="fa-help bad" role="alert">
+          <Sv name="err" size={16} />
+          {outcome.error}
+        </span>
+      ) : null}
 
-      {outcome?.ok && (
-        <div className="mt-3 space-y-3">
-          <p className="text-sm text-muted">
-            {fileName && <span className="font-extrabold text-ink">{fileName}</span>}
+      {outcome?.ok ? (
+        <>
+          <p className="fa-m">
+            {fileName && <b>{fileName}</b>}
             {fileName && ' · '}
             {outcome.trips.length === 1 ? tt('1 viaggio nel file') : tt('{length} viaggi nel file', { length: outcome.trips.length })}
           </p>
           {outcome.trips.map((item) => (
             <Candidate key={item.trip.id} item={item} defaultTitle={suggest(item.trip.title)} onDone={() => setOutcome(null)} />
           ))}
-          {outcome.skipped.map((s) => (
-            <p className="rounded-2xl border-2 border-warn px-4 py-3 text-sm">
-              <span className="font-extrabold">{s.title}</span>{' '}{tt('non si può ripristinare: {reason}.', { reason: s.reason })}
-            </p>
+          {outcome.skipped.map((s, i) => (
+            <Banner key={i} tone="cor" icon="warn" title={s.title}>
+              {tt('non si può ripristinare: {reason}.', { reason: s.reason })}
+            </Banner>
           ))}
-        </div>
-      )}
-    </Card>
+        </>
+      ) : null}
+    </>
   )
 }

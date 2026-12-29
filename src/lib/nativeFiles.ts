@@ -16,6 +16,7 @@ const MIME: Record<string, string> = {
   gif: 'image/gif',
   heic: 'image/heic',
   json: 'application/json',
+  csv: 'text/csv',
 }
 
 export function mimeFromName(name: string): string {

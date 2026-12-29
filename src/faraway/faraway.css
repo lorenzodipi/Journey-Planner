@@ -227,7 +227,8 @@ html{scroll-padding-top:var(--head-h,0px)}
 .fa-seg span{display:flex;align-items:center;justify-content:center;border-radius:9999px;font:600 14px/20px var(--font-sans);color:var(--ink-muted)}
 .fa-seg span.on{background:var(--azzurro-solid);color:var(--on-azzurro-solid)}
 /* scelta dell'icona dell'app (Impostazioni, solo app nativa): tre riquadri con l'anteprima */
-.fa-iconeapp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+/* tre per riga; con il testo ingrandito, se il nome non ci sta, vanno a capo */
+.fa-iconeapp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,5.5em),1fr));gap:8px;font-size:14px}
 .fa-iconaapp{display:grid;justify-items:center;align-content:center;gap:8px;min-height:44px;padding:16px 8px;border:2px solid var(--hairline);border-radius:16px;background:var(--surface-card);font:600 14px/20px var(--font-sans);color:var(--ink);cursor:pointer;outline:none}
 .fa-iconaapp img{display:block;width:56px;height:56px;border-radius:13px}
 .fa-iconaapp.on{border-color:var(--azzurro-solid);background:var(--azzurro-soft)}

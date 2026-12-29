@@ -189,15 +189,15 @@ export function parseKml(xml: string): KmzContent {
         const rawDesc = child(c, 'description')?.text ?? ''
         const links = googleLinks(rawDesc)
         const note =
-          data.note !== undefined ? data.note : plainText(rawDesc.replace(URL_RE, (u) => (GOOGLE_RE.test(decodeEntities(u)) ? '' : u)))
-        const address = childText(c, 'address') || [name, data.indirizzo].filter(Boolean).join(' ')
+          (data.note ?? data.notes) !== undefined ? (data.note ?? data.notes) : plainText(rawDesc.replace(URL_RE, (u) => (GOOGLE_RE.test(decodeEntities(u)) ? '' : u)))
+        const address = childText(c, 'address') || [name, data.indirizzo ?? data.address].filter(Boolean).join(' ')
         const la = hasCoords ? lat : null
         const lo = hasCoords ? lng : null
         const point: KmzPoint = {
           name,
           folder,
-          type: (data.tipologia ?? '').trim(),
-          city: (data['città'] ?? data.citta ?? '').trim(),
+          type: (data.tipologia ?? data.type ?? '').trim(),
+          city: (data['città'] ?? data.citta ?? data.city ?? '').trim(),
           lat: la,
           lng: lo,
           address,

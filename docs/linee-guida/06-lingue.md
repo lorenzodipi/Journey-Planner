@@ -4,7 +4,7 @@ L'app parla italiano e inglese. Le frasi si scrivono **in italiano nel codice** 
 
 ## Come si sceglie la lingua
 
-- In **Impostazioni → Lingua** c'è un elenco vero (`CampoScelta`): «Come il telefono (…)», poi ogni lingua scritta nella sua lingua (Italiano, English).
+- In **Impostazioni → Lingua** la voce si allunga e mostra l'elenco: «Come il telefono (…)», poi ogni lingua scritta nella sua lingua (Italiano, English). Sono pulsanti e non radio: con i radio le frecce della tastiera cambierebbero lingua, e l'app si riaprirebbe a ogni tasto.
 - «Come il telefono» è la scelta di partenza: italiano se il telefono è in italiano, inglese per ogni altra lingua.
 - La scelta sta sul telefono (`jp.lingua`) e resta anche dopo il logout, come il tema (`CHIAVI_DA_TENERE`).
 - Cambiando lingua l'app si riapre (`cambiaLingua()`): il catalogo si carica in `main.tsx` **prima** dell'app (`avviaLingua()`), così anche le costanti dei moduli escono già tradotte.

@@ -42,11 +42,21 @@ export function useIconaApp() {
   return { disponibile, corrente, scegli }
 }
 
-export function SezioneIconaApp({ corrente, scegli }: { corrente: IconaId; scegli: (id: IconaId) => void }) {
+/** Icona e nome scelti, a destra della voce. */
+export function IconaScelta({ corrente }: { corrente: IconaId }) {
+  return (
+    <>
+      <img src={IMMAGINI[corrente]} alt="" width={28} height={28} />
+      {ICONE.find((i) => i.id === corrente)?.nome}
+    </>
+  )
+}
+
+/** Contenuto della voce «Icona dell'app». */
+export function SceltaIconaApp({ corrente, scegli }: { corrente: IconaId; scegli: (id: IconaId) => void }) {
   const ios = Capacitor.getPlatform() === 'ios'
   return (
     <>
-      <h2 className="fa-h3" style={{ margin: '8px 0 0' }}>{t('Icona dell’app')}</h2>
       <AriaRadioGroup className="fa-iconeapp" aria-label={t('Icona dell’app')} orientation="horizontal" value={corrente} onChange={(v) => scegli(v as IconaId)}>
         {ICONE.map((i) => (
           <AriaRadio key={i.id} value={i.id} className={({ isSelected }) => cx('fa-iconaapp', isSelected && 'on')}>
@@ -55,7 +65,7 @@ export function SezioneIconaApp({ corrente, scegli }: { corrente: IconaId; scegl
           </AriaRadio>
         ))}
       </AriaRadioGroup>
-      <p className="fa-m" style={{ margin: 0 }}>
+      <p className="fa-m">
         {ios ? t('iOS mostra un avviso di conferma quando cambi l’icona.') : t('L’app si riavvia per applicare la nuova icona. Alcuni launcher la aggiornano dopo qualche secondo.')}
       </p>
     </>

@@ -1361,3 +1361,48 @@ dialog.fa-mod:focus{outline:none}
 .fa-viaggio .soldi .sec{text-wrap:balance}
 .fa-viaggio .gente{display:grid;margin-left:auto;justify-items:end;gap:4px;font:600 14px/20px var(--font-sans)}
 .fa-viaggio .sole .gente{display:flex;margin-left:0;align-items:center;gap:8px}
+
+/* Impostazioni: voci che si allungano sul posto, una alla volta (VoceImpostazioni.tsx). Il contenuto chiuso è `visibility:hidden`:
+   fuori dal Tab e dal lettore di schermo. */
+.fa-voci .fa-list{border-radius:16px}
+.fa-voci>.fa-duo-c{gap:24px}
+.fa-voci .fa-xr+.fa-row,.fa-voci .fa-row+.fa-xr{border-top:1px solid var(--hairline)}
+.fa-voce>.fa-row{min-height:64px}
+.fa-voce>.fa-row:focus-visible,.fa-voci .fa-list>.fa-row:focus-visible{outline-offset:-3px}
+.fa-voce .chev{transition-timing-function:cubic-bezier(.23,1,.32,1)}
+/* titolo a sinistra e valore a destra; se non ci stanno (telefoni stretti, testo ingrandito) il valore va sotto */
+.fa-voce .tv{display:flex;flex-wrap:wrap;align-items:center;column-gap:16px;min-width:0}
+.fa-voce .tv .t{flex:1 0 auto;max-width:100%;overflow-wrap:anywhere}
+.fa-voce .tv .s{flex:1 0 100%;min-width:0}
+.fa-voce .tv .v{display:flex;align-items:center;gap:8px;font:400 14px/20px var(--font-sans);color:var(--ink-muted)}
+.fa-voce .tv .v img{width:28px;height:28px;border-radius:7px}
+.fa-voce-a{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .2s cubic-bezier(.23,1,.32,1),visibility .2s}
+.fa-voce.open>.fa-voce-a{grid-template-rows:1fr;visibility:visible}
+.fa-voce-a>div{min-height:0;overflow:hidden}
+.fa-voce-c{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:16px;border-top:1px solid var(--hairline);background:var(--surface-soft)}
+.fa-voce-c :is(p,h3,ul){margin:0}
+.fa-voce-c h3,.fa-voce-c .tt{font:600 16px/24px var(--font-sans);letter-spacing:.16px;overflow-wrap:anywhere}
+.fa-voce-c hr{width:100%;height:1px;margin:0;border:0;background:var(--hairline)}
+.fa-voce-c .fa-m{overflow-wrap:anywhere}
+.fa-imp-t{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.fa-imp-t .lb{font:600 14px/20px var(--font-sans)}
+.fa-imp-c{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.fa-imp-c ul{display:grid;gap:8px;padding:0;list-style:none}
+.fa-imp-c ul.el{max-height:192px;margin-top:8px;padding-left:24px;overflow-y:auto;list-style:disc}
+.fa-imp-c summary{display:list-item;min-height:44px;font-weight:600;line-height:44px;cursor:pointer}
+.fa-imp-c b{font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.fa-margine{display:flex;flex-wrap:wrap;gap:6px}
+.fa-margine .fa-chip{flex:1 1 auto;justify-content:center;min-height:44px;padding:0 6px}
+.fa-margine .fa-chip::after{content:none}
+.fa-margine .fa-chip:not(.on){background:var(--surface-card)}
+.fa-lingue{border-radius:12px}
+.fa-voci .fa-lingue,.fa-voci .fa-voce-l{border-radius:12px}
+.fa-lingue button{display:grid;grid-template-columns:minmax(0,1fr) 24px;align-items:center;width:100%;min-height:52px;padding:8px 16px;border:0;background:none;color:inherit;font:400 16px/24px var(--font-sans);text-align:left;cursor:pointer}
+.fa-lingue button+button{border-top:1px solid var(--hairline)}
+.fa-lingue button:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.fa-lingue svg{visibility:hidden}
+.fa-lingue [aria-pressed=true]{background:var(--azzurro-soft);color:var(--azzurro-ink);font-weight:600}
+.fa-lingue [aria-pressed=true] svg{visibility:visible}
+.fa-voce-l>.fa-row{grid-template-columns:22px minmax(0,1fr)}
+.fa-voce-l .fa-row :is(.t,.s){display:block;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){.fa-voce-a,.fa-voce .chev{transition:none}}
