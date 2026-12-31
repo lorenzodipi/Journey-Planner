@@ -52,12 +52,33 @@ export function convert(amount: number, rate: number): number {
   return round2(amount * rate)
 }
 
-/** Legge un importo scritto a mano ("1.234,50", "12,5", "300"). `null` se vuoto o non valido. */
+/** Il separatore dei decimali della lingua in uso: «,» in italiano, «.» in inglese. */
+export function decimale(): ',' | '.' {
+  return new Intl.NumberFormat(LOCALE).formatToParts(1.5).find((p) => p.type === 'decimal')?.value === ',' ? ',' : '.'
+}
+
+/** Un numero come testo di un campo (o breve, senza migliaia): «12,5» in italiano, «12.5» in inglese. */
+export const testoNumero = (n: number): string => String(n).replace('.', decimale())
+
+/**
+ * Toglie le migliaia da un numero scritto a mano e mette il punto ai decimali («1.234,50» in italiano e «1,234.50» in
+ * inglese → «1234.50»). Con tutti e due i segni i decimali sono dopo l'ultimo. Con uno solo: se è quello dei decimali della
+ * lingua sono decimali; se è l'altro, sono migliaia solo se i gruppi tornano («1,234» in inglese), altrimenti decimali
+ * (la virgola su una tastiera italiana con l'app in inglese: «12,5»).
+ */
+export function senzaMigliaia(testo: string): string {
+  const t = testo.replace(/[\s'’]/g, '')
+  const v = t.lastIndexOf(',')
+  const p = t.lastIndexOf('.')
+  if (v >= 0 && p >= 0) return v > p ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '')
+  const gruppi = decimale() === ',' ? /^[1-9]\d{0,2}(\.\d{2,3})*\.\d{3}$/ : /^[1-9]\d{0,2}(,\d{2,3})*,\d{3}$/
+  return gruppi.test(t) ? t.replace(/[.,]/g, '') : t.replace(',', '.')
+}
+
+/** Importo scritto a mano, con i separatori della lingua in uso (`senzaMigliaia`); null se non è un numero valido. */
 export function parseAmount(text: string): number | null {
-  let t = text.trim().replace(/\s/g, '')
+  const t = senzaMigliaia(text)
   if (!t) return null
-  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.') // 1.234,50 -> 1234.50
-  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '') // 1.234 -> 1234
   const n = Number(t)
   return Number.isFinite(n) && n >= 0 ? round2(n) : null
 }
@@ -88,7 +109,7 @@ export function currencySymbol(currency: string): string {
 
 /** Importo per un campo di testo, senza zeri inutili ("30" invece di "30.00"). */
 export function amountToText(amount: number | undefined | null): string {
-  return amount == null ? '' : String(amount).replace('.', ',')
+  return amount == null ? '' : testoNumero(amount)
 }
 
 /** Somma per valuta: [{ currency: 'EUR', amount: 600 }, …], ordinata per valuta. */

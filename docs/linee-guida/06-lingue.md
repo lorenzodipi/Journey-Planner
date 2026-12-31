@@ -19,6 +19,7 @@ L'app parla italiano e inglese. Le frasi si scrivono **in italiano nel codice** 
 - Una parola italiana con due significati usa `tc(testo, contesto)`: «Altro» scheda (More) e categoria (Other), «Ora» adesso (Now) e campo (Time), «Spesa» acquisto e alimentari.
 - In un file che ha già una variabile `t` (es. `const t = useTrips()`), la funzione si importa come `t as tt`.
 - Date, ore, numeri, valute e ordinamenti usano `LOCALE` e `LINGUA` di `src/i18n`, mai `'it-IT'` o `'it'` scritti a mano.
+- **Numeri scritti nei campi**: si leggono con `parseAmount()` / `leggiImporto()` (`src/lib/money.ts`, `calcolo.ts`), che usano i separatori della lingua («1.234,50» in italiano, «1,234.50» in inglese), e si scrivono con `testoNumero()` o `importoDaScrivere()`: decimali della lingua e **mai le migliaia**, se no aggiungendo o togliendo una cifra «17.857» diventa 17,85. Mai `replace('.', ',')` a mano. Il tastierino mostra il segno dei decimali della lingua (`decimale()`). Test: `src/lib/numeriLingua.test.ts`.
 - Ogni frase nuova va anche in `src/i18n/en.json`. `src/i18n/catalogo.test.ts` fallisce se una frase non è tradotta, se una traduzione non serve più o se ha segnaposto che l'italiano non ha.
 
 ## Cosa non si traduce

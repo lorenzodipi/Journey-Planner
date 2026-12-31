@@ -1,7 +1,7 @@
 // Spese avanzate (#50): paganti multipli, divisione per parti uguali / percentuali / importi fissi, controlli e saldo.
 // Tutto in centesimi interi, così le somme tornano sempre al centesimo; il resto va al primo beneficiario.
 import type { Expense, ExpensePayer, ExpenseShare, SplitMode } from '../types'
-import { formatMoney, round2 } from './money'
+import { formatMoney, round2, testoNumero } from './money'
 import { LOCALE, t } from '../i18n'
 
 const cents = (n: number) => Math.round(n * 100)
@@ -38,7 +38,7 @@ export function checkPayers(total: number, payers: readonly ExpensePayer[], curr
 export function checkPercents(shares: readonly Pick<ExpenseShare, 'percent'>[]): Check {
   const sum = shares.reduce((n, s) => n + Math.round((s.percent ?? 0) * 100), 0) // centesimi di punto
   if (sum === 10000) return OK
-  const points = (x: number) => String(x / 100).replace('.', ',')
+  const points = (x: number) => testoNumero(x / 100)
   const diff = 10000 - sum
   return {
     ok: false,

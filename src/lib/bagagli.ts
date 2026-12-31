@@ -1,4 +1,5 @@
 // Bagagli di un volo (0074): righe «quanti × peso» per zainetti e valigie, e il testo del riepilogo.
+import { testoNumero } from './money'
 import type { Bagaglio } from '../types'
 import { LOCALE, t } from '../i18n'
 
@@ -17,7 +18,7 @@ export const rigaVuota = (tipo: TipoBagaglio): RigaBagaglio => ({ key: ++chiave,
 
 /** Righe del foglio da quelle salvate, con almeno una riga (vuota) per tipo. */
 export function righeDa(bagagli: Bagaglio[] | undefined): RigaBagaglio[] {
-  const out: RigaBagaglio[] = (bagagli ?? []).map((b) => ({ key: ++chiave, tipo: b.tipo, n: String(b.n), kg: b.kg != null ? String(b.kg).replace('.', ',') : '' }))
+  const out: RigaBagaglio[] = (bagagli ?? []).map((b) => ({ key: ++chiave, tipo: b.tipo, n: String(b.n), kg: b.kg != null ? testoNumero(b.kg) : '' }))
   for (const tipo of ['zaino', 'valigia'] as const) if (!out.some((r) => r.tipo === tipo)) out.push(rigaVuota(tipo))
   return out
 }

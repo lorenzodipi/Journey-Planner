@@ -10,7 +10,7 @@ import { chiRichiesta, controllaRimborso, daDecidere, dataNumerica, inAttesaMie,
 import { pagamentiImmediati } from '../../lib/moneyApi'
 import type { PianoBilancia } from '../../lib/debitiSpese'
 import { ascoltaVisti, leggiVisti, segnaVisti } from '../../lib/rimborsiVisti'
-import { formatMoney, parseAmount } from '../../lib/money'
+import { formatMoney, parseAmount, testoNumero } from '../../lib/money'
 import { tripToday } from '../../lib/today'
 import { useMe } from '../../state/me'
 import { showToast } from '../../state/toast'
@@ -76,7 +76,7 @@ export function DichiaraSheet({ trip, toId, dovuto, onClose, expenseId }: { trip
   const t = useTrips()
   const me = useMe(trip)
   const cur = trip.baseCurrency
-  const [text, setText] = useState(String(dovuto).replace('.', ','))
+  const [text, setText] = useState(testoNumero(dovuto))
   const [data, setData] = useState(tripToday(trip))
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)

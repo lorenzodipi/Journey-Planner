@@ -1,4 +1,4 @@
-import { round2 } from './money'
+import { round2, testoNumero } from './money'
 import { LOCALE } from '../i18n'
 
 // Cambio mostrato in modo "umano": 1 € = N valuta locale.
@@ -46,5 +46,5 @@ export function formatRateNumber(n: number): string {
 
 /** Testo per un campo: senza zeri inutili, virgola decimale, nessun separatore delle migliaia. */
 export function fieldText(n: number): string {
-  return String(round2(n)).replace('.', ',')
+  return testoNumero(round2(n))
 }

@@ -13,7 +13,7 @@ import { useAuth } from '../../lib/auth'
 import { showToast } from '../../state/toast'
 import { useTrips } from '../../state/trip'
 import { useMe } from '../../state/me'
-import { parseAmount, rateFor, tripCurrencies } from '../../lib/money'
+import { parseAmount, rateFor, tripCurrencies, testoNumero } from '../../lib/money'
 import { catKey } from '../../lib/ricevuta'
 import { tripToday } from '../../lib/today'
 import type { ExpenseInput } from '../../lib/moneyData'
@@ -38,7 +38,7 @@ export const costoVuoto = (trip: Trip, me?: string): CostoDoc => ({
 })
 
 export const costoDi = (e: Expense, base: string): CostoDoc => ({
-  importo: String(e.amount).replace('.', ','),
+  importo: testoNumero(e.amount),
   valuta: e.currency ?? base,
   paidBy: e.paidBy ?? '',
 })

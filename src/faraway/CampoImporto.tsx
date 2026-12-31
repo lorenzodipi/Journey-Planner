@@ -5,7 +5,7 @@ import { useId, useState } from 'react'
 import { dentroTastierino, risultato, Tastierino, useTastierino } from './Tastierino'
 import { leggiImporto } from '../lib/calcolo'
 import { decimalsOf } from '../lib/fx'
-import { currencyName, rateFor, tripCurrencies } from '../lib/money'
+import { currencyName, rateFor, testoNumero, tripCurrencies } from '../lib/money'
 import type { Trip } from '../types'
 import { Chip } from './base'
 import { cx } from './cx'
@@ -24,6 +24,8 @@ const nome = (cur: string) => {
   return n ? n.charAt(0).toUpperCase() + n.slice(1) : cur
 }
 export const scriviImporto = (v: number, cur: string) => v.toLocaleString(LOCALE, { maximumFractionDigits: decimalsOf(cur), minimumFractionDigits: 0 })
+/** L'importo da scrivere **dentro** un campo: senza migliaia, così aggiungere o togliere una cifra non cambia il senso del numero. */
+export const importoDaScrivere = (v: number, cur: string) => testoNumero(Number(v.toFixed(decimalsOf(cur))))
 
 /**
  * Tra i due campi del convertitore: l'uguale al centro e, a destra, le frecce che scambiano di posto i campi (ogni
@@ -77,7 +79,7 @@ export function Importo({ base, other, rate, side, text, onSide, onText, label, 
             value={attivo ? text : convTesto}
             placeholder={attivo ? '0' : '—'}
             autoFocus={attivo && autoFocus ? true : undefined}
-            onFocus={() => (attivo ? undefined : onSide(cur, convTesto), touch && setTastiera(true))}
+            onFocus={() => (attivo ? undefined : onSide(cur, conv !== null ? importoDaScrivere(conv, cur) : ''), touch && setTastiera(true))}
             onBlur={(e) => ((e.relatedTarget instanceof Node && e.currentTarget.closest('.k-ValutaPiccola')?.contains(e.relatedTarget)) || dentroTastierino(e.relatedTarget, e.currentTarget) ? undefined : chiudi())}
             onKeyDown={(e) => (e.key === 'Enter' && risultato(text) !== null ? (e.preventDefault(), onText(risultato(text) as string)) : undefined)}
             onChange={(e) => onText(e.currentTarget.value)}

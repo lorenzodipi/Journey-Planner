@@ -5,7 +5,7 @@ import { useLocation } from 'wouter'
 import { useAuth } from '../../lib/auth'
 import { budgetDi } from '../../lib/budgetPersona'
 import { countryByCode, countryByName, themeForCountry } from '../../lib/countries'
-import { currencyName, parseAmount, parseRate } from '../../lib/money'
+import { currencyName, parseAmount, parseRate, testoNumero } from '../../lib/money'
 import { fetchFxRate } from '../../lib/moneyApi'
 import { formatShort } from '../../lib/dates'
 import { fieldText } from '../../lib/fx'
@@ -101,7 +101,7 @@ export function ViaggioSheet({ trip, open, onClose, onDone }: Props) {
   const [startDate, setStartDate] = useState(trip?.startDate ?? '')
   const [endDate, setEndDate] = useState(trip?.endDate ?? '')
   const mioPrima = trip ? budgetDi(trip, trip.myTravelerId) : undefined
-  const [budget, setBudget] = useState(mioPrima ? String(mioPrima).replace('.', ',') : '')
+  const [budget, setBudget] = useState(mioPrima ? testoNumero(mioPrima) : '')
   const [paesi, setPaesi] = useState<Bozza[]>(() => {
     // nuovo viaggio: c'è già la card della prima nazione (un viaggio va sempre da qualche parte)
     if (!trip) return [{ id: 'nuovo-primo', country: '', name: '', currency: '', timezone: '', startDate: '', endDate: '', rate: '', fonte: 'attesa', quando: true, cambio: false }]

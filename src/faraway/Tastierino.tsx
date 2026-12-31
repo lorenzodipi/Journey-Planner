@@ -4,6 +4,7 @@
 // Il campo scorre sopra il tastierino. Per lasciar scorrere anche l'ultimo campo, lo spazio in più va in fondo all'area che
 // scorre (il corpo del foglio o la pagina) come padding: il modulo resta com'è, senza un vuoto sotto il campo.
 // Con mouse e tastiera si scrive il calcolo direttamente nel campo («120+35,50»).
+import { decimale, testoNumero } from '../lib/money'
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as RMouseEvent, type PointerEvent as RPointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { calcola, eCalcolo, premi } from '../lib/calcolo'
@@ -29,7 +30,7 @@ export function useTastierino(): boolean {
 export function risultato(testo: string): string | null {
   if (!eCalcolo(testo)) return null
   const r = calcola(testo)
-  return r === null ? null : String(r).replace('.', ',')
+  return r === null ? null : testoNumero(r)
 }
 
 const fmt = (n: number, decimali: number) => n.toLocaleString(LOCALE, { maximumFractionDigits: decimali, minimumFractionDigits: 0 })
@@ -38,7 +39,7 @@ const TASTI: { k: string; label?: string; op?: boolean }[] = [
   { k: '7' }, { k: '8' }, { k: '9' }, { k: '÷', label: t('Diviso'), op: true },
   { k: '4' }, { k: '5' }, { k: '6' }, { k: '×', label: t('Per'), op: true },
   { k: '1' }, { k: '2' }, { k: '3' }, { k: '−', label: t('Meno'), op: true },
-  { k: ',', label: t('Virgola') }, { k: '0' }, { k: '⌫', label: t('Cancella') }, { k: '+', label: t('Più'), op: true },
+  { k: decimale(), label: decimale() === ',' ? t('Virgola') : t('Punto decimale') }, { k: '0' }, { k: '⌫', label: t('Cancella') }, { k: '+', label: t('Più'), op: true },
 ]
 
 /**

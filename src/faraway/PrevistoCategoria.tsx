@@ -2,7 +2,7 @@
 // di chi non ha l'account), il nome e «Elimina» per le categorie create a mano. Nella ricevuta di Spese le categorie non
 // si modificano più: lì toccarle le toglie dai totali.
 import { useState } from 'react'
-import { formatMoney, parseAmount } from '../lib/money'
+import { formatMoney, parseAmount, testoNumero } from '../lib/money'
 import type { PrevistoPersona, RigaCategoria } from '../lib/ricevuta'
 import { Campo, Pulsante } from './base'
 import { t as tt } from '../i18n'
@@ -37,7 +37,7 @@ export function EditorPrevisto({
 } & AzioniCategoria) {
   // il previsto di chi non ha l'account solo se posso modificare il viaggio (e mai nella mia parte)
   const c = scrive && !soloMio ? riga : { ...riga, altri: [], personale: soloMio ? false : riga.personale }
-  const testo = (v: number | undefined) => (v === undefined ? '' : String(v).replace('.', ','))
+  const testo = (v: number | undefined) => (v === undefined ? '' : testoNumero(v))
   // con il previsto a persona (0056) si scrive il mio e, se posso, quello di chi non ha l'account; prima, quello della categoria
   const persone = c.mio ? [c.mio, ...(c.altri ?? [])] : []
   const [planned, setPlanned] = useState(c.mio ? testo(c.mio.valore) : c.plannedSet ? testo(c.planned) : '')

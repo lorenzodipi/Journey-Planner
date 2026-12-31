@@ -9,7 +9,7 @@ import { dateInZone } from '../../lib/flights'
 import { removeBookingFile } from '../../lib/bookingFiles'
 import { fetchFxQuote } from '../../lib/moneyApi'
 import { checkPayers, checkSplit } from '../../lib/ripartizione'
-import { formatMoney, rateFor, round2, tripCurrencies } from '../../lib/money'
+import { formatMoney, rateFor, round2, tripCurrencies, testoNumero } from '../../lib/money'
 import type { ExpenseInput } from '../../lib/moneyData'
 import { valutaDelGiorno } from '../../lib/paesi'
 import { tripToday } from '../../lib/today'
@@ -23,13 +23,13 @@ import { Foglio } from '../../faraway/Foglio'
 import { giornoDellaTappa } from '../../lib/speseTappa'
 import { CampoTappa } from '../../faraway/CampoTappa'
 import { Sv } from '../../faraway/icons'
-import { Importo, scriviImporto } from '../../faraway/CampoImporto'
+import { Importo, importoDaScrivere } from '../../faraway/CampoImporto'
 import { inQuanti } from './testi'
 import { lordo } from '../../lib/rimborsoSpesa'
 import { CambioRiga, defaultVals, DivisioneEditor, PagantiEditor, payersFromRows, RicevuteEditor, sharesFrom, type PayRow } from './SpesaAvanzata'
 import { t as tt } from '../../i18n'
 
-const scrivi = scriviImporto
+const scrivi = importoDaScrivere
 // un calcolo («120+35,50») vale il suo risultato
 const leggi = (t: string) => leggiImporto(t)
 
@@ -71,7 +71,7 @@ export function SpesaSheet({ trip, expense: netta, open, onClose, category: cat0
   const [notes, setNotes] = useState(expense?.notes ?? '')
   const [paidBy, setPaidBy] = useState(expense ? (expense.paidBy ?? '') : (me?.id ?? (trip.travelers.length === 1 ? trip.travelers[0].id : '')))
   const shared = expense ? expense.shares.filter((s) => s.weight > 0).map((s) => s.travelerId) : []
-  const num = (n: number) => String(n).replace('.', ',')
+  const num = (n: number) => testoNumero(n)
   const [mode, setMode] = useState<SplitMode>(expense?.splitMode ?? 'equal')
   const [who, setWho] = useState<string[]>(() => perChiIniziale(trip.travelers, shared, !!expense))
   const [vals, setVals] = useState<Record<string, string>>(() =>

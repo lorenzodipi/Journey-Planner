@@ -4,10 +4,10 @@
 // tutte, non si adatta più niente e il controllo sotto dice quanto manca o avanza.
 
 import { splitAmounts } from './ripartizione'
-import { parseAmount } from './money'
+import { parseAmount, testoNumero } from './money'
 import type { SplitMode } from '../types'
 
-const testo = (n: number) => String(n).replace('.', ',')
+const testo = (n: number) => testoNumero(n)
 
 /**
  * Le quote dopo una modifica. `toccate`: le persone di cui l'utente ha scritto la quota (compresa quella appena cambiata).

@@ -5,7 +5,7 @@
 // viaggio (la somma di quelli messi, «2 persone su 3»), con «La mia parte» il mio budget e la mia parte delle spese.
 // Chi può modificare il viaggio scrive anche il budget di chi non ha l'account.
 import { useMemo, useState } from 'react'
-import { formatMoney, parseAmount, percentuale, round2 } from '../../lib/money'
+import { formatMoney, parseAmount, percentuale, round2, testoNumero } from '../../lib/money'
 import { iconaSezione, ricevuta, statoBudget } from '../../lib/ricevuta'
 import { riassunto } from '../../lib/spese'
 import { budgetAltrui, budgetAPersona, budgetDi, budgetTotale } from '../../lib/budgetPersona'
@@ -45,7 +45,7 @@ export function BudgetPage() {
   const quanti = gruppo && !mia && totale.persone !== undefined && totale.viaggiatori !== undefined ? tt('Budget messo da {v0} su {v1}', { v0: totale.persone === 1 ? tt('1 persona') : tt('{n} persone', { n: totale.persone }), v1: totale.viaggiatori }) : null
   const altri = aPersona && !soloLettura(trip) ? budgetAltrui(trip, me?.id, true) : []
   const [editing, setEditing] = useState(false)
-  const [text, setText] = useState(mio ? String(mio).replace('.', ',') : '')
+  const [text, setText] = useState(mio ? testoNumero(mio) : '')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [menu, setMenu] = useState(false)
@@ -267,7 +267,7 @@ export function BudgetPage() {
 /** Budget di un viaggiatore senza account: campo e «Salva» (vuoto = lo toglie). */
 function BudgetAltrui({ tripId, travelerId, nome, valore, cur }: { tripId: string; travelerId: string; nome: string; valore?: number; cur: string }) {
   const t = useTrips()
-  const [text, setText] = useState(valore ? String(valore).replace('.', ',') : '')
+  const [text, setText] = useState(valore ? testoNumero(valore) : '')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   async function salva(e: { preventDefault(): void }) {

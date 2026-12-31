@@ -6,7 +6,7 @@ import { useConflitto } from '../../faraway/useConflitto'
 import { useMemo, useState } from 'react'
 import { Autocomplete, Input as AriaInput, Label as AriaLabel, ListBox, ListBoxItem, Text, TextField as AriaTextField } from 'react-aria-components'
 import { formatDuration, parseDuration } from '../../lib/duration'
-import { formatMoney, parseAmount, round2 } from '../../lib/money'
+import { formatMoney, parseAmount, round2, testoNumero } from '../../lib/money'
 import type { ItemInput } from '../../lib/tripApi'
 import { categoriaDaTappa, iconaSpesaDi } from '../../lib/ricevuta'
 import { checkPayers, checkSplit } from '../../lib/ripartizione'
@@ -78,19 +78,19 @@ export function TappaSheet({ trip, day: day0, item, open, onClose, dayNumber: da
   const [duration, setDuration] = useState(item?.durationMinutes ? formatDuration(item.durationMinutes) : '')
   const [categoryId, setCategoryId] = useState<string>(item?.categoryId ?? place0?.categoryId ?? '')
   const [notes, setNotes] = useState(item?.note ?? '')
-  const [cost, setCost] = useState(linked ? String(linked.amount).replace('.', ',') : '')
+  const [cost, setCost] = useState(linked ? testoNumero(linked.amount) : '')
   const [currency, setCurrency] = useState(linked?.currency ?? trip.localCurrency ?? trip.baseCurrency)
   const [paidBy, setPaidBy] = useState(linked?.paidBy ?? me?.id ?? trip.travelers[0]?.id ?? '')
   // più paganti con la cifra di ciascuno, come in Spese; `null` = una persona sola (quella di «Chi ha pagato»)
   const [payRows, setPayRows] = useState<PayRow[] | null>(() =>
-    linked?.payers && linked.payers.length > 1 ? linked.payers.map((p) => ({ id: p.travelerId, text: String(p.amount).replace('.', ','), manuale: true })) : null,
+    linked?.payers && linked.payers.length > 1 ? linked.payers.map((p) => ({ id: p.travelerId, text: testoNumero(p.amount), manuale: true })) : null,
   )
   const [erroreChi, setErroreChi] = useState<string | undefined>()
   // per chi e come si divide il costo, come in Spese (uguali, in %, a importi): `who` è l'elenco esplicito, tutti = nessuna scelta
   const [who, setWho] = useState<string[]>(() => perChiIniziale(trip.travelers, item?.participants?.length ? item.participants : linked && beneficiari(linked, trip.travelers), false))
   const [mode, setMode] = useState<SplitMode>(linked?.splitMode ?? 'equal')
   const [vals, setVals] = useState<Record<string, string>>(() =>
-    linked?.splitMode && linked.splitMode !== 'equal' ? Object.fromEntries(linked.shares.map((x) => [x.travelerId, String(linked.splitMode === 'percent' ? (x.percent ?? 0) : (x.amount ?? 0)).replace('.', ',')])) : {},
+    linked?.splitMode && linked.splitMode !== 'equal' ? Object.fromEntries(linked.shares.map((x) => [x.travelerId, testoNumero(linked.splitMode === 'percent' ? (x.percent ?? 0) : (x.amount ?? 0))])) : {},
   )
   const partecipanti = ciSonoTutti(who, trip.travelers) ? [] : who
   const [error, setError] = useState<string | null>(null)

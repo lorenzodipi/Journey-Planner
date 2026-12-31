@@ -2,7 +2,7 @@
 import { budgetTotale } from './budgetPersona'
 import { formatShort } from './dates'
 import { mioAvanzamento } from './checklist'
-import { currencySymbol, formatMoney, percentuale, round2, tripCurrencies } from './money'
+import { currencySymbol, formatMoney, percentuale, round2, tripCurrencies, testoNumero } from './money'
 import type { Trip } from '../types'
 import { t as tt } from '../i18n'
 
@@ -71,7 +71,7 @@ export function riepilogoCambio(trip: Pick<Trip, 'baseCurrency' | 'localCurrency
   const rate = trip.fxRate
   if (!local || local === trip.baseCurrency || !rate || !(rate > 0)) return tt('Imposta il cambio della valuta del viaggio')
   const n = round2(1 / rate)
-  return `1 ${currencySymbol(trip.baseCurrency)} = ${n >= 100 ? Math.round(n) : String(n).replace('.', ',')} ${currencySymbol(local)}`
+  return `1 ${currencySymbol(trip.baseCurrency)} = ${n >= 100 ? Math.round(n) : testoNumero(n)} ${currencySymbol(local)}`
 }
 
 export const personeText = (n: number) => plural(n, tt('persona'), tt('persone'))

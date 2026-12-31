@@ -7,7 +7,7 @@ import { corrispondeSpesa, importiDellaSpesa } from '../../lib/cercaImporto'
 import { piuRecenteIstante, poiInseritaPrima } from '../../lib/ordineSpese'
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'wouter'
-import { formatMoney, round2 } from '../../lib/money'
+import { formatMoney, round2, testoNumero } from '../../lib/money'
 import { expenseBalance, payersOf, puoModificareSpesa, SPLIT_LABEL } from '../../lib/ripartizione'
 import { expenseOwed, expensePaid } from '../../lib/budget'
 import { CATEGORIE_BASE, catKey, categoriaDi, iconaSpesaDi } from '../../lib/ricevuta'
@@ -344,7 +344,7 @@ export function Dettaglio() {
                               {owed.map((o, k) => (
                                 <div key={o.travelerId} className="s">
                                   {nm(o.travelerId)}: {formatMoney(o.amount, cur)}
-                                  {e.splitMode === 'percent' && e.shares[k]?.percent !== undefined ? ` (${String(e.shares[k].percent).replace('.', ',')}%)` : ''}
+                                  {e.splitMode === 'percent' && e.shares[k]?.percent !== undefined ? ` (${testoNumero(e.shares[k].percent)}%)` : ''}
                                 </div>
                               ))}
                             </>
@@ -406,7 +406,7 @@ export function Dettaglio() {
                           <Sv name="rimborso" size={20} />
                           <div>
                             <div className="t">{tt('Rimborso −{v0}', { v0: formatMoney(rb.importo, e.currency) })}</div>
-                            <div className="s">{[rb.note, rb.mode === 'percent' ? `${String(rb.value).replace('.', ',')}%` : null, tt('scontrino {v0}', { v0: formatMoney(rb.lordo.amount, e.currency) })].filter(Boolean).join(' · ')}</div>
+                            <div className="s">{[rb.note, rb.mode === 'percent' ? `${testoNumero(rb.value)}%` : null, tt('scontrino {v0}', { v0: formatMoney(rb.lordo.amount, e.currency) })].filter(Boolean).join(' · ')}</div>
                           </div>
                         </div>
                       ) : null}

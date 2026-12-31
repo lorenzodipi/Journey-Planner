@@ -13,7 +13,7 @@ import { initials } from '../state/me'
 import { Ic } from '../ui/Sprite'
 import { cx } from './cx'
 import { PulsanteIcona } from './base'
-import { TraValute } from './CampoImporto'
+import { importoDaScrivere, TraValute } from './CampoImporto'
 import { G } from './Tappe'
 import { Wx, wxKind } from './Wx'
 import { LOCALE, t as tt } from '../i18n'
@@ -528,7 +528,7 @@ export function ValutaPiccola({ base, local, rate, baseName, localName }: { base
         </div>
       </div>
     ) : (
-      <button key={which} type="button" className="fd" onClick={() => (setText(fmt(other, cur)), setSide(which))} aria-label={tt('Scrivi in {name}', { name })}>
+      <button key={which} type="button" className="fd" onClick={() => (setText(importoDaScrivere(other, cur)), setSide(which))} aria-label={tt('Scrivi in {name}', { name })}>
         <span className="fl2">
           {name} · {cur}
         </span>

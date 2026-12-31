@@ -1,6 +1,6 @@
 import { describeError } from '../lib/db'
 import { useState } from 'react'
-import { currencyName, extraCurrencies, formatMoney, parseRate } from '../lib/money'
+import { currencyName, extraCurrencies, formatMoney, parseRate, testoNumero } from '../lib/money'
 import { fetchFxRate } from '../lib/moneyApi'
 import type { Trip } from '../types'
 import { Campo, Pulsante } from '../faraway/base'
@@ -14,7 +14,7 @@ interface Props {
   onDone: () => void
 }
 
-const toText = (n: number) => String(n).replace('.', ',')
+const toText = (n: number) => testoNumero(n)
 
 /**
  * Cambi del viaggio: quanta valuta base vale 1 unità della valuta locale e, se ce ne sono, delle altre valute.

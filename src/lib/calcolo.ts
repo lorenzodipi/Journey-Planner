@@ -75,14 +75,14 @@ export function premi(testo: string, tasto: string): string {
     if (!testo) return testo // niente segno all'inizio
     const ultimo = testo[testo.length - 1]
     if (isSegno(ultimo)) return testo.slice(0, -1) + tasto // cambia segno
-    if (ultimo === ',') return testo.slice(0, -1) + tasto
+    if (ultimo === ',' || ultimo === '.') return testo.slice(0, -1) + tasto
     return testo + tasto
   }
-  if (tasto === ',') {
-    // una sola virgola per numero; «,» all'inizio di un numero diventa «0,»
+  if (tasto === ',' || tasto === '.') {
+    // un solo segno dei decimali per numero («,» o «.» secondo la lingua); all'inizio di un numero diventa «0,»
     const numero = testo.split(/[+\-−–*×xX/÷:]/).pop() ?? ''
-    if (numero.includes(',')) return testo
-    return testo + (numero === '' ? '0,' : ',')
+    if (numero.includes(tasto) || /[.,]\d{0,2}$/.test(numero)) return testo
+    return testo + (numero === '' ? `0${tasto}` : tasto)
   }
   // cifre: «0» davanti non si ripete («00»)
   const numero = testo.split(/[+\-−–*×xX/÷:]/).pop() ?? ''

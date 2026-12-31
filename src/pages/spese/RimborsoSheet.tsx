@@ -4,18 +4,18 @@
 import { useState } from 'react'
 import { leggiImporto } from '../../lib/calcolo'
 import { expenseOwed, expensePaid, fxOf, settle } from '../../lib/budget'
-import { formatMoney, rateFor, round2 } from '../../lib/money'
+import { formatMoney, rateFor, round2, testoNumero } from '../../lib/money'
 import { conRimborso, importoRimborso, lordo } from '../../lib/rimborsoSpesa'
 import { showToast } from '../../state/toast'
 import { useTrips } from '../../state/trip'
 import type { DatiRimborso, Expense, ModoRimborso, Trip } from '../../types'
 import { Banner, Campo, Pulsante, Segmenti } from '../../faraway/base'
-import { Importo, scriviImporto } from '../../faraway/CampoImporto'
+import { Importo, importoDaScrivere } from '../../faraway/CampoImporto'
 import { Foglio } from '../../faraway/Foglio'
 import { Sv } from '../../faraway/icons'
 import { elenco, t as tt } from '../../i18n'
 
-const num = (n: number) => String(n).replace('.', ',')
+const num = (n: number) => testoNumero(n)
 
 interface Props {
   trip: Trip
@@ -41,7 +41,7 @@ export function RimborsoSheet({ trip, spese, onClose, onSalvato }: Props) {
   const [pct, setPct] = useState(esiste?.mode === 'percent' ? num(esiste.value) : '')
   const cur0 = singola?.currency ?? base
   const [lato, setLato] = useState(cur0)
-  const [fisso, setFisso] = useState(esiste?.mode === 'fixed' ? scriviImporto(esiste.value, cur0) : '')
+  const [fisso, setFisso] = useState(esiste?.mode === 'fixed' ? importoDaScrivere(esiste.value, cur0) : '')
   const [nota, setNota] = useState(esiste?.note ?? '')
   const [errore, setErrore] = useState<string>()
   // il nome di battesimo, o il nome intero se due persone lo hanno uguale

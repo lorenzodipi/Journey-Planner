@@ -6,7 +6,7 @@ import { Campo, Chip, Pulsante, PulsanteIcona, Segmenti } from '../../faraway/ba
 import { Sv } from '../../faraway/icons'
 import { PerChi } from '../../faraway/Moduli'
 import { checkFile, openBookingFile, safeFileName, uploadBookingFile } from '../../lib/bookingFiles'
-import { parseAmount } from '../../lib/money'
+import { parseAmount, testoNumero } from '../../lib/money'
 import { adattaQuote } from '../../lib/quoteAdattive'
 import { checkPayers, checkSplit, fxTrace, splitAmounts } from '../../lib/ripartizione'
 import { showToast } from '../../state/toast'
@@ -15,7 +15,7 @@ import type { ExpenseFile, ExpensePayer, ExpenseShare, SplitMode, Trip } from '.
 import { LOCALE, t } from '../../i18n'
 
 const first = (name: string) => name.split(/\s+/)[0]
-const txt = (n: number) => String(n).replace('.', ',')
+const txt = (n: number) => testoNumero(n)
 const fmtRate = (n: number) => n.toLocaleString(LOCALE, { maximumFractionDigits: n >= 10 ? 2 : 4 })
 
 function Help({ check }: { check: { ok: boolean; message: string } }) {

@@ -6,7 +6,7 @@
 // Le parole che non sono numeri si cercano nel testo come nel resto dell'app (`corrisponde`).
 
 import { normalizza } from './cerca'
-import { round2 } from './money'
+import { decimale, round2 } from './money'
 import { expenseBase, type FxContext } from './budget'
 import type { Expense } from '../types'
 
@@ -31,8 +31,8 @@ export function decimaliValuta(currency: string): number {
 function leggiNumero(parola: string, seguitaDaSpazio: boolean): Numero | null {
   // via simboli e segni attaccati («€12», «(12)»), ma la virgola o il punto in fondo restano: vogliono dire «1 unità»
   let p = parola.replace(/^[^\p{L}\p{N}]+/u, '').replace(/[^\p{L}\p{N}.,]+$/u, '')
-  // migliaia all'italiana: «1.234» o «1.234,50»
-  if (/^\d{1,3}(\.\d{3})+(,\d*)?$/.test(p)) p = p.replace(/\./g, '')
+  // migliaia della lingua in uso: «1.234» o «1.234,50» in italiano, «1,234» o «1,234.50» in inglese
+  if (decimale() === ',' ? /^\d{1,3}(\.\d{3})+(,\d*)?$/.test(p) : /^\d{1,3}(,\d{3})+(\.\d*)?$/.test(p)) p = p.replace(decimale() === ',' ? /\./g : /,/g, '')
   const m = /^(\d+)(?:([.,])(\d*))?$/.exec(p)
   if (!m) return null
   const [, intero, sep, dec] = m

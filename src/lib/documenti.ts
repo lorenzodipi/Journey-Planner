@@ -1,4 +1,5 @@
 // Documenti con visibilità (#52): Tutti · Viaggiatori selezionati · Solo io, un file per più punti dell'app.
+import { decimale } from './money'
 import type { DocKind, Documento, Traveler, Trip, Visibilita } from '../types'
 import { t as tt, tc } from '../i18n'
 
@@ -53,7 +54,7 @@ export const senzaCollegamenti = (docs: readonly Documento[] | undefined): Docum
 export function dimensione(bytes: number | undefined): string {
   if (!bytes) return ''
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
-  return `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB`
+  return `${(bytes / 1024 / 1024).toFixed(1).replace('.', decimale())} MB`
 }
 
 export const anteprimaImmagine = (d: Pick<Documento, 'mime' | 'name'>): boolean => /^image\//.test(d.mime ?? '') || /\.(png|jpe?g|webp|gif|heic)$/i.test(d.name)

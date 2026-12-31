@@ -2,14 +2,14 @@
 // trasporti e prenotazioni: gli stessi pezzi del foglio spesa (PagantiEditor, DivisioneEditor). «Per chi» resta quello
 // del foglio, più in alto. Si salvano sulla voce (0059): vedi `src/lib/divisioneVoce.ts`.
 import { useState, type ReactNode } from 'react'
-import { parseAmount } from '../../lib/money'
+import { parseAmount, testoNumero } from '../../lib/money'
 import { checkPayers, checkSplit, splitAmounts } from '../../lib/ripartizione'
 import type { DivisioneVoce } from '../../lib/divisioneVoce'
 import type { ExpensePayer, ExpenseShare, SplitMode, Trip } from '../../types'
 import { DivisioneEditor, PagantiEditor, payersFromRows, sharesFrom, type PayRow } from './SpesaAvanzata'
 import { t } from '../../i18n'
 
-const txt = (n: number) => String(n).replace('.', ',')
+const txt = (n: number) => testoNumero(n)
 
 export interface VocePagata extends DivisioneVoce {
   paidBy?: string
