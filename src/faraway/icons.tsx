@@ -67,6 +67,9 @@ const PATHS = {
   valigia: <><rect x="5" y="7.5" width="14" height="12" rx="2.5" /><path d="M9.5 7.5V5h5v2.5M9 19.5v1M15 19.5v1" /></>,
   righe: <path d="M4 7h16M4 12h10M4 17h7" />,
   move: <path d="M8 7l-4 5 4 5M16 7l4 5-4 5M4 12h16" />,
+  // frecce su e giù: invertono i due campi del convertitore
+  inverti: <path d="M8 19V5M4 9l4-4 4 4M16 5v14M12 15l4 4 4-4" />,
+  uguale: <path d="M6 9h12M6 15h12" />,
   save: <><path d="M6 4h10l4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" /><path d="M8 4v4.5h7V4M7.5 20v-5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v5" /></>,
 } as const
 

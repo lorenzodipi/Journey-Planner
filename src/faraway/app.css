@@ -112,6 +112,12 @@ dialog.fa-dlg[open]>.fa-sheet{animation:fa-up 220ms cubic-bezier(.32,.72,0,1)}
 .k-ValutaPiccola .fd.act:focus-within{outline:3px solid var(--focus);outline-offset:2px}
 .k-ValutaPiccola .fd:not(.act) input.n{cursor:pointer}
 .k-ValutaPiccola .fd:not(.act) input.n::placeholder{color:inherit;opacity:1}
+/* tra i due campi: l'uguale (un'icona, così sta al centro esatto del cerchio) e a destra le frecce che li invertono, allineate al
+   simbolo della valuta; niente cerchio, ma area di tocco da 44px */
+.k-ValutaPiccola .tra{position:relative;display:grid;justify-items:center}
+.k-ValutaPiccola .tra .eq{margin:-3px 0}
+.k-ValutaPiccola .inv{all:unset;box-sizing:border-box;position:absolute;z-index:1;right:6px;top:50%;width:44px;height:44px;margin-top:-22px;display:grid;place-items:center;color:var(--azzurro-ink);cursor:pointer;border-radius:var(--radius-lg);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.k-ValutaPiccola .inv:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
 
 /* Luoghi (#33): selezione multipla, mappa a tutto schermo, pin e gruppi, orari */
 .fa-cbx{width:24px;height:24px;border-radius:6px;border:1.5px solid var(--border-strong);background:var(--surface-card);display:grid;place-items:center;flex:none;box-sizing:border-box;color:var(--on-azzurro-solid)}

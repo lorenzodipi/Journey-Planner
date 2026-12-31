@@ -25,6 +25,23 @@ const nome = (cur: string) => {
 }
 export const scriviImporto = (v: number, cur: string) => v.toLocaleString(LOCALE, { maximumFractionDigits: decimalsOf(cur), minimumFractionDigits: 0 })
 
+/**
+ * Tra i due campi del convertitore: l'uguale al centro e, a destra, le frecce che scambiano di posto i campi (ogni
+ * cifra resta con la sua valuta). `onMouseDown` non toglie il fuoco al campo: il tastierino resta com'è.
+ */
+export function TraValute({ onInverti }: { onInverti: () => void }) {
+  return (
+    <div className="tra">
+      <span aria-hidden="true" className="eq">
+        <Sv name="uguale" size={18} />
+      </span>
+      <button type="button" className="inv" aria-label={t('Inverti le valute')} onMouseDown={(e) => e.preventDefault()} onClick={onInverti}>
+        <Sv name="inverti" />
+      </button>
+    </div>
+  )
+}
+
 /** Importo con il convertitore (ValutaPiccola): il campo attivo è quello in cui si scrive. */
 export function Importo({ base, other, rate, side, text, onSide, onText, label, cambioSotto, autoFocus }: { base: string; other: string | null; rate: number | undefined; side: string; text: string; onSide: (cur: string, text: string) => void; onText: (t: string) => void; label: string; /** sotto c'è già la riga del cambio con la fonte: qui non si ripete */ cambioSotto?: boolean; autoFocus?: boolean }) {
   const n = leggiImporto(text)
@@ -32,6 +49,8 @@ export function Importo({ base, other, rate, side, text, onSide, onText, label, 
   // sui touch: tastierino con le operazioni al posto della tastiera del telefono
   const touch = useTastierino()
   const [tastiera, setTastiera] = useState(false)
+  // di solito sopra c'è la valuta di casa; con le frecce passa sotto
+  const [invertito, setInvertito] = useState(false)
   // lasciando il campo il calcolo diventa il suo risultato
   const chiudi = () => {
     const r = risultato(text)
@@ -46,7 +65,7 @@ export function Importo({ base, other, rate, side, text, onSide, onText, label, 
     const convTesto = conv !== null ? scriviImporto(conv, cur) : ''
     const id = `${uid}-${cur}`
     return (
-      <div className={cx('fd', attivo && 'act')} onClick={(e) => (e.currentTarget.querySelector('input') as HTMLInputElement | null)?.focus()}>
+      <div key={cur} className={cx('fd', attivo && 'act')} onClick={(e) => (e.currentTarget.querySelector('input') as HTMLInputElement | null)?.focus()}>
         <label className="fl2" htmlFor={id}>
           {nome(cur)} · {cur}
         </label>
@@ -85,11 +104,7 @@ export function Importo({ base, other, rate, side, text, onSide, onText, label, 
     <div className="k-ValutaPiccola">
       <div className="vc sm">
         <div className="io" aria-live="polite">
-          {field(base)}
-          <span aria-hidden="true" className="eq">
-            =
-          </span>
-          {field(other)}
+          {[field(invertito ? other : base), <TraValute key="tra" onInverti={() => setInvertito((v) => !v)} />, field(invertito ? base : other)]}
         </div>
         {rate && cambioSotto ? null : <div className="rr">{rate ? `1 ${simbolo(base)} = ${scriviImporto(1 / rate, other)} ${simbolo(other)}` : t('Manca il cambio tra {base} e {other}: la spesa non conta nei totali finché non lo imposti.', { base, other })}</div>}
       </div>

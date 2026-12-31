@@ -13,6 +13,7 @@ import { initials } from '../state/me'
 import { Ic } from '../ui/Sprite'
 import { cx } from './cx'
 import { PulsanteIcona } from './base'
+import { TraValute } from './CampoImporto'
 import { G } from './Tappe'
 import { Wx, wxKind } from './Wx'
 import { LOCALE, t as tt } from '../i18n'
@@ -481,6 +482,8 @@ export function BigliettoPiccolo({ glyph, title, sub, right, rightSub, tint = 'r
 export function ValutaPiccola({ base, local, rate, baseName, localName }: { base: string; local: string; rate: number; baseName: string; localName: string }) {
   const [side, setSide] = useState<'base' | 'local'>('base')
   const [text, setText] = useState('100')
+  // di solito sopra c'è la valuta di casa; con le frecce passa sotto
+  const [invertito, setInvertito] = useState(false)
   // si può scrivere un calcolo («100+35»): vale il suo risultato; sui touch c'è il tastierino con le operazioni
   const letto = leggiImporto(text)
   const n = letto ?? Number.NaN
@@ -504,7 +507,7 @@ export function ValutaPiccola({ base, local, rate, baseName, localName }: { base
   const perOne = 1 / rate
   const field = (which: 'base' | 'local', cur: string, name: string) =>
     side === which ? (
-      <div className="fd act">
+      <div key={which} className="fd act">
         <label className="fl2" htmlFor={`vp-${which}`}>
           {name} · {cur}
         </label>
@@ -525,7 +528,7 @@ export function ValutaPiccola({ base, local, rate, baseName, localName }: { base
         </div>
       </div>
     ) : (
-      <button type="button" className="fd" onClick={() => (setText(fmt(other, cur)), setSide(which))} aria-label={tt('Scrivi in {name}', { name })}>
+      <button key={which} type="button" className="fd" onClick={() => (setText(fmt(other, cur)), setSide(which))} aria-label={tt('Scrivi in {name}', { name })}>
         <span className="fl2">
           {name} · {cur}
         </span>
@@ -535,15 +538,12 @@ export function ValutaPiccola({ base, local, rate, baseName, localName }: { base
         </div>
       </button>
     )
+  const campi = [field('base', base, baseName), field('local', local, localName)]
   return (
     <div className="k-ValutaPiccola">
       <div className="vc sm">
         <div className="io" aria-live="polite">
-          {field('base', base, baseName)}
-          <span aria-hidden="true" className="eq">
-            =
-          </span>
-          {field('local', local, localName)}
+          {[campi[invertito ? 1 : 0], <TraValute key="tra" onInverti={() => setInvertito((v) => !v)} />, campi[invertito ? 0 : 1]]}
         </div>
         <div className="rr">
           1 {sym(base)} = {fmt(perOne, local)} {sym(local)}
