@@ -112,8 +112,10 @@ export interface Riquadro<T extends string> {
 }
 
 /** Riquadri con l'immagine (come «Dove» della checklist): una scelta tra poche opzioni importanti. */
-export function Riquadri<T extends string>({ label, cols, value, options, onChange, deselezionabile, children, error }: {
+export function Riquadri<T extends string>({ label, cols, value, options, onChange, deselezionabile, children, error, info }: {
   label: string
+  /** «i» in fondo alla riga dell'etichetta */
+  info?: ReactNode
   cols: number
   value: T | ''
   options: Riquadro<T>[]
@@ -125,7 +127,14 @@ export function Riquadri<T extends string>({ label, cols, value, options, onChan
 }) {
   return (
     <div className="fa-fld k-ChecklistNuova" role="group" aria-label={label}>
-      {label}
+      {info ? (
+        <div className="fa-tinfo">
+          <span>{label}</span>
+          {info}
+        </div>
+      ) : (
+        label
+      )}
       <div className="sg" style={{ gridTemplateColumns: `repeat(${cols},minmax(0,1fr))` }}>
         {options.map((o) => (
           <button key={o.value} type="button" className={cx('seg', 'fa-riq', value === o.value && 'on')} aria-pressed={value === o.value} onClick={() => onChange(deselezionabile ? alterna(value, o.value) : o.value)}>

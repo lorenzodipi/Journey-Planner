@@ -19,7 +19,8 @@ export function goBack(): boolean {
   // (il più in alto è quello aperto per ultimo: una conferma o un selettore si chiudono prima del pannello sotto)
   const top = topDialog()
   if (top) {
-    top.close()
+    // un foglio a passi può tenere per sé «indietro» (torna al passo prima): glielo si chiede come fa Esc
+    if (top.dispatchEvent(new Event('cancel', { cancelable: true }))) top.close()
     return true
   }
   // 2) poi si esce da una modalità della pagina (es. selezione multipla dei luoghi). Una card aperta nella pagina

@@ -16,7 +16,7 @@ import { AnteprimaSpille, ElencoSpille, PopupSpilla } from '../../faraway/Spilla
 import { Riga, RigaApribile } from '../../faraway/Righe'
 import { Sv } from '../../faraway/icons'
 import { DiscoGlifo, GLIFI } from '../../faraway/DiscoSprite'
-import { ViaggioSheet } from '../viaggio/ViaggioSheet'
+import { NuovoViaggio } from '../viaggio/NuovoViaggio'
 import type { Trip } from '../../types'
 import { Affianca, BarraIndietro, Colonna, Schermata } from '../../faraway/shell'
 import { discoDi } from '../../lib/amici'
@@ -123,7 +123,7 @@ export function ProfiloPage({ senzaSchede: fuori = false, onChosen }: { senzaSch
           ) : null}
         </Foglio>
         <PopupSpilla s={spilla} onClose={() => setSpilla(null)} />
-        {nuovo ? <ViaggioSheet open onClose={() => setNuovo(false)} onDone={() => (onChosen?.(), navigate('/'))} /> : null}
+        {nuovo ? <NuovoViaggio open onClose={() => setNuovo(false)} onDone={() => (onChosen?.(), navigate('/'))} /> : null}
         {confirmNode}
         <EliminaAccount aperto={elimina} onClose={() => setElimina(false)} />
         </>

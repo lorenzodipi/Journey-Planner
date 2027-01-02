@@ -26,6 +26,23 @@ Foglio, modale e messaggio usano `<dialog>` nativo aperto con `showModal()`: foc
 - Si chiude trascinandolo in basso dalla maniglia o dalla testata: queste due superfici hanno `touch-action: none`, altrimenti il browser prende il gesto come scroll, annulla il trascinamento e il foglio torna su.
 - I pulsanti in fondo al foglio (Salva, Elimina) stanno insieme a 8 px, anche quando sono nel corpo: non prendono lo spazio tra le sezioni.
 
+## Mai un foglio sopra un foglio, se si può
+
+Quello che serve a compilare un foglio sta **nella sua pagina**: un blocco in più, un elenco, un campo che si apre sotto la sua riga. Un secondo foglio sopra il primo si evita (resta nei fogli nati prima di questa regola). Anche la domanda prima di perdere i dati sta nello stesso foglio, al posto del contenuto.
+
+## Fogli a passi: «Nuovo viaggio» (`src/pages/viaggio/NuovoViaggio.tsx`)
+
+Un foglio con più argomenti diversi si divide in passi, uno per argomento, con il riepilogo alla fine. «Modifica viaggio» (`ViaggioSheet`) resta un foglio solo.
+
+- **Passi**: Dove e quando · Soldi · Chi viene · Ultime cose · Tutto giusto? (riepilogo). In alto la barra `.fa-passi` e «Passo 2 di 5»; in basso «Indietro» e «Continua» (`.fa-passob`).
+- **Si controlla al tocco su «Continua»**, un passo alla volta; il pulsante non si disabilita mai.
+- **Riepilogo**: una riga per cosa, toccandola si va al suo passo e il pulsante diventa «Torna al riepilogo».
+- **Indietro** (tasto di Android, Esc) torna al passo prima. La X, trascinare giù e toccare fuori chiedono «Uscire senza creare il viaggio?» se si è già scritto qualcosa. Lo fa la prop `trattieni` di `Foglio`.
+- **Nazioni**: una sola = i campi nella pagina. Da due in su ogni nazione è un blocco (`.fa-tappa`) nella stessa pagina: chiuso mostra nome e date, aperto i campi; uno aperto alla volta. La stessa nazione può tornare più volte («Cina, di nuovo»). Una nazione nuova parte dall'ultimo giorno di quella prima.
+- **Date del viaggio**: vengono dalle nazioni, non si chiedono a parte. Un giorno in comune va bene (quello in cui ci si sposta); più di uno ferma «Continua»; i giorni senza nazione sono solo un avviso. Le due cose propongono la correzione. Regole e test in `src/lib/nuovoViaggio.ts`.
+- **Soldi**: budget, poi valuta di casa, poi un cambio per ogni valuta (una riga sola anche se nella nazione si torna), con il codice e non il simbolo: «1 € = 179 JPY», perché yen e yuan hanno lo stesso «¥».
+- **Valori già proposti** (nazione di partenza, valuta di casa, cambio, nome): una riga con «Cambia», che apre il campo lì sotto.
+
 ## Moduli: l'ordine delle cose
 
 1. **Prima l'essenziale, poi il resto.** In cima i campi senza cui l'elemento non ha senso (che cosa, quando, dove), in fondo quelli che servono raramente. Se un campo può compilare gli altri (il link di Google Maps nell'alloggio, la ricerca nel luogo), viene **per primo**.

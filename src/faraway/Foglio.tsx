@@ -25,6 +25,11 @@ interface FoglioProps {
   /** Azione a sinistra del titolo (es. «Azzera» nei filtri); «Chiudi» va a destra. */
   headStart?: ReactNode
   className?: string
+  /**
+   * Chiede al foglio di restare aperto: risponde `true` se ci pensa lui (un passo indietro, la domanda prima di perdere quello
+   * che si è scritto). `indietro` = Esc o tasto di Android; `chiudi` = la X, trascinare giù o toccare fuori.
+   */
+  trattieni?: (da: 'indietro' | 'chiudi') => boolean
 }
 
 /** Il foglio e il suo contenitore non devono mai scorrere (scorre solo il corpo): un focus o un cambio di altezza non li sposta. */
@@ -35,7 +40,7 @@ const noScroll = (e: React.UIEvent<HTMLElement>) => {
   }
 }
 
-export function Foglio({ open, title, onClose, children, footer, full, plain, headStart, className }: FoglioProps) {
+export function Foglio({ open, title, onClose, children, footer, full, plain, headStart, className, trattieni }: FoglioProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const sheet = useRef<HTMLDivElement>(null)
   const corpo = useRef<HTMLDivElement>(null)
@@ -58,6 +63,10 @@ export function Foglio({ open, title, onClose, children, footer, full, plain, he
     if (!open && d.open) d.close()
   }, [open])
 
+  const chiudi = () => {
+    if (!trattieni?.('chiudi')) onClose()
+  }
+
   function dragStart(e: React.PointerEvent<HTMLElement>) {
     if (e.pointerType === 'mouse' || !e.isPrimary) return
     if ((e.target as HTMLElement).closest('button')) return
@@ -79,6 +88,10 @@ export function Foglio({ open, title, onClose, children, footer, full, plain, he
     const speed = d.dy / Math.max(1, e.timeStamp - d.startAt)
     el.style.transition = ''
     if (e.type !== 'pointercancel' && (d.dy > 120 || (d.dy > 30 && speed > 0.5))) {
+      if (trattieni?.('chiudi')) {
+        el.style.transform = ''
+        return
+      }
       el.style.transform = 'translateY(100%)'
       window.setTimeout(onClose, 160)
     } else el.style.transform = ''
@@ -95,7 +108,13 @@ export function Foglio({ open, title, onClose, children, footer, full, plain, he
       // un foglio aperto sopra questo (es. «Nuova tappa» sopra la prenotazione) è un suo figlio in React: il suo «close» risale
       // fin qui, e senza questo controllo chiuderebbe anche il foglio sotto, perdendo quello che c'era scritto
       onClose={(e) => {
-        if (e.target === e.currentTarget) onClose()
+        if (e.target !== e.currentTarget) return
+        // il browser può chiuderlo lo stesso (due Esc di fila): si riapre com'era
+        if (trattieni?.('indietro')) e.currentTarget.showModal()
+        else onClose()
+      }}
+      onCancel={(e) => {
+        if (e.target === e.currentTarget && trattieni?.('indietro')) e.preventDefault()
       }}
       onScroll={noScroll}
       // si chiude toccando fuori dal foglio, solo se anche il dito è sceso fuori: un elenco che si apre sotto il dito (Select
@@ -104,7 +123,7 @@ export function Foglio({ open, title, onClose, children, footer, full, plain, he
         giu.current = e.target
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget && giu.current === e.currentTarget) onClose()
+        if (e.target === e.currentTarget && giu.current === e.currentTarget) chiudi()
       }}
     >
       <div ref={sheet} className={cx('fa-sheet', full && 'full', className)} onScroll={noScroll}>
@@ -117,13 +136,13 @@ export function Foglio({ open, title, onClose, children, footer, full, plain, he
           <div className="hd" {...handle}>
             {headStart}
             <h2 className="st">{title}</h2>
-            <button type="button" className="fa-ib" style={{ background: 'none' }} aria-label={t('Chiudi')} onClick={onClose}>
+            <button type="button" className="fa-ib" style={{ background: 'none' }} aria-label={t('Chiudi')} onClick={chiudi}>
               <Sv name="close" />
             </button>
           </div>
         ) : (
           <div className="hd" {...handle}>
-            <button type="button" className="fa-ib" style={{ background: 'none' }} aria-label={t('Chiudi')} onClick={onClose}>
+            <button type="button" className="fa-ib" style={{ background: 'none' }} aria-label={t('Chiudi')} onClick={chiudi}>
               <Sv name="close" />
             </button>
             <h2 className="st">{title}</h2>

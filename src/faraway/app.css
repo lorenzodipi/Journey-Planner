@@ -1412,3 +1412,52 @@ dialog.fa-mod:focus{outline:none}
 .fa-voce-l>.fa-row{grid-template-columns:22px minmax(0,1fr)}
 .fa-voce-l .fa-row :is(.t,.s){display:block;overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){.fa-voce-a,.fa-voce .chev{transition:none}}
+
+/* ---------------------------------------------------------------- Nuovo viaggio a passi */
+.fa-npasso{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap-campi,24px);padding-bottom:16px}
+/* la «i» non esce dal corpo del foglio (8 px di margine): aprendola il foglio non si sposta di lato */
+.fa-npasso .fa-info{margin-right:-8px}
+.fa-passot,.fa-passot:focus-visible{margin:0;outline:none}
+.fa-passob{display:flex;flex-wrap:wrap;gap:8px}
+.fa-passob>.fa-btn{flex:1 1 auto;width:auto;min-width:min-content}
+.fa-passob>.fa-btn.pri{flex:999 1 9em}
+.fa-passob>.fa-btn,.fa-npasso>.fa-btn{padding-inline:16px}
+/* riga con un valore proposto e «Cambia» */
+.fa-rcam{border:1px solid var(--hairline);border-radius:12px;background:var(--surface-card)}
+.fa-rcam>.tes{display:flex;align-items:center;gap:16px;min-height:64px;padding:8px 4px 8px 16px}
+.fa-rcam .tx{flex:1;min-width:0;display:grid;overflow-wrap:anywhere}
+.fa-rcam .tx .fa-m{color:var(--ink-muted)}
+.fa-rcam .tx .fa-b{color:var(--ink);font-variant-numeric:tabular-nums}
+.fa-rcam>.tes>.fa-lnk{flex:none;min-height:44px}
+.fa-rcam>.dentro,.fa-tappa>.dentro{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:8px 16px 16px}
+.fa-list>.fa-rcam{border:0;border-radius:0}
+.fa-list>.fa-rcam+.fa-rcam{border-top:1px solid var(--hairline)}
+/* le nazioni, in fila nell'ordine in cui ci si va */
+.fa-tappe{border:1px solid var(--hairline);border-radius:12px;background:var(--surface-card)}
+.fa-tappa{scroll-margin:8px}
+/* le due date vanno una sotto l'altra se il valore non ci sta intero (blocco stretto, testo ingrandito); l'icona cede per prima */
+.fa-npasso,.fa-tappa>.dentro{container-type:inline-size}
+.fa-npasso .fa-2c{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.4em),1fr));font-size:16px}
+@container (max-width:330px){.fa-npasso .fa-2c .fa-in:has(>input[type=date])>svg{display:none}.fa-npasso .fa-2c .fa-in:has(>input[type=date]) .ph{left:16px;right:16px}}
+.fa-tappa+.fa-tappa{border-top:1px solid var(--hairline)}
+.fa-tappa>.te{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:16px;width:100%;min-height:64px;padding:8px 16px;cursor:pointer;border-radius:12px}
+.fa-tappa>.te:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+.fa-tappa>.te .cod{display:grid;place-items:center;flex:none;min-width:40px;height:40px;padding:0 4px;box-sizing:border-box;border-radius:9999px;background:var(--azzurro-soft);color:var(--azzurro-ink);font:600 14px/20px var(--font-sans)}
+.fa-tappa>.te .tx{flex:1;min-width:0;display:grid;overflow-wrap:anywhere}
+.fa-tappa>.te .tx .fa-m{color:var(--ink-muted)}
+.fa-tappa>.te svg{flex:none;color:var(--ink-muted);transition:transform .2s cubic-bezier(.23,1,.32,1)}
+.fa-tappa.su>.te svg{transform:rotate(180deg)}
+.fa-tappa.male>.te .cod{background:none;box-shadow:inset 0 0 0 2px var(--danger);color:var(--danger)}
+.fa-tappa .fa-lnk.ic.dng{min-height:44px;text-align:left;color:var(--danger)}
+.fa-rcam .dentro .fa-lnk.ic{min-height:44px}
+.fa-totv{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px}
+.fa-totv .fa-m{color:var(--ink-muted)}
+.fa-avvdate{display:flex;gap:12px;padding:16px 16px 8px;border-radius:12px;background:var(--azzurro-soft);color:var(--ink);font:400 14px/20px var(--font-sans)}
+.fa-avvdate>svg{flex:none;color:var(--azzurro-ink)}
+.fa-avvdate .tx{display:grid;gap:4px;min-width:0;padding-bottom:8px}
+.fa-avvdate .tx .fa-lnk{justify-self:start;min-height:44px;padding:0;margin-bottom:-8px;text-align:left}
+.fa-avvdate.male{background:none;box-shadow:inset 0 0 0 2px var(--danger)}
+.fa-avvdate.male>svg{color:var(--danger)}
+.fa-npasso .fa-disc{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--azzurro-soft);color:var(--azzurro-ink)}
+.fa-infod ul{margin:0;padding:0;list-style:none}
+@media (prefers-reduced-motion:reduce){.fa-tappa>.te svg{transition:none}}

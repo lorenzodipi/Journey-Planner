@@ -1,8 +1,7 @@
-// Foglio «Nuovo viaggio» e «Modifica viaggio» (mock Fa-13, #35): da dove parti, dove vai (più paesi con date e cambio),
-// quando, budget, chi viene. «Elimina viaggio» solo in modifica e solo per chi organizza.
+// Foglio «Modifica viaggio» (mock Fa-13, #35): da dove parti, dove vai (più paesi con date e cambio), quando, budget, chi
+// viene. «Elimina viaggio» solo per chi organizza. Il viaggio nuovo si crea a passi: NuovoViaggio.tsx.
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'wouter'
-import { useAuth } from '../../lib/auth'
 import { budgetDi } from '../../lib/budgetPersona'
 import { countryByCode, countryByName, themeForCountry } from '../../lib/countries'
 import { currencyName, parseAmount, parseRate, testoNumero } from '../../lib/money'
@@ -10,16 +9,14 @@ import { fetchFxRate } from '../../lib/moneyApi'
 import { formatShort } from '../../lib/dates'
 import { fieldText } from '../../lib/fx'
 import { paesePrincipale, validaPaesi } from '../../lib/paesi'
-import { TRAVELER_COLORS, nameFromEmail, validateTrip } from '../../lib/tripForm'
-import type { TripInput, TripPeople } from '../../lib/tripApi'
+import { validateTrip } from '../../lib/tripForm'
+import type { TripInput } from '../../lib/tripApi'
 import { showToast } from '../../state/toast'
 import { useTrips } from '../../state/trip'
 import { impattoDate } from '../../lib/gestioneViaggio'
 import type { MezzoViaggio, Trip, TripCountry } from '../../types'
 
-/** Soglie per andare a piedi, in minuti (0 = mai). */
-const SOGLIE: [number, string][] = [[5, '5 min'], [10, '10 min'], [15, '15 min'], [20, '20 min'], [30, '30 min'], [0, tt('Mai')]]
-import { Avatar, Avatars, Banner, Campo, Chip, Info, Pulsante, PulsanteIcona } from '../../faraway/base'
+import { Avatars, Banner, Campo, Chip, Info, Pulsante } from '../../faraway/base'
 import { CampoPaese } from '../../faraway/CampoPaese'
 import { CampoValuta } from '../../faraway/CampoValuta'
 import { Riquadri } from '../../faraway/Moduli'
@@ -29,10 +26,13 @@ import { useConfermaCentrata } from '../../faraway/Modale'
 import { showAvviso } from '../../state/avviso'
 import { Sv } from '../../faraway/icons'
 import { initials } from '../../state/me'
-import { discoDi, giaNelViaggio, type Amico } from '../../lib/amici'
-import { Persona, SceltaAmici } from '../../faraway/SceltaAmici'
+import { giaNelViaggio, type Amico } from '../../lib/amici'
+import { SceltaAmici } from '../../faraway/SceltaAmici'
 import { useInCorso } from '../../faraway/Attesa'
-import { LOCALE, t as tt } from '../../i18n'
+import { t as tt } from '../../i18n'
+import { InfoBudget, TITOLO_INFO_BUDGET } from './InfoBudget'
+import { MEZZI, SOGLIE } from './mezzi'
+import { intervallo, nomeValuta, symbolOf } from './valute'
 
 type Fonte = 'salvato' | 'oggi' | 'mano' | 'errore' | 'attesa'
 interface Bozza {
@@ -51,25 +51,6 @@ interface Bozza {
   error?: string
 }
 
-const nomeValuta = (c: string) => {
-  const n = currencyName(c)
-  return n ? `${n.charAt(0).toUpperCase()}${n.slice(1)} · ${c}` : c
-}
-const symbolOf = (cur: string) => {
-  try {
-    return new Intl.NumberFormat(LOCALE, { style: 'currency', currency: cur, currencyDisplay: 'narrowSymbol' }).formatToParts(0).find((p) => p.type === 'currency')?.value ?? cur
-  } catch {
-    return cur
-  }
-}
-/** Intervallo breve: «22 nov – 9 dic», o «21 – 22 nov» nello stesso mese. */
-function intervallo(a: string, b: string): string {
-  if (!a || !b) return tt('Scegli le date')
-  if (a === b) return formatShort(a)
-  const [da, ma] = formatShort(a).split(' ')
-  const [db, mb] = formatShort(b).split(' ')
-  return ma === mb ? `${da} – ${db} ${mb}` : `${da} ${ma} – ${db} ${mb}`
-}
 /** Dal cambio salvato (unità di valuta di casa per 1 di valuta locale) al testo «1 € = N locale». */
 const rateText = (fx: number | undefined) => (fx && fx > 0 ? fieldText(1 / fx) : '')
 
@@ -78,59 +59,48 @@ function daPaese(c: TripCountry, fonte: Fonte): Bozza {
 }
 
 interface Props {
-  /** Presente in modifica. */
-  trip?: Trip
+  trip: Trip
   open: boolean
   onClose: () => void
-  onDone?: (id?: string) => void
 }
 
-export function ViaggioSheet({ trip, open, onClose, onDone }: Props) {
+export function ViaggioSheet({ trip, open, onClose }: Props) {
   const t = useTrips()
-  const auth = useAuth()
   const [, navigate] = useLocation()
   const [ask, confirmNode] = useConferma()
   const [askCentro, confermaCentro] = useConfermaCentrata()
-  const editing = Boolean(trip)
-  const ownEmail = auth.session?.user.email ?? undefined
-  const meta = auth.session?.user.user_metadata as { full_name?: string; name?: string } | undefined
 
-  const [title, setTitle] = useState(trip?.title ?? '')
-  const [origin, setOrigin] = useState(trip?.originCountry ?? '')
-  const [home, setHome] = useState(trip?.baseCurrency ?? 'EUR')
-  const [startDate, setStartDate] = useState(trip?.startDate ?? '')
-  const [endDate, setEndDate] = useState(trip?.endDate ?? '')
-  const mioPrima = trip ? budgetDi(trip, trip.myTravelerId) : undefined
+  const [title, setTitle] = useState(trip.title ?? '')
+  const [origin, setOrigin] = useState(trip.originCountry ?? '')
+  const [home, setHome] = useState(trip.baseCurrency ?? 'EUR')
+  const [startDate, setStartDate] = useState(trip.startDate ?? '')
+  const [endDate, setEndDate] = useState(trip.endDate ?? '')
+  const mioPrima = budgetDi(trip, trip.myTravelerId)
   const [budget, setBudget] = useState(mioPrima ? testoNumero(mioPrima) : '')
   const [paesi, setPaesi] = useState<Bozza[]>(() => {
-    // nuovo viaggio: c'è già la card della prima nazione (un viaggio va sempre da qualche parte)
-    if (!trip) return [{ id: 'nuovo-primo', country: '', name: '', currency: '', timezone: '', startDate: '', endDate: '', rate: '', fonte: 'attesa', quando: true, cambio: false }]
     const base = trip.countries && trip.countries.length > 0 ? trip.countries : [{ id: 'unico', country: countryByName(trip.destination)?.code ?? '', name: trip.destination, currency: trip.localCurrency ?? '', timezone: trip.timezone, startDate: trip.startDate, endDate: trip.endDate, fxRate: trip.fxRate, position: 0 }]
     return base.map((c) => daPaese(c, 'salvato'))
   })
-  const [selfName, setSelfName] = useState(auth.profileName || meta?.full_name || meta?.name || (ownEmail ? nameFromEmail(ownEmail) : auth.status === 'demo' ? tt('Tu') : ''))
-  // amici da invitare: con un viaggio nuovo partono quando si crea, in modifica subito
-  const [others, setOthers] = useState<Amico[]>([])
   const [scelta, setScelta] = useState<Amico[] | null>(null)
   const [erroreScelta, setErroreScelta] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [dateError, setDateError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   // spostamenti tra le tappe (0045): senza scelta si propone il mezzo suggerito (auto in Islanda, con un noleggio…)
-  const [mezzo, setMezzo] = useState<MezzoViaggio | ''>(trip?.moveMode ?? '')
-  const [soglia, setSoglia] = useState<number>(trip?.walkMaxMin ?? SOGLIA_PIEDI_MIN)
+  const [mezzo, setMezzo] = useState<MezzoViaggio | ''>(trip.moveMode ?? '')
+  const [soglia, setSoglia] = useState<number>(trip.walkMaxMin ?? SOGLIA_PIEDI_MIN)
   const suggerito = mezzoSuggerito({
-    destination: paesi[0]?.name ?? trip?.destination ?? '',
+    destination: paesi[0]?.name ?? trip.destination ?? '',
     countries: paesi.map((p, i) => ({ id: p.id, country: p.country, name: p.name, currency: p.currency, timezone: p.timezone, startDate: p.startDate, endDate: p.endDate, position: i })),
-    bookings: trip?.bookings ?? [],
-    transports: trip?.transports ?? [],
+    bookings: trip.bookings ?? [],
+    transports: trip.transports ?? [],
   })
   /** Il mezzo mostrato: quello scelto, altrimenti il suggerito, altrimenti «Con i mezzi» (come prima della 0045). */
   const mezzoScelto: MezzoViaggio = mezzo || suggerito?.mezzo || 'transit'
   const nextId = useRef(0)
 
   const dateOk = !startDate || !endDate || endDate >= startDate
-  const persone = trip ? trip.travelers.map((p, i) => ({ initials: initials(p.name), n: i + 1 })) : [{ initials: initials(selfName || '?'), n: 1 }, ...others.map((o, i) => ({ initials: initials(o.nome), n: i + 2 }))]
+  const persone = trip.travelers.map((p, i) => ({ initials: initials(p.name), n: i + 1 }))
 
   // il tasso si legge da solo (BCE, poi ripiego), ma solo se non è già salvato o scritto a mano
   useEffect(() => {
@@ -206,7 +176,7 @@ export function ViaggioSheet({ trip, open, onClose, onDone }: Props) {
 
     const principale = paesePrincipale({ destination: '', timezone: '', center: { lat: 0, lng: 0 }, startDate, endDate, countries: list })
     const paeseInfo = countryByCode(principale.country)
-    const altri: Record<string, number> = { ...(trip?.fxRates ?? {}) }
+    const altri: Record<string, number> = { ...(trip.fxRates ?? {}) }
     for (const c of list) if (c.id !== principale.id && c.currency && c.currency !== home && c.fxRate) altri[c.currency] = c.fxRate
     const origine = countryByCode(origin)
     const input: TripInput = {
@@ -215,30 +185,24 @@ export function ViaggioSheet({ trip, open, onClose, onDone }: Props) {
       startDate,
       endDate,
       timezone: principale.timezone,
-      theme: paeseInfo ? themeForCountry(paeseInfo.code) : (trip?.theme ?? 'default'),
+      theme: paeseInfo ? themeForCountry(paeseInfo.code) : (trip.theme ?? 'default'),
       baseCurrency: home,
       localCurrency: principale.currency && principale.currency !== home ? principale.currency : '',
-      center: paeseInfo?.center ?? trip?.center ?? { lat: 41.9028, lng: 12.4964 },
+      center: paeseInfo?.center ?? trip.center ?? { lat: 41.9028, lng: 12.4964 },
       ...(mioBudget !== undefined ? { mioBudget } : {}),
-      ...(origine ? { originCountry: origine.code, originTimezone: origine.timezone } : trip?.originCountry ? { originCountry: null, originTimezone: null } : {}),
+      ...(origine ? { originCountry: origine.code, originTimezone: origine.timezone } : trip.originCountry ? { originCountry: null, originTimezone: null } : {}),
       countries: list,
       fxRate: principale.currency && principale.currency !== home ? (principale.fxRate ?? null) : null,
       fxRates: altri,
       // scritti solo se cambiano, così senza la migrazione 0045 il resto si salva lo stesso
-      ...(mezzoScelto !== (trip?.moveMode ?? 'transit') || (trip?.moveMode === undefined && mezzo) ? { moveMode: mezzoScelto } : {}),
-      ...(soglia !== (trip?.walkMaxMin ?? SOGLIA_PIEDI_MIN) ? { walkMaxMin: soglia } : {}),
+      ...(mezzoScelto !== (trip.moveMode ?? 'transit') || (trip.moveMode === undefined && mezzo) ? { moveMode: mezzoScelto } : {}),
+      ...(soglia !== (trip.walkMaxMin ?? SOGLIA_PIEDI_MIN) ? { walkMaxMin: soglia } : {}),
     }
     const invalid = validateTrip(input)
     if (invalid) return setError(invalid)
 
-    let people: TripPeople = { self: { name: '', color: TRAVELER_COLORS[0] }, others: [] }
-    if (!editing) {
-      if (!selfName.trim()) return setError(tt('Scrivi il tuo nome.'))
-      people = { self: { name: selfName.trim(), color: TRAVELER_COLORS[0] }, others: others.map((o) => o.id) }
-    }
-
     // TRIP-007: prima di cambiare le date, cosa cambia
-    if (editing && trip && (trip.startDate !== startDate || trip.endDate !== endDate)) {
+    if (trip.startDate !== startDate || trip.endDate !== endDate) {
       const impatto = impattoDate(trip, startDate, endDate)
       if (impatto.length) {
         const ok = await ask({ title: tt('Cambiare le date?'), message: tt('{v0}. Niente viene eliminato: i giorni tolti tornano se rimetti le date.', { v0: impatto.join('. ') }), confirm: tt('Cambia le date'), cancel: tt('Non cambiare'), destructive: false })
@@ -246,28 +210,24 @@ export function ViaggioSheet({ trip, open, onClose, onDone }: Props) {
       }
     }
     setBusy(true)
-    const message = editing && trip ? await t.updateTrip(trip.id, input) : await t.createTrip(input, people)
+    const message = await t.updateTrip(trip.id, input)
     setBusy(false)
     if (message) return setError(message)
-    showToast(editing ? tt('Viaggio aggiornato') : tt('Viaggio creato'))
-    onDone?.()
+    showToast(tt('Viaggio aggiornato'))
     onClose()
   }
 
   const [occ, faiOcc] = useInCorso()
   async function conferma() {
     if (!scelta) return
-    if (editing && trip) {
-      if (!scelta.length) return setErroreScelta(tt('Scegli almeno una persona.'))
-      const message = await faiOcc('invita', () => t.invitaAmici(trip.id, scelta.map((a) => a.id)))
-      if (message) return setErroreScelta(message)
-      showToast(scelta.length === 1 ? tt('Invito inviato: la persona lo trova in Viaggi, in «Inviti ricevuti»') : tt('Inviti inviati: ognuno lo trova in Viaggi, in «Inviti ricevuti»'))
-    } else setOthers(scelta)
+    if (!scelta.length) return setErroreScelta(tt('Scegli almeno una persona.'))
+    const message = await faiOcc('invita', () => t.invitaAmici(trip.id, scelta.map((a) => a.id)))
+    if (message) return setErroreScelta(message)
+    showToast(scelta.length === 1 ? tt('Invito inviato: la persona lo trova in Viaggi, in «Inviti ricevuti»') : tt('Inviti inviati: ognuno lo trova in Viaggi, in «Inviti ricevuti»'))
     setScelta(null)
   }
 
   async function elimina() {
-    if (!trip) return
     // azione definitiva: conferma al centro dello schermo, non dal basso
     const ok = await askCentro({
       title: tt('Eliminare «{title}»?', { title: trip.title }),
@@ -285,11 +245,11 @@ export function ViaggioSheet({ trip, open, onClose, onDone }: Props) {
     showAvviso({ title: tt('Viaggio eliminato'), message: tt('«{titolo}» non c\'è più, per te e per chi viaggiava con te. Scegli un altro viaggio o creane uno nuovo.', { titolo }) })
   }
 
-  const organizza = !trip || trip.myRole === undefined || trip.myRole === 'owner'
+  const organizza = trip.myRole === undefined || trip.myRole === 'owner'
   const casaSym = symbolOf(home)
 
   return (
-    <Foglio open={open} full title={editing ? tt('Modifica viaggio') : tt('Nuovo viaggio')} onClose={onClose}>
+    <Foglio open={open} full title={tt('Modifica viaggio')} onClose={onClose}>
       <form id="viaggio-form" onSubmit={submit} noValidate className="fa-stack" style={{ gap: 'var(--gap-sezioni)' }}>
         {!dateOk ? (
           <Banner tone="cor" icon="err" title={tt('Controlla le date.')}>
@@ -407,9 +367,8 @@ export function ViaggioSheet({ trip, open, onClose, onDone }: Props) {
         <section className="fa-sez">
           <div className="fa-tinfo">
             <h2 className="fa-h3">{tt('Budget')}</h2>
-            <Info label={tt('Che cosa conta nel budget')}>
-              <p>{tt('È quanto pensi di spendere')}{' '}<b>{tt('tu')}</b>{tt(' per tutto il viaggio. Ognuno mette il suo: il budget del viaggio è la somma di quelli messi.')}</p>
-              <p>{tt('Ci rientra')}{' '}<b>{tt('ogni acquisto')}</b>{tt(': voli, alloggi, trasporti, prenotazioni e tutte le altre spese, non solo quelle fatte sul posto.')}</p>
+            <Info label={TITOLO_INFO_BUDGET}>
+              <InfoBudget />
             </Info>
           </div>
           <Campo
@@ -432,12 +391,7 @@ export function ViaggioSheet({ trip, open, onClose, onDone }: Props) {
             cols={2}
             value={mezzoScelto}
             onChange={(m) => m && setMezzo(m)}
-            options={[
-              { value: 'car', label: tt('In auto'), glifo: 'g-tra-car', sub: tt('Tempi su strada') },
-              { value: 'transit', label: tt('Con i mezzi'), glifo: 'g-tra-metro', sub: tt('Metro, bus, treni') },
-              { value: 'bike', label: tt('In bici'), glifo: 'g-tra-bike', sub: tt('Tempi in bici') },
-              { value: 'walk', label: tt('A piedi'), glifo: 'g-tra-walk', sub: tt('Sempre a piedi') },
-            ]}
+            options={MEZZI}
           >
             <span className="fa-help">
               {tt('{v0}Ogni spostamento si può cambiare nella tappa di un giorno.', { v0: !mezzo && suggerito ? tt('Suggerito: {v0}{v1} ', { v0: suggerito.perche.charAt(0).toLowerCase(), v1: suggerito.perche.slice(1) }) : '' })}
@@ -464,30 +418,16 @@ export function ViaggioSheet({ trip, open, onClose, onDone }: Props) {
 
         <section className="fa-sez">
           <h2 className="fa-h3">{tt('Chi viene')}</h2>
-          {!editing ? <Campo label={tt('Il tuo nome')} value={selfName} onChange={setSelfName} maxLength={40} autoComplete="off" /> : null}
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
             <Avatars people={persone} />
             <span className="fa-m" style={{ color: 'var(--ink-muted)' }}>{persone.length === 1 ? tt('Solo tu') : persone.length === 2 ? tt('Tu e un’altra persona') : tt('Tu e altre {n} persone', { n: persone.length - 1 })}</span>
           </div>
-          {others.length ? (
-            <div className="fa-list">
-              {others.map((a) => (
-                <div key={a.id} className="fa-row" style={{ cursor: 'default' }}>
-                  <Avatar initials={initials(a.nome)} n={discoDi(a)} large />
-                  <Persona a={a} />
-                  <span className="end">
-                    <PulsanteIcona icon="close" label={tt('Togli {nome}', { nome: a.nome })} onPress={() => setOthers(others.filter((x) => x.id !== a.id))} />
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : null}
           {organizza ? (
             <>
-              <Pulsante color="secondary" iconLeading="plus" onPress={() => (setErroreScelta(null), setScelta(others))}>
-                {editing ? tt('Invita dagli amici') : tt('Aggiungi dagli amici')}
+              <Pulsante color="secondary" iconLeading="plus" onPress={() => (setErroreScelta(null), setScelta([]))}>
+                {tt('Invita dagli amici')}
               </Pulsante>
-              <span className="fa-help">{editing ? tt('Trovano l’invito in Viaggi. Entrano solo se accettano.') : tt('Ricevono l’invito quando crei il viaggio. Entrano solo se accettano.')}</span>
+              <span className="fa-help">{tt('Trovano l’invito in Viaggi. Entrano solo se accettano.')}</span>
             </>
           ) : null}
         </section>
@@ -495,9 +435,9 @@ export function ViaggioSheet({ trip, open, onClose, onDone }: Props) {
         {/* i pulsanti di fine foglio stanno insieme: non prendono lo spazio tra le sezioni */}
         <div style={{ display: 'grid', gap: 8 }}>
           <Pulsante type="submit" isLoading={busy}>
-            {editing ? tt('Salva modifiche') : tt('Crea il viaggio')}
+            {tt('Salva modifiche')}
           </Pulsante>
-          {editing && organizza ? (
+          {organizza ? (
             <Pulsante color="tertiary-destructive" iconLeading="trash" isLoading={occ === 'elimina'} onPress={() => void elimina()}>
               {tt('Elimina viaggio')}
             </Pulsante>
@@ -510,13 +450,13 @@ export function ViaggioSheet({ trip, open, onClose, onDone }: Props) {
         onClose={() => setScelta(null)}
         footer={
           <Pulsante isLoading={occ === 'invita'} onPress={() => void conferma()}>
-            {editing ? (scelta && scelta.length > 1 ? tt('Invia {n} inviti', { n: scelta.length }) : tt('Invia l’invito')) : tt('Fatto')}
+            {scelta && scelta.length > 1 ? tt('Invia {n} inviti', { n: scelta.length }) : tt('Invia l’invito')}
           </Pulsante>
         }
       >
         <div style={{ display: 'grid', gap: 16 }}>
           {erroreScelta ? <Banner tone="cor" icon="err">{erroreScelta}</Banner> : null}
-          {scelta ? <SceltaAmici label={tt('Chi viene')} scelti={scelta.map((a) => a.id)} onScelti={(a) => (setErroreScelta(null), setScelta(a))} fermo={trip ? (id) => giaNelViaggio(trip, id) : undefined} /> : null}
+          {scelta ? <SceltaAmici label={tt('Chi viene')} scelti={scelta.map((a) => a.id)} onScelti={(a) => (setErroreScelta(null), setScelta(a))} fermo={(id) => giaNelViaggio(trip, id)} /> : null}
         </div>
       </Foglio>
       {confirmNode}

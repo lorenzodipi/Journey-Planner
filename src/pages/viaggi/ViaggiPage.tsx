@@ -24,7 +24,7 @@ import { cx } from '../../faraway/cx'
 import { Foglio } from '../../faraway/Foglio'
 import { Affianca, BarraGrande, Schermata } from '../../faraway/shell'
 import { Vuoto } from '../../faraway/Stati'
-import { ViaggioSheet } from '../viaggio/ViaggioSheet'
+import { NuovoViaggio } from '../viaggio/NuovoViaggio'
 import { DuplicaSheet } from './DuplicaSheet'
 import { t as tt } from '../../i18n'
 
@@ -153,7 +153,7 @@ export function ViaggiPage({ onChosen }: { onChosen?: () => void }) {
       overlay={
         <>
           {duplica ? <DuplicaSheet trip={duplica} onClose={() => setDuplica(null)} onDone={() => (setDuplica(null), onChosen?.(), navigate('/'))} /> : null}
-          {nuovo ? <ViaggioSheet open onClose={() => setNuovo(false)} onDone={() => (onChosen?.(), navigate('/'))} /> : null}
+          {nuovo ? <NuovoViaggio open onClose={() => setNuovo(false)} onDone={() => (onChosen?.(), navigate('/'))} /> : null}
           <Foglio open={invito} title={tt('Ho un invito')} onClose={() => setInvito(false)}>
             <div style={{ display: 'grid', gap: 16 }}>
               <p className="fa-m" style={{ margin: 0 }}>{tt('Gli inviti dei tuoi amici arrivano qui, in «Inviti ricevuti»: li accetti o li rifiuti. Per farti invitare, dai il tuo username a chi organizza e accetta la sua amicizia dal Profilo.')}</p>
